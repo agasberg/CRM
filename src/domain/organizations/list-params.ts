@@ -1,0 +1,82 @@
+/**
+ * Customer list: reading search, filters, sorting and page number from the URL.
+ * Keeping them in the URL means the browser's back button and bookmarks work.
+ */
+export const sortColumns = {
+  navn: "name",
+  klasse: "customer_class",
+  status: "status",
+  ansvarlig: "account_manager_name",
+  by: "city",
+  marked: "market",
+  seneste: "last_physical_visit_on",
+  naeste: "next_visit_on",
+  besoeg: "visit_priority",
+} as const;
+
+export type SortKey = keyof typeof sortColumns;
+
+export const visitFilters = {
+  forfalden: ["overdue", "never_visited"],
+  aldrig: ["never_visited"],
+  snart: ["due_soon"],
+  iorden: ["ok"],
+} as const;
+
+export type VisitFilterKey = keyof typeof visitFilters;
+
+export type ListParams = {
+  q: string;
+  ansvarlig: string;
+  klasse: string;
+  status: string;
+  marked: string;
+  besoeg: VisitFilterKey | "";
+  sort: SortKey;
+  retning: "asc" | "desc";
+  side: number;
+};
+
+type RawParams = Record<string, string | string[] | undefined>;
+
+function one(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v ?? "").trim();
+}
+
+export function parseListParams(raw: RawParams): ListParams {
+  const sort = one(raw.sort);
+  const besoeg = one(raw.besoeg);
+  const klasse = one(raw.klasse);
+  const status = one(raw.status);
+  const page = Number.parseInt(one(raw.side), 10);
+  return {
+    q: one(raw.q).slice(0, 100),
+    ansvarlig: /^[0-9a-f-]{36}$/i.test(one(raw.ansvarlig)) ? one(raw.ansvarlig) : "",
+    klasse: ["A", "B", "C"].includes(klasse) ? klasse : "",
+    status: ["prospect", "active", "inactive"].includes(status) ? status : "",
+    marked: one(raw.marked).slice(0, 100),
+    besoeg: besoeg in visitFilters ? (besoeg as VisitFilterKey) : "",
+    sort: sort in sortColumns ? (sort as SortKey) : "navn",
+    retning: one(raw.retning) === "desc" ? "desc" : "asc",
+    side: Number.isFinite(page) && page > 0 ? page : 1,
+  };
+}
+
+/** Builds a query string from params, leaving out defaults. */
+export function toQueryString(params: Partial<ListParams>): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === "" || v === undefined || v === null) continue;
+    if (k === "sort" && v === "navn") continue;
+    if (k === "retning" && v === "asc") continue;
+    if (k === "side" && v === 1) continue;
+    sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Escape characters that have special meaning in SQL LIKE patterns. */
+export function escapeLike(input: string): string {
+  return input.replace(/[\\%_]/g, (c) => `\\${c}`);
+}

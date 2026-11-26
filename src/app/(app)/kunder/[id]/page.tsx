@@ -1,0 +1,159 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
+import { ButtonLink } from "@/components/ui/Button";
+import { ClassBadge, OrganizationStatusBadge, VisitStateBadge } from "@/components/ui/Badge";
+import { Card, SectionTitle } from "@/components/ui/Card";
+import { LoadingBlock } from "@/components/ui/Loading";
+import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrganizationButton";
+import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
+import { getCurrentUser } from "@/lib/auth";
+import { getOrganization, listUsers } from "@/lib/data/organizations";
+import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
+import { countryName, industryLabel, leadSourceLabel, visitSourceLabel, type VisitState } from "@/i18n/da";
+import { updateKeyInfo } from "../actions";
+
+export const metadata: Metadata = { title: "Kundekort" };
+
+type Params = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function CustomerCardPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  return (
+    <Suspense fallback={<><PageHeader eyebrow="Kundekort" title="…" /><LoadingBlock /></>}>
+      <CustomerCard params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  const empty = children === null || children === undefined || children === "";
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">{label}</dt>
+      <dd className="break-words">{empty ? <span className="text-ink-muted">–</span> : children}</dd>
+    </div>
+  );
+}
+
+function Upcoming({ title, phase }: { title: string; phase: number }) {
+  return (
+    <Card>
+      <SectionTitle>{title}</SectionTitle>
+      <p className="text-ink-muted">Kommer i fase {phase}.</p>
+    </Card>
+  );
+}
+
+async function CustomerCard({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const [user, org, users] = await Promise.all([getCurrentUser(), getOrganization(id), listUsers()]);
+  if (!org?.id) notFound();
+  const nameOf = (userId: string | null) => users.find((u) => u.id === userId)?.full_name ?? "";
+  const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(" "), org.country !== "DK" ? countryName(org.country) : ""]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <>
+      <Link href="/kunder" className="mb-4 inline-flex min-h-11 items-center gap-2 font-medium text-navy hover:underline">
+        <ArrowLeft size={18} aria-hidden /> Alle kunder
+      </Link>
+
+      <PageHeader
+        eyebrow="Kundekort"
+        title={org.name}
+        actions={user.canWrite && (
+          <>
+            <ButtonLink href={`/kunder/${org.id}/rediger`} variant="secondary" icon={<Pencil size={18} aria-hidden />}>Rediger</ButtonLink>
+            <DeleteOrganizationButton id={org.id} name={org.name ?? ""} />
+          </>
+        )}
+      >
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {org.customer_class && <ClassBadge value={org.customer_class} />}
+          {org.status && <OrganizationStatusBadge value={org.status} />}
+          {org.city && <span className="text-ink-muted">{org.city}</span>}
+        </div>
+      </PageHeader>
+
+      {sp.gemt === "1" && <Notice kind="success" className="mb-4">Kunden er gemt.</Notice>}
+
+      <div className="flex flex-col gap-6">
+        <KeyInfoEditor value={org.key_info} canWrite={user.canWrite} action={updateKeyInfo.bind(null, org.id)} />
+
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div className="flex flex-col gap-6 xl:col-span-2">
+            <Card>
+              <SectionTitle>Stamdata</SectionTitle>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail label="Kundeansvarlig">{org.account_manager_name}</Detail>
+                <Detail label="CVR">{org.cvr}</Detail>
+                <Detail label="Kundenummer">{org.customer_number}</Detail>
+                <Detail label="Adresse">{address}</Detail>
+                <Detail label="Marked / region">{org.market}</Detail>
+                <Detail label="Website">
+                  {org.website && (
+                    <a href={org.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-navy underline">
+                      {org.website.replace(/^https?:\/\//, "")} <ExternalLink size={14} aria-hidden />
+                      <span className="sr-only">(åbner i nyt vindue)</span>
+                    </a>
+                  )}
+                </Detail>
+                <Detail label="Hovedtelefon">{org.main_phone && <a href={`tel:${org.main_phone}`} className="text-navy underline">{org.main_phone}</a>}</Detail>
+                <Detail label="Generel e-mail">{org.general_email && <a href={`mailto:${org.general_email}`} className="text-navy underline">{org.general_email}</a>}</Detail>
+                <Detail label="Branche">{org.industry && industryLabel[org.industry]}</Detail>
+                <Detail label="Kundekilde">{org.lead_source && leadSourceLabel[org.lead_source]}</Detail>
+                <Detail label="Antal ansatte">{formatNumber(org.employee_count)}</Detail>
+                <Detail label="Årligt potentiale">{formatMoney(org.annual_potential_dkk)}</Detail>
+                <Detail label="Kunde siden">{formatDate(org.customer_since)}</Detail>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <Detail label="Nuværende leverandør / konkurrenter">
+                    {org.current_suppliers && <span className="whitespace-pre-wrap">{org.current_suppliers}</span>}
+                  </Detail>
+                </div>
+              </dl>
+            </Card>
+            <Upcoming title="Tidslinje" phase={3} />
+            <Upcoming title="Kontaktpersoner" phase={3} />
+          </div>
+
+          <div className="flex flex-col gap-6">
+            <Card>
+              <SectionTitle>Besøg</SectionTitle>
+              <dl className="flex flex-col gap-4">
+                <Detail label="Næste besøg">
+                  {org.next_visit_on ? (
+                    <span className="flex flex-col items-start gap-1">
+                      <span className="text-lg font-semibold tabular">{formatDate(org.next_visit_on)}</span>
+                      <span className="text-sm text-ink-muted">{visitSourceLabel[org.next_visit_source ?? "none"]}</span>
+                    </span>
+                  ) : org.status !== "active" ? (
+                    <span className="text-ink-muted">Kun aktive kunder får automatiske besøg.</span>
+                  ) : null}
+                </Detail>
+                {org.visit_state && org.visit_state !== "none" && (
+                  <div><VisitStateBadge state={org.visit_state as VisitState} /></div>
+                )}
+                <Detail label="Seneste fysiske besøg">{formatDate(org.last_physical_visit_on)}</Detail>
+                <Detail label="Åbne salgsmuligheder"><span className="tabular">{org.open_opportunity_count ?? 0}</span></Detail>
+              </dl>
+              <p className="mt-4 text-sm text-ink-muted">Planlægning og logning af besøg kommer i fase 3–4.</p>
+            </Card>
+            <Upcoming title="Salgssager" phase={5} />
+            <Upcoming title="Dokumenter" phase={3} />
+            <p className="text-sm text-ink-muted">
+              Oprettet {formatDateTime(org.created_at)} af {nameOf(org.created_by) || "system"}.
+              <br />
+              Senest ændret {formatDateTime(org.updated_at)} af {nameOf(org.updated_by) || "system"}.
+            </p>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

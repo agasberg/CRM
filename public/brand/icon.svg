@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Placeholder app icon. Replace with the real logo later (see docs/arkitektur.md). -->
+  <rect width="512" height="512" fill="#00385d"/>
+  <rect x="96" y="352" width="96" height="14" fill="#c55b00"/>
+  <text x="96" y="318" font-family="Work Sans, Arial, sans-serif" font-weight="700" font-size="150" fill="#ffffff" letter-spacing="-4">CRM</text>
+</svg>

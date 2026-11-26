@@ -1,0 +1,78 @@
+/*
+ * DESIGN TOKENS — the ONLY place colours, fonts, radii and spacing are defined.
+ * Components use these through Tailwind classes (bg-navy, text-ink, ...) or var(--...).
+ * Never hardcode a hex colour in a component.
+ *
+ * Contrast between text and background colours is checked automatically by
+ * tests/unit/contrast.test.ts. If you change a colour, run `npm test`.
+ */
+:root {
+  /* Brand */
+  --color-navy: #00385d;          /* sidebar, headings, primary buttons */
+  --color-navy-deep: #002b52;     /* hover and active surfaces */
+  --color-cream: #f0ebe4;         /* page background behind content */
+  --color-white: #ffffff;         /* cards and tables */
+  --color-line: #d9d2c8;          /* borders */
+  --color-accent: #c55b00;        /* decoration only: accent bars, key-info border */
+  --color-accent-text: #a34a00;   /* orange text */
+
+  /* Text */
+  --color-ink: #26323b;           /* body text on light backgrounds */
+  --color-ink-muted: #5a646e;     /* secondary text (also "neutral" status) */
+  --color-on-navy: #ffffff;       /* text on navy */
+  --color-on-navy-muted: #f0ebe4; /* secondary text on navy */
+
+  /* Status (always combined with an icon or text, never colour alone) */
+  --color-status-overdue: #b3261e;
+  --color-status-soon: #a34a00;
+  --color-status-ok: #2f6b3a;
+  --color-status-neutral: #5a646e;
+  --color-status-overdue-bg: #fbeceb;
+  --color-status-soon-bg: #fbefe4;
+  --color-status-ok-bg: #e8f1e9;
+  --color-status-neutral-bg: #eef0f2;
+
+  /* Surfaces derived from the palette */
+  --color-row-hover: #f7f4f0;
+  --color-navy-tint: #e3eaf0;     /* light navy surface (class B badge, selected rows) */
+  --color-focus: #00385d;
+
+  /* Typography */
+  --font-size-base: 16px;
+  --font-weight-heading: 700;
+  --font-weight-body: 400;
+
+  /* Shape */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --accent-bar-width: 48px;
+  --accent-bar-height: 3px;
+}
+
+/* Expose tokens to Tailwind as utilities: bg-navy, text-ink, border-line, rounded-card ... */
+@theme inline {
+  --color-navy: var(--color-navy);
+  --color-navy-deep: var(--color-navy-deep);
+  --color-cream: var(--color-cream);
+  --color-white: var(--color-white);
+  --color-line: var(--color-line);
+  --color-accent: var(--color-accent);
+  --color-accent-text: var(--color-accent-text);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-on-navy: var(--color-on-navy);
+  --color-on-navy-muted: var(--color-on-navy-muted);
+  --color-overdue: var(--color-status-overdue);
+  --color-soon: var(--color-status-soon);
+  --color-ok: var(--color-status-ok);
+  --color-neutral: var(--color-status-neutral);
+  --color-overdue-bg: var(--color-status-overdue-bg);
+  --color-soon-bg: var(--color-status-soon-bg);
+  --color-ok-bg: var(--color-status-ok-bg);
+  --color-neutral-bg: var(--color-status-neutral-bg);
+  --color-row-hover: var(--color-row-hover);
+  --color-navy-tint: var(--color-navy-tint);
+  --font-sans: var(--font-work-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: var(--radius);
+  --radius-control: var(--radius-sm);
+}

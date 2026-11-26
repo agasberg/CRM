@@ -1,0 +1,13 @@
+import { defineConfig } from "vitest/config";
+import path from "node:path";
+
+export default defineConfig({
+  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  test: {
+    include: ["tests/unit/**/*.test.ts", "tests/db/**/*.test.ts"],
+    environment: "node",
+    // Database tests share one database: run files one at a time.
+    fileParallelism: false,
+    setupFiles: ["tests/setup.ts"],
+  },
+});

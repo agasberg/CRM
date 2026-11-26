@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ClassBadge, OrganizationStatusBadge, VisitStateBadge } from "@/components/ui/Badge";
+import { Table, Td, Th, Tr } from "@/components/ui/Table";
+import { formatDate } from "@/lib/format";
+import { toQueryString, type ListParams, type SortKey } from "@/domain/organizations/list-params";
+import type { OrganizationListRow } from "@/lib/data/organizations";
+import type { VisitState } from "@/i18n/da";
+
+function SortHeader({ label, sortKey, params, className }: { label: string; sortKey: SortKey; params: ListParams; className?: string }) {
+  const active = params.sort === sortKey;
+  const nextDir = active && params.retning === "asc" ? "desc" : "asc";
+  const href = `/kunder${toQueryString({ ...params, sort: sortKey, retning: nextDir, side: 1 })}`;
+  const Icon = !active ? ArrowUpDown : params.retning === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <Th aria-sort={active ? (params.retning === "asc" ? "ascending" : "descending") : "none"} className={className}>
+      <Link href={href} className="inline-flex items-center gap-1 hover:text-navy">
+        {label}
+        <Icon size={14} aria-hidden />
+        <span className="sr-only">, sortér</span>
+      </Link>
+    </Th>
+  );
+}
+
+function NextVisit({ row }: { row: OrganizationListRow }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {row.next_visit_on && <span className="tabular">{formatDate(row.next_visit_on)}</span>}
+      {row.visit_state && row.visit_state !== "none" && (
+        <VisitStateBadge state={row.visit_state as VisitState} planned={row.next_visit_source === "planned"} />
+      )}
+      {row.visit_state === "none" && row.next_visit_source === "planned" && <VisitStateBadge state="ok" planned />}
+    </div>
+  );
+}
+
+export function OrganizationList({ rows, params }: { rows: OrganizationListRow[]; params: ListParams }) {
+  return (
+    <>
+      {/* Desktop and tablet: table */}
+      <Table caption="Kunder" className="hidden md:block">
+        <thead>
+          <tr>
+            <SortHeader label="Kunde" sortKey="navn" params={params} />
+            <SortHeader label="Klasse" sortKey="klasse" params={params} />
+            <SortHeader label="Status" sortKey="status" params={params} />
+            <SortHeader label="Ansvarlig" sortKey="ansvarlig" params={params} className="hidden xl:table-cell" />
+            <SortHeader label="Marked" sortKey="marked" params={params} className="hidden lg:table-cell" />
+            <SortHeader label="Seneste besøg" sortKey="seneste" params={params} />
+            <SortHeader label="Næste besøg" sortKey="besoeg" params={params} />
+            <Th className="text-right">Salgsmuligh.</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <Tr key={row.id}>
+              <Td>
+                <Link href={`/kunder/${row.id}`} className="font-semibold text-navy hover:underline">
+                  {row.name}
+                </Link>
+                {row.city && <div className="text-sm text-ink-muted">{row.city}</div>}
+              </Td>
+              <Td>{row.customer_class && <ClassBadge value={row.customer_class} />}</Td>
+              <Td>{row.status && <OrganizationStatusBadge value={row.status} />}</Td>
+              <Td className="hidden xl:table-cell">{row.account_manager_name}</Td>
+              <Td className="hidden lg:table-cell">{row.market}</Td>
+              <Td className="tabular">{formatDate(row.last_physical_visit_on) || <span className="text-ink-muted">–</span>}</Td>
+              <Td><NextVisit row={row} /></Td>
+              <Td className="text-right tabular">{row.open_opportunity_count || ""}</Td>
+            </Tr>
+          ))}
+        </tbody>
+      </Table>
+
+      {/* Phone: one card per customer, large tap area */}
+      <ul className="flex flex-col gap-2 md:hidden">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <Link href={`/kunder/${row.id}`} className="block rounded-card border border-line bg-white p-4 active:bg-row-hover">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-navy">{row.name}</p>
+                  {row.city && <p className="text-sm text-ink-muted">{row.city}</p>}
+                </div>
+                {row.customer_class && <ClassBadge value={row.customer_class} />}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                {row.status && <OrganizationStatusBadge value={row.status} />}
+                <NextVisit row={row} />
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
