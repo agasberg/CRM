@@ -61,8 +61,10 @@ Udgangspunkt: det eksisterende Excel-ark har ét faneblad pr. land/marked (fx "B
 - Status for hele filen vælges ved import.
 - Adressen deles op i gade, postnr. og by.
 
-**Åbent spørgsmål**
-- **Rullende salg 12/24/36 mdr.:** Er det jeres salg til kunden, og hvor kommer tallene fra (fx en udtræksfil fra ERP-systemet)? Hvis de opdateres jævnligt, foreslås en import-funktion, der *kun opdaterer* disse felter på eksisterende kunder, matchet på kundenummer eller CVR/reg.nr.
+**Rullende salg 12/24/36 mdr. (besluttet)**
+- Tallene er *vores salg til kunden*.
+- **v1:** felterne kan rettes på kundekortet og indlæses i importen. Hvert sæt tal gemmer kilde (manuel, import eller ERP) og "opdateret pr."-dato.
+- **På sigt:** tallene hentes direkte fra ERP-systemet. Datamodellen er forberedt til det. Selve integrationen er uden for v1 og aftales, når ERP-systemet og dets muligheder for udtræk er kendt.
 
 ### Påmindelser (ny funktion, aftalt december 2026)
 
