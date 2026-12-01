@@ -8,7 +8,7 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 1 | Opsætning, login, roller, kundeoversigt, kundekort, designsystem, PWA | Leveret, afventer designgodkendelse |
 | 2 | Excel/CSV-import og testdata | Næste |
 | 3 | Kontaktpersoner, interaktioner, noter, dokumenter, .msg/.eml, **påmindelser** | |
-| 4 | Besøgslogik og **forsiden "I dag"** (kalender, forslag til kontakt, påmindelser) | |
+| 4 | Besøgslogik, **kunder uden faste besøg** og **forsiden "I dag"** (kalender, forslag til kontakt, påmindelser) | |
 | 5 | Pipeline med eget menupunkt + salgsmuligheder på forsiden | |
 | 6 | Sikkerhed, backup, GDPR, dokumentation, deployment | |
 
@@ -46,6 +46,27 @@ Forsiden er startsiden efter login og det første punkt i menuen.
    - Knappen "Planlæg besøg" opretter et planlagt besøg direkte fra listen.
    - Planlagte besøg i de næste 30 dage vises i kalenderen.
 5. **Åbne salgsmuligheder (fase 5):** samlet værdi og en liste med kunde, titel, beløb og forventet lukkedato. Sager med overskredet lukkedato står øverst og er markeret. Der er et link til pipelinen.
+
+### Kunder uden faste besøg (fase 4, aftalt december 2026)
+
+Salgschefen kan beslutte, at en aktiv kunde ikke skal have faste besøg, fx fordi kunden kun handler via webshop, ligger for langt væk, eller fordi potentialet er for lille.
+
+- **Felt på kundekortet:** "Besøgsfrekvens" med to valg:
+  - *Følg kundeklassen* (standard).
+  - *Ingen faste besøg*. Kræver en **årsag**, valgt fra en liste (Lavt potentiale · Handler kun online/telefonisk · Geografi · Kundens ønske · Andet) og eventuelt suppleret med fritekst.
+- **Valgfri "Genovervej den"-dato.** På datoen dukker kunden op som påmindelse på forsiden, så beslutningen ikke bliver glemt.
+- **Virkning:**
+  - Kunden tæller ikke med som forfalden eller "aldrig besøgt".
+  - Den kommer ikke på listen "Forslag til kontakt".
+  - Status vises som "Ingen faste besøg" med et neutralt mærke og ikon.
+  - Den kan stadig planlægges og besøges manuelt. Besøg logges som normalt.
+- **Synlighed:**
+  - Kundeoversigten får et filter "Ingen faste besøg", så listen kan gennemgås.
+  - Ændringsloggen viser, hvem der har slået det til og hvornår.
+- **Rettigheder:** Admin og Sælger kan ændre feltet. Det kan senere begrænses til admin.
+- **Datamodel:** nye felter på `organizations`: `visit_policy` (`follow_class` / `none`), `visit_exemption_reason`, `visit_exemption_note` og `visit_review_on`. Besøgsreglen i databasen udvides, og der skrives automatiske tests for undtagelsen.
+
+*Fravalgt alternativ:* en ekstra kundeklasse "D – ingen besøg". Det er enkelt, men blander potentiale og besøgsbeslutning sammen. Desuden kan der ikke angives en årsag.
 
 ### Pipeline (fase 5)
 
