@@ -1,5 +1,6 @@
 "use client";
-import { Mail, Pencil, Phone, Plus, Smartphone, Star, Trash2 } from "lucide-react";
+import { Mail, Pencil, Phone, Plus, ShieldCheck, Smartphone, Star, Trash2 } from "lucide-react";
+import { ContactPrivacyDialog } from "./ContactPrivacyDialog";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -62,10 +63,11 @@ function ContactDialog({ orgId, contact, onClose, onSaved }: { orgId: string; co
   );
 }
 
-export function ContactsSection({ orgId, contacts, canWrite }: { orgId: string; contacts: Contact[]; canWrite: boolean }) {
+export function ContactsSection({ orgId, contacts, canWrite, isAdmin = false }: { orgId: string; contacts: Contact[]; canWrite: boolean; isAdmin?: boolean }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<{ key: number; contact: Contact | null } | null>(null);
   const [confirm, setConfirm] = useState<Contact | null>(null);
+  const [privacy, setPrivacy] = useState<Contact | null>(null);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [pending, start] = useTransition();
   const [showLeft, setShowLeft] = useState(false);
@@ -95,6 +97,8 @@ export function ContactsSection({ orgId, contacts, canWrite }: { orgId: string; 
             onClick={() => setDialog({ key: Date.now(), contact: c })}>Rediger<span className="sr-only"> {c.full_name}</span></Button>
           <Button variant="ghost" className="min-h-10 px-2 text-sm text-overdue" icon={<Trash2 size={16} aria-hidden />}
             onClick={() => setConfirm(c)}>Slet<span className="sr-only"> {c.full_name}</span></Button>
+          <Button variant="ghost" className="min-h-10 px-2 text-sm" icon={<ShieldCheck size={16} aria-hidden />}
+            onClick={() => setPrivacy(c)} aria-label={`Persondata for ${c.full_name}`}>GDPR</Button>
         </div>
       )}
     </li>
@@ -125,6 +129,10 @@ export function ContactsSection({ orgId, contacts, canWrite }: { orgId: string; 
       {dialog && (
         <ContactDialog key={dialog.key} orgId={orgId} contact={dialog.contact} onClose={() => setDialog(null)}
           onSaved={(m) => { setDialog(null); setNotice({ kind: "success", text: m }); router.refresh(); }} />
+      )}
+      {privacy && (
+        <ContactPrivacyDialog orgId={orgId} contact={privacy} isAdmin={isAdmin} onClose={() => setPrivacy(null)}
+          onDone={(m) => { setPrivacy(null); setNotice({ kind: "success", text: m }); router.refresh(); }} />
       )}
       {confirm && (
         <Dialog open onClose={() => setConfirm(null)} title={`Slet ${confirm.full_name}?`}>

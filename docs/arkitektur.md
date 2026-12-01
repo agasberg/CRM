@@ -82,6 +82,16 @@ Interaktioner gemmes med SQL-funktionen `save_interaction`: interaktion + kontak
 
 **Bemærk om Next.js 16:** sider, man har forladt, bliver liggende skjult i siden (React Activity). Browsertests skal derfor vente på, at den nye side er vist, før de søger efter elementer.
 
+## Backup, oprydning og GDPR (fase 6)
+
+| Del | Hvor |
+|---|---|
+| Backup / gendannelse | `scripts/backup.mts`, `scripts/restore.mts` (fælles: `scripts/lib/backup-common.mts`). Formatet er `tar.gz` med `data.sql`, `settings.sql`, `schema-public.sql`, `files/` og `manifest.json`, krypteret med AES-256-GCM |
+| Natligt job | `.github/workflows/nightly.yml` (backup → `scripts/maintenance.mts` → SQL `run_maintenance()`) |
+| Test af gendannelse | `scripts/test-backup-restore.sh` |
+| GDPR | SQL `anonymize_contact`, `delete_contact_permanently`, `app.scrub_audit_log`. Eksport i `src/lib/data/export.ts` og `src/app/api/eksport/*` |
+| Admin-sider | `/papirkurv`, `/aendringslog`, `/indstillinger` |
+
 ## Flytning til anden PostgreSQL-udbyder
 
 Skemaet ligger i `supabase/migrations/` som almindelig SQL. Det Supabase-specifikke er:

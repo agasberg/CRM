@@ -89,6 +89,34 @@ for (const c of customers) {
     });
   }
 }
+// Fictional contact persons and reminders.
+const firstNames = ["Anne", "Peter", "Mette", "Lars", "Sofie", "Jens", "Eva", "Thomas", "Karin", "Mikkel", "Lotte", "Henrik"];
+const lastNames = ["Jensen", "Nielsen", "Hansen", "Pedersen", "Andersen", "de Vries", "Janssens", "Lindqvist", "Berg", "Schmidt"];
+const titlesC = ["Indkøbschef", "Direktør", "Produktionschef", "Indkøber", "Lagerchef", "Ejer"];
+const { data: allOrgs } = await supabase.from("organizations").select("id, account_manager_id").limit(200);
+let contactCount = 0;
+let taskCount = 0;
+for (const o of allOrgs ?? []) {
+  const n = Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const first = pick(firstNames), last = pick(lastNames);
+    const { error: e } = await supabase.from("contacts").insert({
+      organization_id: o.id, full_name: `${first} ${last}`, title: pick(titlesC), created_by: adminId,
+      email: `${first}.${last}`.toLowerCase().replace(/[^a-z.]/g, "") + "@kunde.example",
+      phone: `+45 ${Math.floor(10000000 + r() * 89999999)}`, is_primary: i === 0, buying_role: pick(["decision_maker", "influencer", "user"]),
+    });
+    if (!e) contactCount++;
+  }
+  if (r() < 0.12) {
+    await supabase.from("tasks").insert({
+      organization_id: o.id, owner_id: o.account_manager_id, created_by: adminId, type: pick(["call", "email", "quote", "other"]),
+      due_on: isoDaysAgo(Math.floor(r() * 14) - 9), note: pick(["Følg op på tilbud", "Ring om næste ordre", "Send prisliste", "Aftal besøg"]),
+    });
+    taskCount++;
+  }
+}
+console.log(`${contactCount} kontaktpersoner og ${taskCount} påmindelser oprettet.`);
+
 // Fictional sales cases across the pipeline.
 const { data: orgList } = await supabase.from("organizations").select("id, account_manager_id, status").limit(200);
 const titles = ["Rammeaftale 2027", "Fyr til vinduesprofiler", "Gran til trapper", "Sortimentsudvidelse", "Pilotordre", "Lister til ny kollektion", "Kvartalsaftale", "Prøvelevering KD-fyr"];

@@ -7,7 +7,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireWriter } from "@/lib/auth";
+import { getCurrentUser, requireWriter } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { toDanishIsoDate } from "@/lib/format";
 import { contactSchema } from "@/domain/contacts/schema";
@@ -330,6 +330,7 @@ export async function finalizeUpload(orgId: string, documentId: string): Promise
 
 /** A download link that works for 60 seconds. */
 export async function getDownloadUrl(documentId: string): Promise<ActionResult & { url?: string }> {
+  await getCurrentUser(); // read-only users may download too; the database checks access again
   const supabase = await createClient();
   const { data: doc } = await supabase
     .from("documents")
@@ -348,4 +349,46 @@ export async function deleteDocument(orgId: string, documentId: string): Promise
   const res = await softDelete("documents", uuid.parse(documentId));
   if (res.ok) refresh(uuid.parse(orgId));
   return res;
+}
+
+// ---------------------------------------------------------------------------
+// GDPR: contact persons
+// ---------------------------------------------------------------------------
+/** What is linked to a person, so the user can review free text before anonymising. */
+export async function contactFootprint(contactId: string): Promise<{
+  interactions: { id: string; type: string; occurred_on: string; subject: string | null }[];
+  tasks: number;
+  salesCases: number;
+}> {
+  await requireWriter();
+  const supabase = await createClient();
+  const id = uuid.parse(contactId);
+  const { data: links } = await supabase.from("interaction_contacts").select("interaction_id").eq("contact_id", id);
+  const ids = (links ?? []).map((l) => l.interaction_id);
+  const [inter, tasks, sales] = await Promise.all([
+    ids.length
+      ? supabase.from("interactions").select("id, type, occurred_on, subject").in("id", ids).order("occurred_on", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; type: string; occurred_on: string; subject: string | null }[] }),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("contact_id", id),
+    supabase.from("sales_cases").select("id", { count: "exact", head: true }).eq("contact_id", id),
+  ]);
+  return { interactions: inter.data ?? [], tasks: tasks.count ?? 0, salesCases: sales.count ?? 0 };
+}
+
+export async function anonymizeContact(orgId: string, contactId: string): Promise<ActionResult> {
+  await requireWriter();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("anonymize_contact", { p_contact_id: uuid.parse(contactId) });
+  if (error) return denied(error);
+  refresh(uuid.parse(orgId));
+  return { ok: true, message: "Kontaktpersonen er anonymiseret." };
+}
+
+export async function deleteContactPermanently(orgId: string, contactId: string): Promise<ActionResult> {
+  await requireWriter();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_contact_permanently", { p_contact_id: uuid.parse(contactId) });
+  if (error) return { ok: false, message: error.code === "42501" ? "Kun administratoren kan slette permanent." : "Kunne ikke slette." };
+  refresh(uuid.parse(orgId));
+  return { ok: true, message: "Kontaktpersonen er slettet permanent." };
 }

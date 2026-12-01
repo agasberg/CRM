@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { MobileNav, MobileNavList, SidebarNav, SidebarNavList } from "@/components/layout/SidebarNav";
+import { MobileNav, MobileNavList, SidebarNavList } from "@/components/layout/SidebarNav";
+import { SidebarNavForUser } from "@/components/layout/SidebarNavForUser";
 import { UserMenu } from "@/components/layout/UserMenu";
 
 /**
@@ -17,7 +18,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <aside className="on-navy hidden w-64 shrink-0 flex-col gap-8 bg-navy p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <BrandLogo onNavy />
         <Suspense fallback={<SidebarNavList pathname="" />}>
-          <SidebarNav />
+          <SidebarNavForUser />
         </Suspense>
         <div className="mt-auto">
           <Suspense fallback={null}>

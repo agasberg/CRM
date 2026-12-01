@@ -1,0 +1,49 @@
+# Nightly backup (database + files, encrypted, to S3-compatible storage at another provider)
+# followed by maintenance (empty the recycle bin, trim the change log).
+#
+# OFF until set up: create the secrets below and the repository variable BACKUP_ENABLED = true
+# (GitHub → Settings → Secrets and variables → Actions). Guide: docs/drift.md.
+# GitHub e-mails the repository owner if a run fails.
+name: Natlig backup og oprydning
+
+on:
+  schedule:
+    - cron: "17 1 * * *" # 02:17 dansk vintertid / 03:17 sommertid
+  workflow_dispatch: # "Run workflow" button for a manual backup
+
+concurrency: nightly
+
+jobs:
+  backup:
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      BACKUP_S3_REGION: ${{ secrets.BACKUP_S3_REGION }}
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      BACKUP_RETENTION_DAYS: ${{ vars.BACKUP_RETENTION_DAYS || '35' }}
+      PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Backup
+        run: npm run backup
+      - name: Maintenance (only after a successful backup)
+        run: npm run maintenance

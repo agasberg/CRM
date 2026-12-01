@@ -642,11 +642,17 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "create_email_interaction":
+            "anonymize_contact":
+{ Args: { "p_contact_id": string }; Returns: undefined
+                           },
+"create_email_interaction":
 { Args: { "p_addresses": (string)[],"p_body": string,"p_cc": string,"p_document_id": string,"p_from": string,"p_sent_at": string,"p_sent_on": string,"p_subject": string,"p_to": string }; Returns: string
                            },
 "create_import_batch":
 { Args: { "p_file_name": string,"p_options": Json,"p_sheet_names": (string)[] }; Returns: string
+                           },
+"delete_contact_permanently":
+{ Args: { "p_contact_id": string }; Returns: undefined
                            },
 "find_duplicate_candidates":
 { Args: { "p_rows": Json }; Returns: {
@@ -667,6 +673,9 @@ isOneToOne: false
                            },
 "rollback_import":
 { Args: { "p_batch_id": string,"p_force"?: boolean }; Returns: Json
+                           },
+"run_maintenance":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "save_interaction":
 { Args: { "p_complete_planned_visit_id"?: string,"p_contact_ids": (string)[],"p_id": string,"p_occurred_on": string,"p_organization_id": string,"p_subject": string,"p_summary": string,"p_type": Database["public"]['Enums']["interaction_type"] }; Returns: string

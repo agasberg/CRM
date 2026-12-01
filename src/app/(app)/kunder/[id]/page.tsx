@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
-import { ButtonLink } from "@/components/ui/Button";
+import { ArrowLeft, Download, ExternalLink, Pencil } from "lucide-react";
+import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { ClassBadge, OrganizationStatusBadge } from "@/components/ui/Badge";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { LoadingBlock } from "@/components/ui/Loading";
@@ -81,6 +81,9 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
         actions={user.canWrite && (
           <>
             <QuickLogButton orgId={org.id} contacts={contactLite} plannedVisits={planned} />
+            <a href={`/api/eksport/kunde/${org.id}`} download className={buttonClasses("ghost")} title="Eksportér alle data om kunden (GDPR)">
+              <Download size={18} aria-hidden /> Eksportér
+            </a>
             <ButtonLink href={`/kunder/${org.id}/rediger`} variant="secondary" icon={<Pencil size={18} aria-hidden />}>Rediger</ButtonLink>
             <DeleteOrganizationButton id={org.id} name={org.name ?? ""} />
           </>
@@ -148,7 +151,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
           </div>
 
           <div className="flex flex-col gap-6">
-            <ContactsSection orgId={org.id} contacts={contacts} canWrite={user.canWrite} />
+            <ContactsSection orgId={org.id} contacts={contacts} canWrite={user.canWrite} isAdmin={user.isAdmin} />
             <TasksSection orgId={org.id} tasks={tasks} contacts={contactLite} canWrite={user.canWrite} />
             <VisitPanel
               orgId={org.id}

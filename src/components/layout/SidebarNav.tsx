@@ -9,15 +9,16 @@ function isActive(pathname: string, href: string) {
 }
 
 /** Vertical navigation in the navy sidebar (desktop). */
-export function SidebarNav() {
-  return <SidebarNavList pathname={usePathname()} />;
+export function SidebarNav({ isAdmin = false }: { isAdmin?: boolean }) {
+  return <SidebarNavList pathname={usePathname()} isAdmin={isAdmin} />;
 }
 
 /** Same list without the current page highlighted (shown while the page loads). */
-export function SidebarNavList({ pathname }: { pathname: string }) {
+export function SidebarNavList({ pathname, isAdmin = false }: { pathname: string; isAdmin?: boolean }) {
+  const items = navItems.filter((i) => isAdmin || !("adminOnly" in i && i.adminOnly));
   return (
     <nav aria-label="Hovedmenu" className="flex flex-col gap-1">
-      {navItems.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link

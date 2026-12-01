@@ -4,8 +4,8 @@ Internt CRM til salgsarbejdet: kunder, kontaktpersoner, interaktioner, besøgspl
 
 - **Brugerflade:** dansk. **Kode, kommentarer og database:** engelsk.
 - **Teknik:** Next.js (TypeScript) · PostgreSQL via Supabase (EU) · hosting på Vercel (EU).
-- **Dokumentation:** [docs/plan.md](docs/plan.md) (faseplan og aftalte ændringer) · [docs/arkitektur.md](docs/arkitektur.md) (opbygning og beslutninger) · [docs/fase-1.md](docs/fase-1.md), [docs/fase-2.md](docs/fase-2.md), [docs/fase-3.md](docs/fase-3.md), [docs/fase-4.md](docs/fase-4.md) og [docs/fase-5.md](docs/fase-5.md) (status og test pr. fase).
-  En drift-guide for ikke-teknikere og en GDPR-pakke kommer i fase 6.
+- **Til ejeren:** [docs/drift.md](docs/drift.md) (drift for ikke-teknikere: backup, gendannelse, opdateringer, brugere) · [docs/gdpr.md](docs/gdpr.md) (GDPR-dokumentation) · [docs/sikkerhed.md](docs/sikkerhed.md) (sikkerhedsgennemgang).
+- **Dokumentation:** [docs/plan.md](docs/plan.md) (faseplan og aftalte ændringer) · [docs/arkitektur.md](docs/arkitektur.md) (opbygning og beslutninger) · [docs/fase-1.md](docs/fase-1.md), [docs/fase-2.md](docs/fase-2.md), [docs/fase-3.md](docs/fase-3.md), [docs/fase-4.md](docs/fase-4.md), [docs/fase-5.md](docs/fase-5.md) og [docs/fase-6.md](docs/fase-6.md) (status og test pr. fase).
 
 ---
 
@@ -39,6 +39,8 @@ Nyttige kommandoer:
 | `npm run test:e2e` | Klik-tests i browser på desktop og mobil (kræver `npm run build` og demodata) |
 | `npm run lint` / `npm run typecheck` | Kodekvalitet |
 | `npm run user:create -- --email x@firma.dk --name "Navn" --role admin` | Opretter en bruger |
+| `npm run backup` / `npm run restore -- --list` / `npm run maintenance` | Backup, gendannelse og natlig oprydning (se `docs/drift.md`) |
+| `bash scripts/test-backup-restore.sh` | Afprøver backup → tom database → gendannelse lokalt |
 | `npx tsx scripts/generate-import-sample.mts` | Laver eksempelfilen `tests/fixtures/import-eksempel.xlsx` til importen |
 
 ## 3. Miljøvariabler
@@ -57,22 +59,50 @@ Hemmeligheder ligger aldrig i koden. `.env.local` er udelukket fra git.
 
 ## 4. Sæt systemet i drift (første gang)
 
-1. **GitHub:** Opret en konto og en *privat* repo, fx `crm`. Læg koden op (`git remote add origin …` og `git push -u origin main`).
-2. **Supabase:** Opret et projekt. Vælg regionen *Central EU (Frankfurt)*, vælg en stærk databaseadgangskode, og gem den i en adgangskodemanager.
-   - Kør databaseskemaet:
-     ```bash
-     npx supabase login
-     npx supabase link --project-ref <projekt-id>
-     npx supabase db push
-     ```
-   - *Authentication → Sign In / Providers:* slå "Allow new users to sign up" **fra**. Slå *TOTP (MFA)* til.
-   - *Authentication → URL Configuration:* sæt Site URL til Vercel-adressen.
-   - *Authentication → SMTP:* indtast firmaets SMTP-oplysninger (kræves for mails om nulstilling af adgangskode).
-3. **Vercel:** *Add New Project* → vælg GitHub-repoen. Under *Settings → Functions* vælges regionen **Frankfurt (fra1)**. Under *Environment Variables* indsættes de tre `NEXT_PUBLIC_…`-variabler. Tryk *Deploy*.
-4. **Første bruger:** Kør `npm run user:create -- --email din@firma.dk --name "Dit Navn" --role admin` på din computer med produktionens URL og secret key i miljøet. Log ind, og skift adgangskoden under *Min konto*.
+Ca. 1–2 timer. Tag punkterne i rækkefølge, og sæt kryds i tjeklisten i `docs/sikkerhed.md`.
 
-Herefter deployer Vercel automatisk, hver gang der lægges ny kode på `main`.
-Ændringer i databasen lægges ud med `npx supabase db push`.
+### 4.1 Supabase (database, login, filer)
+1. Opret en organisation på supabase.com og vælg **Pro**-planen (daglige backups, ingen pause).
+2. *New project*: region **Central EU (Frankfurt)**. Gem databaseadgangskoden i adgangskodemanageren.
+3. Læg databaseskemaet ind fra din computer:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <projekt-id>
+   npx supabase db push
+   ```
+4. **Authentication → Sign In / Providers:** slå *Allow new users to sign up* fra. Lad *Email* være slået til. Slå *Confirm email* fra (brugere oprettes af admin).
+5. **Authentication → Multi-Factor:** slå *TOTP* til.
+6. **Authentication → Policies / Password:** minimumslængde 10, krav om små og store bogstaver og tal.
+7. **Authentication → URL Configuration:** *Site URL* = jeres adresse (fx `https://crm.firma.dk`).
+8. **Authentication → SMTP:** indtast firmaets SMTP (fx Microsoft 365). Det bruges til nulstilling af adgangskode.
+9. **Organization → Legal:** accepter databehandleraftalen (DPA).
+10. Notér fra *Project Settings → API*: *Project URL*, *publishable key* og *secret key*. Notér fra *Database → Connect*: connection string (*Session pooler*).
+
+### 4.2 Vercel (hjemmesiden)
+1. Log ind på vercel.com med GitHub, vælg **Pro**, og *Add New Project* → repoen **CRM**. Regionen er låst til Frankfurt i `vercel.json`.
+2. *Environment Variables*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` og evt. `NEXT_PUBLIC_APP_NAME`. Den hemmelige nøgle skal **ikke** ind i Vercel.
+3. *Deploy*. Tilføj evt. eget domæne under *Domains*. Accepter DPA under *Settings → Legal*.
+
+### 4.3 Første bruger
+```bash
+NEXT_PUBLIC_SUPABASE_URL=<project url> SUPABASE_SECRET_KEY=<secret key> \
+  npm run user:create -- --email din@firma.dk --name "Dit Navn" --role admin
+```
+Log ind med den midlertidige adgangskode. Skift den og slå 2FA til under *Min konto*.
+
+### 4.4 Natlig backup til en anden udbyder
+1. Opret et S3-kompatibelt lager i EU, fx **Hetzner Object Storage** eller **Backblaze B2 (EU)**. Lav en privat bucket, fx `crm-backup`, og en adgangsnøgle, der kun har adgang til den bucket.
+2. Lav en lang krypteringsnøgle (20+ tegn), og gem den i adgangskodemanageren **og** på papir.
+3. GitHub → repoen → *Settings → Secrets and variables → Actions*:
+   - **Secrets:** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` og `BACKUP_ENCRYPTION_KEY`.
+   - **Variables:** `BACKUP_ENABLED` = `true`.
+4. *Actions → Natlig backup og oprydning → Run workflow*, og tjek at kørslen bliver grøn.
+5. Lav en gendannelsestest som beskrevet i `docs/drift.md` afsnit 5.
+
+### 4.5 Import af jeres kunder
+Log ind → **Import** → vælg jeres Excel-ark (se `docs/fase-2.md`).
+
+Herefter lægger Vercel automatisk ny kode i drift, hver gang der kommer kode på `main`. Ændringer i databasen lægges ud med `npx supabase db push`, efter en manuel backup.
 
 ## 5. Mappestruktur
 
