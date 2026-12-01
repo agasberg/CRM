@@ -63,7 +63,7 @@ Salgschefen kan beslutte, at en aktiv kunde ikke skal have faste besøg, fx ford
 - **Synlighed:**
   - Kundeoversigten får et filter "Ingen faste besøg", så listen kan gennemgås.
   - Ændringsloggen viser, hvem der har slået det til og hvornår.
-- **Rettigheder:** Admin og Sælger kan ændre feltet. Det kan senere begrænses til admin.
+- **Rettigheder:** Både Admin og Sælger kan slå "Ingen faste besøg" til og fra (besluttet december 2026). Læseadgang kan kun se det.
 - **Datamodel:** nye felter på `organizations`: `visit_policy` (`follow_class` / `none`), `visit_exemption_reason`, `visit_exemption_note` og `visit_review_on`. Besøgsreglen i databasen udvides, og der skrives automatiske tests for undtagelsen.
 
 *Fravalgt alternativ:* en ekstra kundeklasse "D – ingen besøg". Det er enkelt, men blander potentiale og besøgsbeslutning sammen. Desuden kan der ikke angives en årsag.
