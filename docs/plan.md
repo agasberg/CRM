@@ -20,10 +20,12 @@ Udgangspunkt: det eksisterende Excel-ark har ét faneblad pr. land/marked (fx "B
 
 **Ændringer i datamodellen**
 - **"CVR / reg.nr."** i stedet for kun CVR. Kravet om 8 cifre gælder kun danske kunder. Dubletkontrol sker på land + nummer.
-- **Nye felter på kundekortet:**
-  - Træsorter (fast liste, der kan udvides)
-  - Omsætning (beløb + valuta)
-  - Potentiale i m³
+- **Nye og ændrede felter på kundekortet:**
+  - **Træsorter:** flere kan vælges. Listen indeholder Fyr og Gran og kan udvides senere.
+  - **Kundens omsætning:** beløb + valuta (DKK/EUR/SEK/NOK/GBP).
+  - **Årligt potentiale:** beholdes og ændres til beløb + valuta, ligesom omsætningen.
+  - **Potentiale i m³:** nyt felt. Potentiale i penge og i m³ er to selvstændige tal.
+  - **Vores salg til kunden, rullende 12, 24 og 36 måneder:** tre beløb + valuta + "opdateret pr."-dato. Se åbent spørgsmål om datakilde.
 - **Landelisten** udvides med Belgien og Luxembourg.
 
 **Importen**
@@ -46,19 +48,21 @@ Udgangspunkt: det eksisterende Excel-ark har ét faneblad pr. land/marked (fx "B
 | Potential annual consumtion in m3 | Potentiale i m³ |
 | Rating A-B-C | Kundeklasse |
 | Own Production / Suppliers | Nuværende leverandør / konkurrenter |
-| Frequency | *Afventer afklaring* |
+| Frequency | Springes over som standard (besøgsfrekvensen styres af kundeklassen). Kan i stedet kobles til "Salg rullende 12 mdr.", hvis kolonnen bruges til det. |
 | Last visit / contact | Seneste besøg/kontakt (se nedenfor) |
-| Comments | *Forslag:* note på tidslinjen, mærket "Importeret" |
+| Comments | Note på tidslinjen, mærket "Importeret" |
 
 **Valg der træffes ved hver import**
 - **Status** for hele filen (fx Potentiel for "New customers").
 - **"Last visit / contact"** tæller enten som *Fysisk besøg*, der nulstiller besøgsuret, eller som *Anden kontakt*.
 
-**Åbne spørgsmål**
-- Hvad betyder kolonnen **Frequency**?
-- Skal **Årligt potentiale (kr.)** beholdes ved siden af Potentiale i m³? *Forslag: beholdes.*
-- I hvilken valuta står **Turnover**?
-- Findes **kontaktpersoner** et andet sted, eller tastes de ind løbende?
+**Besluttet**
+- Kontaktpersoner importeres ikke. De tastes ind løbende (fase 3).
+- Status for hele filen vælges ved import.
+- Adressen deles op i gade, postnr. og by.
+
+**Åbent spørgsmål**
+- **Rullende salg 12/24/36 mdr.:** Er det jeres salg til kunden, og hvor kommer tallene fra (fx en udtræksfil fra ERP-systemet)? Hvis de opdateres jævnligt, foreslås en import-funktion, der *kun opdaterer* disse felter på eksisterende kunder, matchet på kundenummer eller CVR/reg.nr.
 
 ### Påmindelser (ny funktion, aftalt december 2026)
 
