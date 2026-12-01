@@ -1,11 +1,14 @@
 /**
- * LOCAL DEVELOPMENT ONLY: creates a demo admin and a few sample customers.
+ * LOCAL DEVELOPMENT ONLY: demo users and ~130 fictional customers.
  *   npm run db:seed-dev
  * Refuses to run against anything other than a local database.
- * (Phase 2 adds a full, realistic test data set.)
+ *
+ * Logins:  admin@example.com / Admin12345  (Admin)
+ *          saelger@example.com / Saelger12345  (Sælger)
  */
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
+import { fakeCustomers, rng } from "./lib/fake-customers.mts";
 
 config({ path: ".env.local", quiet: true });
 
@@ -17,48 +20,74 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) {
 }
 
 const supabase = createClient(url, secret, { auth: { persistSession: false } });
-const email = "admin@example.com";
-const password = "Admin12345";
 
-let userId: string;
-const { data: created, error } = await supabase.auth.admin.createUser({
-  email, password, email_confirm: true,
-  user_metadata: { full_name: "Demo Salgschef" }, app_metadata: { role: "admin" },
-});
-if (error) {
+async function ensureUser(email: string, password: string, fullName: string, role: string) {
+  const { data, error } = await supabase.auth.admin.createUser({
+    email, password, email_confirm: true, user_metadata: { full_name: fullName }, app_metadata: { role },
+  });
+  if (!error) return data.user.id;
   const { data: list } = await supabase.auth.admin.listUsers();
-  userId = list.users.find((u) => u.email === email)!.id;
-} else {
-  userId = created.user.id;
+  return list.users.find((u) => u.email === email)!.id;
 }
 
-const iso = (monthsAgo: number) => {
-  const d = new Date();
-  d.setMonth(d.getMonth() - monthsAgo);
-  return d.toISOString().slice(0, 10);
-};
+const adminId = await ensureUser("admin@example.com", "Admin12345", "Demo Salgschef", "admin");
+const salesId = await ensureUser("saelger@example.com", "Saelger12345", "Kollega Eksempel", "sales");
 
-const orgs = [
-  { name: "Nordvind Vinduer A/S", status: "active", customer_class: "A", city: "Aarhus", postal_code: "8000", market: "Danmark", industry: "window", cvr: "10000001", key_info: "Rammeaftale til 31.12.2027. Ring altid til indkøbschefen før besøg." , last: 5 },
-  { name: "Møbelfabrikken Thy ApS", status: "active", customer_class: "B", city: "Thisted", postal_code: "7700", market: "Danmark", industry: "furniture", cvr: "10000002", last: 2 },
-  { name: "Trappeværkstedet I/S", status: "active", customer_class: "C", city: "Odense", postal_code: "5000", market: "Danmark", industry: "stairs", last: null },
-  { name: "Byggemarked Syd A/S", status: "active", customer_class: "A", city: "Kolding", postal_code: "6000", market: "Danmark", industry: "diy", cvr: "10000004", last: 1 },
-  { name: "Svensk Fönster AB", status: "prospect", customer_class: "B", city: "Malmö", country: "SE", market: "Sverige", industry: "window", last: null },
-  { name: "Norsk Trapp AS", status: "inactive", customer_class: "C", city: "Bergen", country: "NO", market: "Norge", industry: "stairs", last: 20 },
-];
+const { count } = await supabase.from("organizations").select("id", { count: "exact", head: true });
+if ((count ?? 0) > 0) {
+  console.log(`Databasen har allerede ${count} kunder – ingen nye demodata. Kør 'npm run db:reset' for at starte forfra.`);
+  process.exit(0);
+}
 
-for (const { last, ...o } of orgs) {
-  const { data: org, error: e } = await supabase
-    .from("organizations")
-    .insert({ ...o, account_manager_id: userId, created_by: userId })
-    .select("id")
-    .single();
-  if (e) { console.error(o.name, e.message); continue; }
-  if (last !== null) {
+const r = rng(42);
+const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+const countryCode: Record<string, string> = { Danmark: "DK", Benelux: "NL", Sverige: "SE", Norge: "NO", Tyskland: "DE" };
+const currency: Record<string, string> = { Danmark: "DKK", Benelux: "EUR", Sverige: "SEK", Norge: "NOK", Tyskland: "EUR" };
+const industries = ["window", "furniture", "diy", "stairs", "other"];
+const today = new Date();
+const isoDaysAgo = (d: number) => new Date(today.getTime() - d * 86400000).toISOString().slice(0, 10);
+
+const customers = fakeCustomers(7, { Danmark: 70, Benelux: 30, Sverige: 15, Norge: 8, Tyskland: 7 });
+let created = 0;
+for (const c of customers) {
+  const status = pick(["active", "active", "active", "prospect", "prospect", "inactive"]);
+  const cls = pick(["A", "B", "B", "C", "C", "C"]);
+  const market = c.market;
+  const cc = market === "Benelux" ? pick(["NL", "NL", "BE", "LU"]) : countryCode[market];
+  const potential = Math.round((50 + r() * 1500) * 1000);
+  const { data: org, error } = await supabase.from("organizations").insert({
+    name: c.name,
+    status, customer_class: cls,
+    account_manager_id: r() < 0.75 ? adminId : salesId,
+    registration_number: cc === "DK" && c.registration ? c.registration : r() < 0.5 && c.registration ? c.registration : null,
+    website: c.website ? `https://${c.website}` : null,
+    street: c.street, postal_code: c.postal, city: c.city, country: cc, market,
+    main_phone: c.phone || null, general_email: c.email || null,
+    industry: pick(industries), lead_source: pick(["trade_fair", "inbound", "outbound", "referral", null]),
+    wood_species: pick([["pine"], ["spruce"], ["pine", "spruce"], []]),
+    annual_potential_amount: potential, annual_potential_currency: currency[market],
+    annual_potential_m3: Math.round(100 + r() * 5000),
+    customer_turnover_amount: r() < 0.6 ? Math.round((2 + r() * 150) * 1e6) : null,
+    customer_turnover_currency: currency[market],
+    sales_12m_amount: status === "active" ? Math.round(potential * (0.1 + r() * 0.8)) : null,
+    sales_24m_amount: status === "active" ? Math.round(potential * (0.3 + r() * 1.5)) : null,
+    sales_36m_amount: status === "active" ? Math.round(potential * (0.5 + r() * 2.2)) : null,
+    sales_currency: currency[market],
+    sales_as_of: status === "active" ? isoDaysAgo(3) : null,
+    sales_source: status === "active" ? "import" : null,
+    current_suppliers: c.production || null,
+    key_info: r() < 0.2 ? pick(["Rammeaftale til udgangen af 2027.", "Ring altid til indkøbschefen før besøg.", "Leveringstid aftalt til 3 uger.", "Betalingsbetingelser 30 dage netto."]) : null,
+    created_by: adminId,
+  }).select("id").single();
+  if (error) { console.error(c.name, error.message); continue; }
+  created++;
+  // A physical visit for most active customers (spread over the last 2 years).
+  if (status !== "prospect" && r() < 0.8) {
     await supabase.from("interactions").insert({
-      organization_id: org.id, type: "physical_visit", occurred_on: iso(last),
-      summary: "Besøg (demodata)", owner_id: userId, created_by: userId,
+      organization_id: org.id, type: "physical_visit", occurred_on: isoDaysAgo(Math.floor(r() * 700)),
+      summary: "Besøg (demodata)", owner_id: adminId, created_by: adminId,
     });
   }
 }
-console.log(`Demodata oprettet. Log ind med ${email} / ${password}`);
+console.log(`Demodata oprettet: ${created} kunder.`);
+console.log("Log ind med admin@example.com / Admin12345 (eller saelger@example.com / Saelger12345)");

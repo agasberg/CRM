@@ -42,17 +42,28 @@ Alle forretningstabeller har `id uuid`, `created_at/by`, `updated_at/by` og `del
 | Tabel | Indhold |
 |---|---|
 | `app_users` | Bruger, rolle og aktiv. Oprettes automatisk ud fra `auth.users`. Rollen styres via `app_metadata.role`. |
-| `organizations` | Kundekort. Påkrævet: navn, status, klasse og ansvarlig. CVR er unik blandt ikke-slettede. |
+| `organizations` | Kundekort. Påkrævet: navn, status, klasse og ansvarlig. `registration_number` (CVR/reg.nr.) er unik pr. land. Beløb har valuta (domænet `currency_code`). Rullende salg 12/24/36 mdr. har `sales_as_of` og `sales_source` (manual/import/erp). |
 | `contacts` | Kontaktpersoner (højst én primær pr. kunde, styret af en trigger). |
 | `interactions` (+ `interaction_contacts`, `interaction_emails`) | Tidslinje. Typen `physical_visit` styrer besøgsuret. |
 | `planned_visits` | Planlagte besøg. Status: planned, completed eller cancelled. |
 | `sales_cases` | Salgssager med pipeline-regler som CHECK-constraints. Valuta: DKK/SEK/NOK/EUR/GBP. |
 | `documents` | Alle filer (privat bucket `documents`). |
 | `settings` | Én række: besøgsintervaller, filstørrelse og opbevaringstider. |
-| `import_batches` | Til Excel-import og tilbagerulning (fase 2). |
+| `import_batches` | Én række pr. import: fil, faneblade, valg, tællere, fejlrapport. Kunder og interaktioner fra en import har `import_batch_id`, så importen kan rulles tilbage (`rollback_import`). |
 | `audit_log` | Ændringslog. |
 
 Views (med `security_invoker`, så RLS gælder): `organization_visit_status`, `organization_overview`.
+
+## Import (fase 2)
+
+| Del | Hvor | Hvad |
+|---|---|---|
+| Læsning af fil | `src/domain/import/read-file.ts` | Læser .xlsx (exceljs) og .csv (papaparse) i browseren |
+| Kolonnekobling | `src/domain/import/fields.ts` | Felter og kendte kolonnenavne (`aliases`). Nye navne tilføjes her |
+| Værdier | `src/domain/import/values.ts` | Lande, beløb, datoer, adresser og træsorter |
+| Rækker | `src/domain/import/rows.ts` | Bygger og validerer en kunde pr. række (samme zod-skema som formularen) |
+| Dubletter | `src/domain/import/duplicates.ts` + SQL `find_duplicate_candidates` | Navnenormalisering findes både i TS og SQL og testes mod hinanden |
+| Gem | `src/app/(app)/import/actions.ts` → SQL `import_organization_rows` | Serveren validerer hver række igen. Én transaktion pr. portion på 200 rækker |
 
 ## Flytning til anden PostgreSQL-udbyder
 

@@ -35,6 +35,25 @@ export const leadSourceLabel: Record<Enums["lead_source"], string> = {
   other: "Andet",
 };
 
+export const woodSpeciesLabel: Record<Enums["wood_species"], string> = {
+  pine: "Fyr",
+  spruce: "Gran",
+};
+
+export const currencyLabel: Record<string, string> = {
+  DKK: "DKK",
+  EUR: "EUR",
+  SEK: "SEK",
+  NOK: "NOK",
+  GBP: "GBP",
+};
+
+export const salesSourceLabel: Record<Enums["sales_figures_source"], string> = {
+  manual: "indtastet",
+  import: "importeret",
+  erp: "fra ERP",
+};
+
 export const buyingRoleLabel: Record<Enums["buying_role"], string> = {
   decision_maker: "Beslutningstager",
   influencer: "Påvirker",
@@ -107,6 +126,8 @@ export const countryLabel: Record<string, string> = {
   DE: "Tyskland",
   FI: "Finland",
   NL: "Holland",
+  BE: "Belgien",
+  LU: "Luxembourg",
   PL: "Polen",
   GB: "Storbritannien",
   IS: "Island",

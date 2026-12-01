@@ -1,10 +1,17 @@
 /**
  * Validation rules for the customer card (organization).
- * Used by the server before anything is saved. The database has the same
- * limits as CHECK constraints, so data stays valid even outside the app.
+ * Used by the server before anything is saved, and by the Excel import.
+ * The database has the same limits as CHECK constraints, so data stays valid
+ * even outside the app.
  */
 import { z } from "zod";
 import { parseDanishNumber } from "@/lib/format";
+
+export const CURRENCIES = ["DKK", "EUR", "SEK", "NOK", "GBP"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+export const WOOD_SPECIES = ["pine", "spruce"] as const;
+export type WoodSpecies = (typeof WOOD_SPECIES)[number];
 
 /** Empty text → null, otherwise trimmed text with a max length. */
 const optionalText = (max: number) =>
@@ -20,13 +27,53 @@ const optionalText = (max: number) =>
 function optionalEnum<const T extends readonly [string, ...string[]]>(values: T) {
   return z
     .union([z.enum(values), z.literal("")])
+    .nullable()
     .optional()
     .transform((v): T[number] | null => (v ? (v as T[number]) : null));
 }
 
-/** Accepts "12345678", "DK12345678", "12 34 56 78". */
-export function normalizeCvr(input: string): string {
-  return input.replace(/\s|-/g, "").replace(/^DK/i, "");
+/** A number typed the Danish way ("1.250.000,50"). Empty → null. */
+function optionalNumber(message: string, opts: { min?: number; integer?: boolean } = {}) {
+  return z
+    .union([z.string(), z.number()])
+    .optional()
+    .nullable()
+    .transform((v) => (v === null || v === undefined || v === "" ? null : typeof v === "number" ? v : parseDanishNumber(v)))
+    .refine(
+      (v) =>
+        v === null ||
+        (Number.isFinite(v) &&
+          Math.abs(v) < 1e13 &&
+          (opts.min === undefined || v >= opts.min) &&
+          (!opts.integer || Number.isInteger(v))),
+      message,
+    );
+}
+
+const currency = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((v) => (v ? v.trim().toUpperCase() : "DKK"))
+  .refine((v): v is Currency => (CURRENCIES as readonly string[]).includes(v), "Vælg valuta");
+
+const isoDate = z
+  .string()
+  .nullable()
+  .optional()
+  .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Ugyldig dato")
+  .transform((v) => (v ? v : null));
+
+/**
+ * Company registration number, stored as digits/capital letters only.
+ * "DK 12 34 56 78" → "12345678", "BE 0123.456.789" → "0123456789".
+ * A leading country code equal to the customer's country is removed.
+ */
+export function normalizeRegistrationNumber(input: string, country: string): string {
+  let v = input.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const cc = country.toUpperCase();
+  if (cc.length === 2 && v.startsWith(cc) && /\d/.test(v.slice(2, 3))) v = v.slice(2);
+  return v;
 }
 
 /** Adds https:// if the user typed "firma.dk". Only http(s) links are allowed. */
@@ -36,77 +83,111 @@ export function normalizeWebsite(input: string): string {
   return /^https?:\/\//i.test(v) ? v : `https://${v}`;
 }
 
-export const organizationSchema = z.object({
-  name: z.string().trim().min(1, "Kundenavn skal udfyldes").max(200, "Højst 200 tegn"),
-  status: z.enum(["prospect", "active", "inactive"], { message: "Vælg status" }),
-  customer_class: z.enum(["A", "B", "C"], { message: "Vælg kundeklasse" }),
-  account_manager_id: z.uuid({ message: "Vælg kundeansvarlig" }),
+/**
+ * Validates and normalises a customer. The output is valid input again
+ * (the server re-validates rows the browser already validated).
+ */
+export const organizationSchema = z
+  .object({
+    name: z.string().trim().min(1, "Kundenavn skal udfyldes").max(200, "Højst 200 tegn"),
+    status: z.enum(["prospect", "active", "inactive"], { message: "Vælg status" }),
+    customer_class: z.enum(["A", "B", "C"], { message: "Vælg kundeklasse" }),
+    account_manager_id: z.uuid({ message: "Vælg kundeansvarlig" }),
 
-  cvr: z
-    .string()
-    .optional()
-    .transform((v) => (v ? normalizeCvr(v) : ""))
-    .refine((v) => v === "" || /^\d{8}$/.test(v), "CVR skal være 8 cifre")
-    .transform((v) => (v === "" ? null : v)),
-  customer_number: optionalText(50),
-  website: z
-    .string()
-    .optional()
-    .transform((v) => normalizeWebsite(v ?? ""))
-    .refine((v) => v === "" || (z.url().safeParse(v).success && v.length <= 300), "Ugyldig webadresse")
-    .transform((v) => (v === "" ? null : v)),
+    registration_number: z.string().nullable().optional().transform((v) => v ?? ""),
+    customer_number: optionalText(50),
+    website: z
+      .string()
+      .nullable()
+      .optional()
+      .transform((v) => normalizeWebsite(v ?? ""))
+      .refine((v) => v === "" || (z.url().safeParse(v).success && v.length <= 300), "Ugyldig webadresse")
+      .transform((v) => (v === "" ? null : v)),
 
-  street: optionalText(200),
-  postal_code: optionalText(20),
-  city: optionalText(100),
-  country: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}$/, "Vælg land")
-    .default("DK"),
-  market: optionalText(100),
+    street: optionalText(200),
+    postal_code: optionalText(20),
+    city: optionalText(100),
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/, "Vælg land")
+      .default("DK"),
+    market: optionalText(100),
 
-  main_phone: optionalText(50),
-  general_email: z
-    .string()
-    .trim()
-    .optional()
-    .refine((v) => !v || z.email().safeParse(v).success, "Ugyldig e-mailadresse")
-    .transform((v) => (v ? v.toLowerCase() : null)),
+    main_phone: optionalText(50),
+    general_email: z
+      .string()
+      .trim()
+      .nullable()
+      .optional()
+      .refine((v) => !v || z.email().safeParse(v).success, "Ugyldig e-mailadresse")
+      .transform((v) => (v ? v.toLowerCase() : null)),
 
-  industry: optionalEnum(["window", "furniture", "diy", "stairs", "other"]),
-  lead_source: optionalEnum(["trade_fair", "inbound", "outbound", "referral", "other"]),
-  employee_count: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseDanishNumber(v) : null))
-    .refine((v) => v === null || (Number.isInteger(v) && v >= 0), "Skal være et helt tal")
-    .transform((v) => v),
+    industry: optionalEnum(["window", "furniture", "diy", "stairs", "other"]),
+    lead_source: optionalEnum(["trade_fair", "inbound", "outbound", "referral", "other"]),
+    employee_count: optionalNumber("Skal være et helt tal", { min: 0, integer: true }),
+    wood_species: z
+      .union([z.string(), z.array(z.string())])
+      .nullable()
+      .optional()
+      .transform((v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : v === "" ? [] : [v]))
+      .refine((v) => v.every((w) => (WOOD_SPECIES as readonly string[]).includes(w)), "Ukendt træsort")
+      .transform((v) => [...new Set(v)] as WoodSpecies[]),
 
-  annual_potential_dkk: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseDanishNumber(v) : null))
-    .refine((v) => v === null || (Number.isFinite(v) && v >= 0 && v < 1e12), "Skal være et beløb, fx 250.000")
-    .transform((v) => v),
-  current_suppliers: optionalText(2000),
-  customer_since: z
-    .string()
-    .optional()
-    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Ugyldig dato")
-    .transform((v) => (v ? v : null)),
+    annual_potential_amount: optionalNumber("Skal være et beløb, fx 250.000", { min: 0 }),
+    annual_potential_currency: currency,
+    annual_potential_m3: optionalNumber("Skal være et tal, fx 1.500", { min: 0 }),
+    customer_turnover_amount: optionalNumber("Skal være et beløb, fx 25.000.000", { min: 0 }),
+    customer_turnover_currency: currency,
+    current_suppliers: optionalText(2000),
+    customer_since: isoDate,
 
-  key_info: optionalText(10000),
-});
+    sales_12m_amount: optionalNumber("Skal være et beløb"),
+    sales_24m_amount: optionalNumber("Skal være et beløb"),
+    sales_36m_amount: optionalNumber("Skal være et beløb"),
+    sales_currency: currency,
+    sales_as_of: isoDate,
+
+    key_info: optionalText(10000),
+  })
+  .transform((o, ctx) => {
+    const reg = o.registration_number ? normalizeRegistrationNumber(o.registration_number, o.country) : "";
+    if (reg && reg.length > 30) {
+      ctx.addIssue({ code: "custom", path: ["registration_number"], message: "Højst 30 tegn" });
+    } else if (reg && o.country === "DK" && !/^\d{8}$/.test(reg)) {
+      ctx.addIssue({ code: "custom", path: ["registration_number"], message: "Danske CVR-numre er 8 cifre" });
+    }
+    return { ...o, registration_number: reg || null };
+  });
 
 export type OrganizationInput = z.infer<typeof organizationSchema>;
 
-/** Converts submitted form data into a plain object for the schema. */
-export function formDataToObject(formData: FormData): Record<string, string> {
-  const out: Record<string, string> = {};
+/** Only "Vigtig info og aftaler" (quick edit on the card). */
+export const keyInfoSchema = optionalText(10000);
+
+/** The sales figures as one comparable string (to tell if they were changed by hand). */
+export function salesFiguresKey(o: {
+  sales_12m_amount: number | string | null;
+  sales_24m_amount: number | string | null;
+  sales_36m_amount: number | string | null;
+  sales_currency: string;
+  sales_as_of: string | null;
+}): string {
+  const n = (v: number | string | null) => (v === null || v === "" ? "" : String(Number(v)));
+  return [n(o.sales_12m_amount), n(o.sales_24m_amount), n(o.sales_36m_amount), o.sales_currency, o.sales_as_of ?? ""].join("|");
+}
+
+/**
+ * Converts submitted form data into a plain object for the schema.
+ * Fields that occur more than once (checkbox groups) become arrays.
+ */
+export function formDataToObject(formData: FormData): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {};
   for (const [key, value] of formData.entries()) {
-    if (typeof value === "string" && !key.startsWith("$")) out[key] = value;
+    if (typeof value !== "string" || key.startsWith("$")) continue;
+    const prev = out[key];
+    out[key] = prev === undefined ? value : Array.isArray(prev) ? [...prev, value] : [prev, value];
   }
   return out;
 }

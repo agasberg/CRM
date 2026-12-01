@@ -14,7 +14,7 @@ import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrganization, listUsers } from "@/lib/data/organizations";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
-import { countryName, industryLabel, leadSourceLabel, visitSourceLabel, type VisitState } from "@/i18n/da";
+import { countryName, industryLabel, leadSourceLabel, salesSourceLabel, visitSourceLabel, woodSpeciesLabel, type VisitState } from "@/i18n/da";
 import { updateKeyInfo } from "../actions";
 
 export const metadata: Metadata = { title: "Kundekort" };
@@ -92,7 +92,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
               <SectionTitle>Stamdata</SectionTitle>
               <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Detail label="Kundeansvarlig">{org.account_manager_name}</Detail>
-                <Detail label="CVR">{org.cvr}</Detail>
+                <Detail label="CVR / reg.nr.">{org.registration_number}</Detail>
                 <Detail label="Kundenummer">{org.customer_number}</Detail>
                 <Detail label="Adresse">{address}</Detail>
                 <Detail label="Marked / region">{org.market}</Detail>
@@ -109,10 +109,13 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                 <Detail label="Branche">{org.industry && industryLabel[org.industry]}</Detail>
                 <Detail label="Kundekilde">{org.lead_source && leadSourceLabel[org.lead_source]}</Detail>
                 <Detail label="Antal ansatte">{formatNumber(org.employee_count)}</Detail>
-                <Detail label="Årligt potentiale">{formatMoney(org.annual_potential_dkk)}</Detail>
+                <Detail label="Træsorter">{(org.wood_species ?? []).map((w) => woodSpeciesLabel[w]).join(", ")}</Detail>
+                <Detail label="Årligt potentiale">{formatMoney(org.annual_potential_amount, org.annual_potential_currency ?? "DKK")}</Detail>
+                <Detail label="Potentiale i m³">{org.annual_potential_m3 !== null ? `${formatNumber(org.annual_potential_m3)} m³` : ""}</Detail>
+                <Detail label="Kundens omsætning">{formatMoney(org.customer_turnover_amount, org.customer_turnover_currency ?? "DKK")}</Detail>
                 <Detail label="Kunde siden">{formatDate(org.customer_since)}</Detail>
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <Detail label="Nuværende leverandør / konkurrenter">
+                  <Detail label="Egen produktion / nuværende leverandører">
                     {org.current_suppliers && <span className="whitespace-pre-wrap">{org.current_suppliers}</span>}
                   </Detail>
                 </div>
@@ -143,6 +146,20 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                 <Detail label="Åbne salgsmuligheder"><span className="tabular">{org.open_opportunity_count ?? 0}</span></Detail>
               </dl>
               <p className="mt-4 text-sm text-ink-muted">Planlægning og logning af besøg kommer i fase 3–4.</p>
+            </Card>
+            <Card>
+              <SectionTitle>Vores salg til kunden</SectionTitle>
+              <dl className="grid grid-cols-3 gap-4">
+                <Detail label="12 mdr.">{formatMoney(org.sales_12m_amount, org.sales_currency ?? "DKK")}</Detail>
+                <Detail label="24 mdr.">{formatMoney(org.sales_24m_amount, org.sales_currency ?? "DKK")}</Detail>
+                <Detail label="36 mdr.">{formatMoney(org.sales_36m_amount, org.sales_currency ?? "DKK")}</Detail>
+              </dl>
+              {(org.sales_as_of || org.sales_source) && (
+                <p className="mt-3 text-sm text-ink-muted">
+                  {org.sales_as_of && <>Opdateret pr. {formatDate(org.sales_as_of)}</>}
+                  {org.sales_source && <> ({salesSourceLabel[org.sales_source]})</>}
+                </p>
+              )}
             </Card>
             <Upcoming title="Salgssager" phase={5} />
             <Upcoming title="Dokumenter" phase={3} />

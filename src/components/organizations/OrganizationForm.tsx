@@ -2,36 +2,61 @@
 import { useActionState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, SectionTitle } from "@/components/ui/Card";
-import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import {
   countryLabel,
+  currencyLabel,
   customerClassLabel,
   industryLabel,
   leadSourceLabel,
   organizationStatusLabel,
   toOptions,
+  woodSpeciesLabel,
 } from "@/i18n/da";
 import type { FormState } from "@/app/(app)/kunder/actions";
 
+type Values = Record<string, string | string[]>;
+
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
-  initial: Record<string, string>;
+  initial: Values;
   users: { id: string; full_name: string }[];
   markets: string[];
   cancelHref: string;
   submitLabel: string;
 };
 
+const currencyOptions = toOptions(currencyLabel);
+
 /** Create / edit form for the customer card. Only 4 fields are required. */
 export function OrganizationForm({ action, initial, users, markets, cancelHref, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const v = state.values ?? initial;
   const e = state.errors ?? {};
+  const str = (id: string, fallback = "") => {
+    const value = v[id];
+    return Array.isArray(value) ? (value[0] ?? fallback) : (value ?? fallback);
+  };
+  const list = (id: string) => {
+    const value = v[id];
+    return Array.isArray(value) ? value : value ? [value] : [];
+  };
 
   const text = (id: string, label: string, props: Partial<React.ComponentProps<typeof Input>> = {}) => (
     <Field id={id} label={label} error={e[id]} hint={props.hint}>
-      <Input id={id} defaultValue={v[id] ?? ""} error={e[id]} hint={props.hint} {...props} />
+      <Input id={id} defaultValue={str(id)} error={e[id]} hint={props.hint} {...props} />
+    </Field>
+  );
+
+  /** Amount + currency side by side. */
+  const money = (id: string, currencyId: string, label: string, placeholder?: string) => (
+    <Field id={id} label={label} error={e[id] ?? e[currencyId]}>
+      <div className="flex gap-2">
+        <Input id={id} defaultValue={str(id)} error={e[id]} inputMode="decimal" placeholder={placeholder} className="min-w-0 flex-1" />
+        <label htmlFor={currencyId} className="sr-only">Valuta for {label.toLowerCase()}</label>
+        <Select id={currencyId} defaultValue={str(currencyId, "DKK")} options={currencyOptions} className="w-24 shrink-0" />
+      </div>
     </Field>
   );
 
@@ -44,19 +69,19 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
         <SectionTitle>Grundoplysninger</SectionTitle>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field id="name" label="Kundenavn" required error={e.name} className="md:col-span-2">
-            <Input id="name" defaultValue={v.name ?? ""} error={e.name} required autoFocus autoComplete="organization" />
+            <Input id="name" defaultValue={str("name")} error={e.name} required autoFocus autoComplete="organization" />
           </Field>
           <Field id="status" label="Status" required error={e.status}>
-            <Select id="status" defaultValue={v.status ?? "prospect"} error={e.status} options={toOptions(organizationStatusLabel)} />
+            <Select id="status" defaultValue={str("status", "prospect")} error={e.status} options={toOptions(organizationStatusLabel)} />
           </Field>
           <Field id="customer_class" label="Kundeklasse" required error={e.customer_class}
             hint="Styrer besøgsfrekvensen: A hver 3., B hver 6., C hver 12. måned.">
-            <Select id="customer_class" defaultValue={v.customer_class ?? "C"} error={e.customer_class}
+            <Select id="customer_class" defaultValue={str("customer_class", "C")} error={e.customer_class}
               hint="Styrer besøgsfrekvensen: A hver 3., B hver 6., C hver 12. måned."
               options={toOptions(customerClassLabel).map((o) => ({ ...o, label: `Klasse ${o.label}` }))} />
           </Field>
           <Field id="account_manager_id" label="Kundeansvarlig" required error={e.account_manager_id}>
-            <Select id="account_manager_id" defaultValue={v.account_manager_id ?? ""} error={e.account_manager_id}
+            <Select id="account_manager_id" defaultValue={str("account_manager_id")} error={e.account_manager_id}
               options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
           </Field>
         </div>
@@ -65,14 +90,14 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
       <Card>
         <SectionTitle>Vigtig info og aftaler</SectionTitle>
         <Field id="key_info" label="Vises fremhævet øverst på kundekortet" error={e.key_info}>
-          <Textarea id="key_info" rows={5} defaultValue={v.key_info ?? ""} error={e.key_info} />
+          <Textarea id="key_info" rows={5} defaultValue={str("key_info")} error={e.key_info} />
         </Field>
       </Card>
 
       <Card>
         <SectionTitle>Identifikation og kontakt</SectionTitle>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {text("cvr", "CVR-nummer", { inputMode: "numeric", hint: "8 cifre" })}
+          {text("registration_number", "CVR / reg.nr.", { hint: "Danske kunder: 8 cifre. Udenlandske: fx KvK eller KBO-nummer." })}
           {text("customer_number", "Internt kundenummer")}
           {text("website", "Website", { inputMode: "url", placeholder: "firma.dk" })}
           {text("main_phone", "Hovedtelefon", { type: "tel", autoComplete: "tel" })}
@@ -84,13 +109,13 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
         <SectionTitle>Adresse og marked</SectionTitle>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {text("street", "Gade", { autoComplete: "street-address" })}
-          {text("postal_code", "Postnr.", { autoComplete: "postal-code", inputMode: "numeric" })}
+          {text("postal_code", "Postnr.", { autoComplete: "postal-code" })}
           {text("city", "By", { autoComplete: "address-level2" })}
           <Field id="country" label="Land" error={e.country}>
-            <Select id="country" defaultValue={v.country ?? "DK"} error={e.country} options={toOptions(countryLabel)} />
+            <Select id="country" defaultValue={str("country", "DK")} error={e.country} options={toOptions(countryLabel)} />
           </Field>
           <Field id="market" label="Marked / region" error={e.market} hint="Vælg et eksisterende eller skriv et nyt">
-            <Input id="market" list="market-options" defaultValue={v.market ?? ""} error={e.market} hint="Vælg et eksisterende eller skriv et nyt" />
+            <Input id="market" list="market-options" defaultValue={str("market")} error={e.market} hint="Vælg et eksisterende eller skriv et nyt" />
             <datalist id="market-options">
               {markets.map((m) => <option key={m} value={m} />)}
             </datalist>
@@ -102,17 +127,43 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
         <SectionTitle>Segmentering og salgsviden</SectionTitle>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Field id="industry" label="Branche" error={e.industry}>
-            <Select id="industry" defaultValue={v.industry ?? ""} placeholder="Ikke valgt" options={toOptions(industryLabel)} />
+            <Select id="industry" defaultValue={str("industry")} placeholder="Ikke valgt" options={toOptions(industryLabel)} />
           </Field>
           <Field id="lead_source" label="Kundekilde" error={e.lead_source}>
-            <Select id="lead_source" defaultValue={v.lead_source ?? ""} placeholder="Ikke valgt" options={toOptions(leadSourceLabel)} />
+            <Select id="lead_source" defaultValue={str("lead_source")} placeholder="Ikke valgt" options={toOptions(leadSourceLabel)} />
           </Field>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="text-sm font-semibold">Træsorter</legend>
+            <div className="flex flex-wrap gap-x-6">
+              {toOptions(woodSpeciesLabel).map((o) => (
+                <Checkbox key={o.value} id={`wood_species_${o.value}`} name="wood_species" value={o.value} label={o.label}
+                  defaultChecked={list("wood_species").includes(o.value)} />
+              ))}
+            </div>
+            {e.wood_species && <p className="text-sm font-semibold text-overdue">{e.wood_species}</p>}
+          </fieldset>
+          {money("annual_potential_amount", "annual_potential_currency", "Årligt potentiale", "fx 250.000")}
+          {text("annual_potential_m3", "Årligt potentiale i m³", { inputMode: "decimal", placeholder: "fx 1.500" })}
+          {money("customer_turnover_amount", "customer_turnover_currency", "Kundens omsætning", "fx 25.000.000")}
           {text("employee_count", "Antal ansatte", { inputMode: "numeric" })}
-          {text("annual_potential_dkk", "Årligt potentiale (kr.)", { inputMode: "decimal", placeholder: "fx 250.000" })}
           {text("customer_since", "Kunde siden", { type: "date" })}
-          <Field id="current_suppliers" label="Nuværende leverandør / konkurrenter" error={e.current_suppliers} className="md:col-span-2 xl:col-span-3">
-            <Textarea id="current_suppliers" rows={3} defaultValue={v.current_suppliers ?? ""} error={e.current_suppliers} />
+          <Field id="current_suppliers" label="Egen produktion / nuværende leverandører" error={e.current_suppliers} className="md:col-span-2 xl:col-span-3">
+            <Textarea id="current_suppliers" rows={3} defaultValue={str("current_suppliers")} error={e.current_suppliers} />
           </Field>
+        </div>
+      </Card>
+
+      <Card>
+        <SectionTitle>Vores salg til kunden</SectionTitle>
+        <p className="mb-4 text-ink-muted">Rullende tal. På sigt hentes de automatisk fra ERP-systemet.</p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {text("sales_12m_amount", "Seneste 12 måneder", { inputMode: "decimal" })}
+          {text("sales_24m_amount", "Seneste 24 måneder", { inputMode: "decimal" })}
+          {text("sales_36m_amount", "Seneste 36 måneder", { inputMode: "decimal" })}
+          <Field id="sales_currency" label="Valuta" error={e.sales_currency}>
+            <Select id="sales_currency" defaultValue={str("sales_currency", "DKK")} options={currencyOptions} />
+          </Field>
+          {text("sales_as_of", "Opdateret pr.", { type: "date" })}
         </div>
       </Card>
 

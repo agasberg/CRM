@@ -4,7 +4,7 @@ Internt CRM til salgsarbejdet: kunder, kontaktpersoner, interaktioner, besøgspl
 
 - **Brugerflade:** dansk. **Kode, kommentarer og database:** engelsk.
 - **Teknik:** Next.js (TypeScript) · PostgreSQL via Supabase (EU) · hosting på Vercel (EU).
-- **Dokumentation:** [docs/plan.md](docs/plan.md) (faseplan og aftalte ændringer) · [docs/arkitektur.md](docs/arkitektur.md) (opbygning og beslutninger) · [docs/fase-1.md](docs/fase-1.md) (status og test af fase 1).
+- **Dokumentation:** [docs/plan.md](docs/plan.md) (faseplan og aftalte ændringer) · [docs/arkitektur.md](docs/arkitektur.md) (opbygning og beslutninger) · [docs/fase-1.md](docs/fase-1.md) og [docs/fase-2.md](docs/fase-2.md) (status og test pr. fase).
   En drift-guide for ikke-teknikere og en GDPR-pakke kommer i fase 6.
 
 ---
@@ -25,7 +25,7 @@ npm install
 npm run db:start          # starter lokal database i Docker (første gang tager det et par minutter)
 cp .env.example .env.local
 npx supabase status       # kopiér "Publishable key" og "Secret key" ind i .env.local
-npm run db:seed-dev       # demodata + bruger admin@example.com / Admin12345
+npm run db:seed-dev       # 130 opdigtede kunder + brugerne admin@example.com / Admin12345 og saelger@example.com / Saelger12345
 npm run dev               # åbn http://localhost:3000
 ```
 
@@ -39,6 +39,7 @@ Nyttige kommandoer:
 | `npm run test:e2e` | Klik-tests i browser på desktop og mobil (kræver `npm run build` og demodata) |
 | `npm run lint` / `npm run typecheck` | Kodekvalitet |
 | `npm run user:create -- --email x@firma.dk --name "Navn" --role admin` | Opretter en bruger |
+| `npx tsx scripts/generate-import-sample.mts` | Laver eksempelfilen `tests/fixtures/import-eksempel.xlsx` til importen |
 
 ## 3. Miljøvariabler
 

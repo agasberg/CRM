@@ -191,9 +191,9 @@ describe("data rules", () => {
   it("CVR must be 8 digits and unique among active customers", () =>
     inTransaction(async (db) => {
       const admin = await createUser(db, "admin");
-      await createOrganization(db, admin, { cvr: "12345678" });
-      await expectDenied(() => createOrganization(db, admin, { cvr: "1234" }), db);
-      await expectDenied(() => createOrganization(db, admin, { cvr: "12345678" }), db);
+      await createOrganization(db, admin, { registration_number: "12345678" });
+      await expectDenied(() => createOrganization(db, admin, { registration_number: "1234" }), db);
+      await expectDenied(() => createOrganization(db, admin, { registration_number: "12345678" }), db);
     }));
 
   it("only one primary contact per customer", () =>

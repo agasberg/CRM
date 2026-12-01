@@ -31,7 +31,7 @@ test("create, edit and delete a customer", async ({ page }, info) => {
   await expect(page.getByText("Kundenavn skal udfyldes")).toBeVisible();
 
   await page.getByLabel("Kundenavn").fill(name);
-  await page.getByLabel("Årligt potentiale (kr.)").fill("1.250.000");
+  await page.locator("#annual_potential_amount").fill("1.250.000");
   await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
   await expect(page.getByText("Kunden er gemt.")).toBeVisible();
   await expect(page.getByText("1.250.000 kr.")).toBeVisible();

@@ -44,7 +44,7 @@ export function MobileNav() {
 }
 
 export function MobileNavList({ pathname }: { pathname: string }) {
-  const items = navItems.filter((i) => !("adminOnly" in i && i.adminOnly));
+  const items = navItems.filter((i) => !("adminOnly" in i && i.adminOnly) && !("desktopOnly" in i && i.desktopOnly));
   return (
     <nav aria-label="Hovedmenu" className="on-navy fixed inset-x-0 bottom-0 z-30 flex border-t border-navy-deep bg-navy pb-[env(safe-area-inset-bottom)] lg:hidden">
       {items.map(({ href, label, icon: Icon }) => {

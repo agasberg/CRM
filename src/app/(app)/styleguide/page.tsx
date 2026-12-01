@@ -84,7 +84,7 @@ async function Styleguide() {
         <Section title="Formularfelter">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field id="sg-name" label="Kundenavn" required><Input id="sg-name" placeholder="Fx Eksempel A/S" /></Field>
-            <Field id="sg-cvr" label="CVR-nummer" error="CVR skal være 8 cifre"><Input id="sg-cvr" defaultValue="1234" error="CVR skal være 8 cifre" /></Field>
+            <Field id="sg-cvr" label="CVR / reg.nr." error="Danske CVR-numre er 8 cifre"><Input id="sg-cvr" defaultValue="1234" error="Danske CVR-numre er 8 cifre" /></Field>
             <Field id="sg-class" label="Kundeklasse" hint="Styrer besøgsfrekvensen">
               <Select id="sg-class" hint="Styrer besøgsfrekvensen" options={[{ value: "A", label: "Klasse A" }, { value: "B", label: "Klasse B" }]} />
             </Field>

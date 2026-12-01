@@ -79,7 +79,7 @@ export function parseDanishNumber(input: string | null | undefined): number | nu
   if (s.includes(",")) {
     // Danish style: dots are thousand separators, comma is decimal
     s = s.replace(/\./g, "").replace(",", ".");
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
     // "1.234.567" = thousands separators only
     s = s.replace(/\./g, "");
   }

@@ -27,6 +27,8 @@ describe("Danish formatting", () => {
     expect(parseDanishNumber("250000")).toBe(250000);
     expect(parseDanishNumber("1 250 000 kr.")).toBe(1250000);
     expect(parseDanishNumber("12,5")).toBe(12.5);
+    expect(parseDanishNumber("-5.000")).toBe(-5000);
+    expect(parseDanishNumber("-1.250,75")).toBe(-1250.75);
     expect(parseDanishNumber("")).toBeNull();
     expect(parseDanishNumber("abc")).toBeNaN();
   });

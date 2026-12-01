@@ -16,11 +16,16 @@ const pool = new pg.Pool({
 // Return DATE columns as plain "YYYY-MM-DD" strings (no time zone surprises).
 pg.types.setTypeParser(1082, (v) => v);
 
-/** Runs fn inside a transaction that is always rolled back. */
+/**
+ * Runs fn inside a transaction that is always rolled back.
+ * Business data is emptied first (also rolled back), so tests do not depend
+ * on demo data that may be in the local database.
+ */
 export async function inTransaction(fn: (db: Db) => Promise<void>) {
   const client = await pool.connect();
   try {
     await client.query("begin");
+    await client.query("truncate public.organizations, public.import_batches, public.audit_log cascade");
     await fn(client);
   } finally {
     await client.query("rollback");
@@ -66,12 +71,12 @@ export async function actAsSystem(db: Db) {
 export async function createOrganization(
   db: Db,
   managerId: string,
-  values: Partial<{ name: string; status: string; customer_class: string; cvr: string }> = {},
+  values: Partial<{ name: string; status: string; customer_class: string; registration_number: string }> = {},
 ) {
   const { rows } = await db.query(
-    `insert into public.organizations (name, status, customer_class, account_manager_id, cvr, created_by)
+    `insert into public.organizations (name, status, customer_class, account_manager_id, registration_number, created_by)
      values ($1, $2, $3, $4, $5, $4) returning id`,
-    [values.name ?? "Test A/S", values.status ?? "active", values.customer_class ?? "A", managerId, values.cvr ?? null],
+    [values.name ?? "Test A/S", values.status ?? "active", values.customer_class ?? "A", managerId, values.registration_number ?? null],
   );
   return rows[0].id as string;
 }
