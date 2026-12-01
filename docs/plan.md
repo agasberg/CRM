@@ -14,6 +14,52 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 
 ## Aftalte ændringer
 
+### Import og nye kundefelter (fase 2, aftalt december 2026)
+
+Udgangspunkt: det eksisterende Excel-ark har ét faneblad pr. land/marked (fx "Benelux"), og alle faneblade har samme kolonner.
+
+**Ændringer i datamodellen**
+- **"CVR / reg.nr."** i stedet for kun CVR. Kravet om 8 cifre gælder kun danske kunder. Dubletkontrol sker på land + nummer.
+- **Nye felter på kundekortet:**
+  - Træsorter (fast liste, der kan udvides)
+  - Omsætning (beløb + valuta)
+  - Potentiale i m³
+- **Landelisten** udvides med Belgien og Luxembourg.
+
+**Importen**
+- Man kan vælge flere faneblade i én import. Marked sættes pr. faneblad, og fanebladets navn foreslås.
+- Kolonnerne kobles automatisk ud fra arkets overskrifter. Ekstra mellemrum og store/små bogstaver ignoreres. Koblingen kan rettes, før der importeres.
+
+| Arkets kolonne | Felt i CRM'et |
+|---|---|
+| Navn | Kundenavn |
+| website | Website |
+| Land | Land (landenavn → landekode) |
+| Adresse | Gade, postnr., by (deles op; det, der ikke kan deles sikkert, lægges i gade) |
+| Company registration number | CVR / reg.nr. |
+| Telefonnummer | Hovedtelefon |
+| email | Generel e-mail |
+| Ansvarlig sælger | Kundeansvarlig (matches på navn; ukendte navne kommer i fejlrapporten) |
+| Sector | Branche (oversættes til Vindue/Møbel/DIY/Trappe/Andre) |
+| Hvilke træsorter bruger de? | Træsorter |
+| Turnover | Omsætning |
+| Potential annual consumtion in m3 | Potentiale i m³ |
+| Rating A-B-C | Kundeklasse |
+| Own Production / Suppliers | Nuværende leverandør / konkurrenter |
+| Frequency | *Afventer afklaring* |
+| Last visit / contact | Seneste besøg/kontakt (se nedenfor) |
+| Comments | *Forslag:* note på tidslinjen, mærket "Importeret" |
+
+**Valg der træffes ved hver import**
+- **Status** for hele filen (fx Potentiel for "New customers").
+- **"Last visit / contact"** tæller enten som *Fysisk besøg*, der nulstiller besøgsuret, eller som *Anden kontakt*.
+
+**Åbne spørgsmål**
+- Hvad betyder kolonnen **Frequency**?
+- Skal **Årligt potentiale (kr.)** beholdes ved siden af Potentiale i m³? *Forslag: beholdes.*
+- I hvilken valuta står **Turnover**?
+- Findes **kontaktpersoner** et andet sted, eller tastes de ind løbende?
+
 ### Påmindelser (ny funktion, aftalt december 2026)
 
 En påmindelse er en opgave til en selv på en kunde, fx "Ring til indkøbschefen" eller "Send tilbud på trapper". Påmindelser vises kun i systemet. Der sendes stadig ingen e-mails (e-mailpåmindelser er uden for scope).
