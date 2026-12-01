@@ -13,8 +13,14 @@ import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrgan
 import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrganization, listUsers } from "@/lib/data/organizations";
+import { getContacts, getDocuments, getMaxFileSizeMb, getTasks, getTimeline } from "@/lib/data/customer-card";
+import { ContactsSection } from "@/components/customer-card/ContactsSection";
+import { DocumentsSection } from "@/components/customer-card/DocumentsSection";
+import { QuickLogButton } from "@/components/customer-card/QuickLogButton";
+import { TasksSection } from "@/components/customer-card/TasksSection";
+import { Timeline } from "@/components/customer-card/Timeline";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
-import { countryName, industryLabel, leadSourceLabel, salesSourceLabel, visitSourceLabel, woodSpeciesLabel, type VisitState } from "@/i18n/da";
+import { countryName, industryLabel, interactionTypeLabel, leadSourceLabel, salesSourceLabel, visitSourceLabel, woodSpeciesLabel, type VisitState } from "@/i18n/da";
 import { updateKeyInfo } from "../actions";
 
 export const metadata: Metadata = { title: "Kundekort" };
@@ -51,8 +57,18 @@ function Upcoming({ title, phase }: { title: string; phase: number }) {
 
 async function CustomerCard({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const timelineLimit = Math.min(Math.max(Number(sp.tidslinje) || 50, 50), 1000);
   const [user, org, users] = await Promise.all([getCurrentUser(), getOrganization(id), listUsers()]);
   if (!org?.id) notFound();
+  const [contacts, timeline, tasks, documents, maxMb] = await Promise.all([
+    getContacts(org.id),
+    getTimeline(org.id, timelineLimit),
+    getTasks(org.id),
+    getDocuments(org.id),
+    getMaxFileSizeMb(),
+  ]);
+  const contactLite = contacts.map((c) => ({ id: c.id, full_name: c.full_name, title: c.title, has_left: c.has_left, email: c.email }));
+  const lastContact = timeline.items.find((i) => i.type !== "note");
   const nameOf = (userId: string | null) => users.find((u) => u.id === userId)?.full_name ?? "";
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(" "), org.country !== "DK" ? countryName(org.country) : ""]
     .filter(Boolean)
@@ -69,6 +85,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
         title={org.name}
         actions={user.canWrite && (
           <>
+            <QuickLogButton orgId={org.id} contacts={contactLite} />
             <ButtonLink href={`/kunder/${org.id}/rediger`} variant="secondary" icon={<Pencil size={18} aria-hidden />}>Rediger</ButtonLink>
             <DeleteOrganizationButton id={org.id} name={org.name ?? ""} />
           </>
@@ -121,11 +138,22 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                 </div>
               </dl>
             </Card>
-            <Upcoming title="Tidslinje" phase={3} />
-            <Upcoming title="Kontaktpersoner" phase={3} />
+            <Timeline
+              orgId={org.id}
+              items={timeline.items}
+              hasMore={timeline.hasMore}
+              limit={timelineLimit}
+              contacts={contactLite}
+              users={users.map((u) => ({ id: u.id, full_name: u.full_name }))}
+              canWrite={user.canWrite}
+              currentUserId={user.id}
+              isAdmin={user.isAdmin}
+            />
           </div>
 
           <div className="flex flex-col gap-6">
+            <ContactsSection orgId={org.id} contacts={contacts} canWrite={user.canWrite} />
+            <TasksSection orgId={org.id} tasks={tasks} contacts={contactLite} canWrite={user.canWrite} />
             <Card>
               <SectionTitle>Besøg</SectionTitle>
               <dl className="flex flex-col gap-4">
@@ -143,9 +171,12 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                   <div><VisitStateBadge state={org.visit_state as VisitState} /></div>
                 )}
                 <Detail label="Seneste fysiske besøg">{formatDate(org.last_physical_visit_on)}</Detail>
+                <Detail label="Seneste kontakt (alle typer)">
+                  {lastContact ? `${formatDate(lastContact.occurred_on)} · ${interactionTypeLabel[lastContact.type]}` : ""}
+                </Detail>
                 <Detail label="Åbne salgsmuligheder"><span className="tabular">{org.open_opportunity_count ?? 0}</span></Detail>
               </dl>
-              <p className="mt-4 text-sm text-ink-muted">Planlægning og logning af besøg kommer i fase 3–4.</p>
+              <p className="mt-4 text-sm text-ink-muted">Planlægning af besøg kommer i fase 4. Fysiske besøg logges med Log.</p>
             </Card>
             <Card>
               <SectionTitle>Vores salg til kunden</SectionTitle>
@@ -162,7 +193,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
               )}
             </Card>
             <Upcoming title="Salgssager" phase={5} />
-            <Upcoming title="Dokumenter" phase={3} />
+            <DocumentsSection orgId={org.id} documents={documents} canWrite={user.canWrite} maxMb={maxMb} />
             <p className="text-sm text-ink-muted">
               Oprettet {formatDateTime(org.created_at)} af {nameOf(org.created_by) || "system"}.
               <br />

@@ -69,6 +69,13 @@ export const interactionTypeLabel: Record<Enums["interaction_type"], string> = {
   note: "Note",
 };
 
+export const taskTypeLabel: Record<Enums["task_type"], string> = {
+  call: "Ring",
+  email: "Send e-mail",
+  quote: "Send tilbud",
+  other: "Andet",
+};
+
 export const plannedVisitStatusLabel: Record<Enums["planned_visit_status"], string> = {
   planned: "Planlagt",
   completed: "Gennemført",

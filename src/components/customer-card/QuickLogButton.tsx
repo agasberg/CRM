@@ -1,0 +1,50 @@
+"use client";
+import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { InteractionDialog } from "./InteractionDialog";
+import type { ContactLite } from "./types";
+
+/**
+ * "Log" button on the customer card. On phones it also floats above the
+ * bottom menu, so logging a visit is always one tap away.
+ */
+export function QuickLogButton({ orgId, contacts }: { orgId: string; contacts: ContactLite[] }) {
+  const router = useRouter();
+  const [key, setKey] = useState<number | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  return (
+    <>
+      <Button icon={<Plus size={18} aria-hidden />} onClick={() => setKey(Date.now())}>Log</Button>
+      <button
+        type="button"
+        onClick={() => setKey(Date.now())}
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex h-14 items-center gap-2 rounded-full bg-navy px-5 text-lg font-semibold text-on-navy shadow-lg lg:hidden"
+      >
+        <Plus size={22} aria-hidden /> Log
+      </button>
+      {saved && (
+        <div className="fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-30 lg:static lg:hidden">
+          <Notice kind="success">{saved}</Notice>
+        </div>
+      )}
+      {key && (
+        <InteractionDialog
+          key={key}
+          orgId={orgId}
+          contacts={contacts}
+          open
+          onClose={() => setKey(null)}
+          onSaved={(m) => {
+            setKey(null);
+            setSaved(m);
+            setTimeout(() => setSaved(null), 4000);
+            router.refresh();
+          }}
+        />
+      )}
+    </>
+  );
+}

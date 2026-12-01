@@ -47,7 +47,8 @@ Alle forretningstabeller har `id uuid`, `created_at/by`, `updated_at/by` og `del
 | `interactions` (+ `interaction_contacts`, `interaction_emails`) | Tidslinje. Typen `physical_visit` styrer besøgsuret. |
 | `planned_visits` | Planlagte besøg. Status: planned, completed eller cancelled. |
 | `sales_cases` | Salgssager med pipeline-regler som CHECK-constraints. Valuta: DKK/SEK/NOK/EUR/GBP. |
-| `documents` | Alle filer (privat bucket `documents`). |
+| `documents` | Alle filer (privat bucket `documents`, sti `<kunde>/<dokument>/<fil>`). `upload_status` er `pending`, indtil serveren har tjekket indholdet. |
+| `tasks` | Påmindelser (Ring / Send e-mail / Send tilbud / Andet) med dato, evt. klokkeslæt, kontakt og udført-tidspunkt. |
 | `settings` | Én række: besøgsintervaller, filstørrelse og opbevaringstider. |
 | `import_batches` | Én række pr. import: fil, faneblade, valg, tællere, fejlrapport. Kunder og interaktioner fra en import har `import_batch_id`, så importen kan rulles tilbage (`rollback_import`). |
 | `audit_log` | Ændringslog. |
@@ -64,6 +65,16 @@ Views (med `security_invoker`, så RLS gælder): `organization_visit_status`, `o
 | Rækker | `src/domain/import/rows.ts` | Bygger og validerer en kunde pr. række (samme zod-skema som formularen) |
 | Dubletter | `src/domain/import/duplicates.ts` + SQL `find_duplicate_candidates` | Navnenormalisering findes både i TS og SQL og testes mod hinanden |
 | Gem | `src/app/(app)/import/actions.ts` → SQL `import_organization_rows` | Serveren validerer hver række igen. Én transaktion pr. portion på 200 rækker |
+
+## Filer og e-mail (fase 3)
+
+1. `prepareUpload` (server) tjekker filtype og størrelse, opretter dokumentrækken (`pending`) og et signeret upload-link.
+2. Browseren sender filen direkte til Supabase Storage. Det omgår Vercels grænse på 4,5 MB pr. request.
+3. `finalizeUpload` (server) henter filen og tjekker de første bytes mod filtypen (`src/domain/documents/file-types.ts`). Den beregner SHA-256 og markerer filen `ready`.
+4. Er det en .msg/.eml, læses den med `@kenjiuno/msgreader` / `postal-mime` (`src/domain/documents/email.ts`). SQL-funktionen `create_email_interaction` laver interaktionen og kobler kontakter ud fra e-mailadresser.
+5. Download sker med signerede links, der udløber efter 60 sekunder.
+
+Interaktioner gemmes med SQL-funktionen `save_interaction`: interaktion + kontakter i én transaktion, og kontakter skal høre til samme kunde.
 
 ## Flytning til anden PostgreSQL-udbyder
 

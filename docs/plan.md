@@ -7,8 +7,8 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 0 | Krav, datamodel og arkitektur | Godkendt |
 | 1 | Opsætning, login, roller, kundeoversigt, kundekort, designsystem, PWA | Leveret (design godkendes til sidst) |
 | 2 | Excel/CSV-import, nye kundefelter og testdata | Leveret, se `docs/fase-2.md` |
-| 3 | Kontaktpersoner, interaktioner, noter, dokumenter, .msg/.eml, **påmindelser** | Næste |
-| 4 | Besøgslogik, **kunder uden faste besøg** og **forsiden "I dag"** (kalender, forslag til kontakt, påmindelser) | |
+| 3 | Kontaktpersoner, interaktioner, noter, dokumenter, .msg/.eml, **påmindelser** | Leveret, se `docs/fase-3.md` |
+| 4 | Besøgslogik, **kunder uden faste besøg** og **forsiden "I dag"** (kalender, forslag til kontakt, påmindelser) | Næste |
 | 5 | Pipeline med eget menupunkt + salgsmuligheder på forsiden | |
 | 6 | Sikkerhed, backup, GDPR, dokumentation, deployment | |
 

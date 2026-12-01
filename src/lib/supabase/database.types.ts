@@ -510,6 +510,86 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tasks": {
+                  Row: {
+                    "completed_at": string | null,"completed_by": string | null,"completed_interaction_id": string | null,"contact_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"due_on": string,"due_time": string | null,"id": string,"note": string,"organization_id": string,"owner_id": string,"sales_case_id": string | null,"type": Database["public"]['Enums']["task_type"],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"completed_by"?: string | null,"completed_interaction_id"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"due_on": string,"due_time"?: string | null,"id"?: string,"note": string,"organization_id": string,"owner_id"?: string,"sales_case_id"?: string | null,"type"?: Database["public"]['Enums']["task_type"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"completed_by"?: string | null,"completed_interaction_id"?: string | null,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"due_on"?: string,"due_time"?: string | null,"id"?: string,"note"?: string,"organization_id"?: string,"owner_id"?: string,"sales_case_id"?: string | null,"type"?: Database["public"]['Enums']["task_type"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tasks_completed_by_fkey"
+      columns: ["completed_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_completed_interaction_id_fkey"
+      columns: ["completed_interaction_id"]
+isOneToOne: false
+      referencedRelation: "interactions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_deleted_by_fkey"
+      columns: ["deleted_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_overview"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_visit_status"
+      referencedColumns: ["organization_id"]
+    },{
+      foreignKeyName: "tasks_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_sales_case_id_fkey"
+      columns: ["sales_case_id"]
+isOneToOne: false
+      referencedRelation: "sales_cases"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -562,7 +642,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "create_import_batch":
+            "create_email_interaction":
+{ Args: { "p_addresses": (string)[],"p_body": string,"p_cc": string,"p_document_id": string,"p_from": string,"p_sent_at": string,"p_sent_on": string,"p_subject": string,"p_to": string }; Returns: string
+                           },
+"create_import_batch":
 { Args: { "p_file_name": string,"p_options": Json,"p_sheet_names": (string)[] }; Returns: string
                            },
 "find_duplicate_candidates":
@@ -585,12 +668,15 @@ isOneToOne: false
 "rollback_import":
 { Args: { "p_batch_id": string,"p_force"?: boolean }; Returns: Json
                            },
+"save_interaction":
+{ Args: { "p_contact_ids": (string)[],"p_id": string,"p_occurred_on": string,"p_organization_id": string,"p_subject": string,"p_summary": string,"p_type": Database["public"]['Enums']["interaction_type"] }; Returns: string
+                           },
 "soft_delete_record":
 { Args: { "p_id": string,"p_table": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "admin"|"sales"|"read_only","buying_role": "decision_maker"|"influencer"|"user","customer_class": "A"|"B"|"C","document_category": "agreement"|"quote"|"email"|"other","import_status": "completed"|"rolled_back","industry": "window"|"furniture"|"diy"|"stairs"|"other","interaction_source": "manual"|"email_file"|"data_import","interaction_type": "physical_visit"|"virtual_meeting"|"phone"|"email"|"other"|"note","lead_source": "trade_fair"|"inbound"|"outbound"|"referral"|"other","organization_status": "prospect"|"active"|"inactive","planned_visit_status": "planned"|"completed"|"cancelled","sales_figures_source": "manual"|"import"|"erp","sales_outcome": "won"|"lost"|"cancelled","sales_stage": "lead"|"opportunity"|"closed","upload_status": "pending"|"ready","wood_species": "pine"|"spruce"
+            "app_role": "admin"|"sales"|"read_only","buying_role": "decision_maker"|"influencer"|"user","customer_class": "A"|"B"|"C","document_category": "agreement"|"quote"|"email"|"other","import_status": "completed"|"rolled_back","industry": "window"|"furniture"|"diy"|"stairs"|"other","interaction_source": "manual"|"email_file"|"data_import","interaction_type": "physical_visit"|"virtual_meeting"|"phone"|"email"|"other"|"note","lead_source": "trade_fair"|"inbound"|"outbound"|"referral"|"other","organization_status": "prospect"|"active"|"inactive","planned_visit_status": "planned"|"completed"|"cancelled","sales_figures_source": "manual"|"import"|"erp","sales_outcome": "won"|"lost"|"cancelled","sales_stage": "lead"|"opportunity"|"closed","task_type": "call"|"email"|"quote"|"other","upload_status": "pending"|"ready","wood_species": "pine"|"spruce"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -710,7 +796,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "sales", "read_only"],"buying_role": ["decision_maker", "influencer", "user"],"customer_class": ["A", "B", "C"],"document_category": ["agreement", "quote", "email", "other"],"import_status": ["completed", "rolled_back"],"industry": ["window", "furniture", "diy", "stairs", "other"],"interaction_source": ["manual", "email_file", "data_import"],"interaction_type": ["physical_visit", "virtual_meeting", "phone", "email", "other", "note"],"lead_source": ["trade_fair", "inbound", "outbound", "referral", "other"],"organization_status": ["prospect", "active", "inactive"],"planned_visit_status": ["planned", "completed", "cancelled"],"sales_figures_source": ["manual", "import", "erp"],"sales_outcome": ["won", "lost", "cancelled"],"sales_stage": ["lead", "opportunity", "closed"],"upload_status": ["pending", "ready"],"wood_species": ["pine", "spruce"]
+            "app_role": ["admin", "sales", "read_only"],"buying_role": ["decision_maker", "influencer", "user"],"customer_class": ["A", "B", "C"],"document_category": ["agreement", "quote", "email", "other"],"import_status": ["completed", "rolled_back"],"industry": ["window", "furniture", "diy", "stairs", "other"],"interaction_source": ["manual", "email_file", "data_import"],"interaction_type": ["physical_visit", "virtual_meeting", "phone", "email", "other", "note"],"lead_source": ["trade_fair", "inbound", "outbound", "referral", "other"],"organization_status": ["prospect", "active", "inactive"],"planned_visit_status": ["planned", "completed", "cancelled"],"sales_figures_source": ["manual", "import", "erp"],"sales_outcome": ["won", "lost", "cancelled"],"sales_stage": ["lead", "opportunity", "closed"],"task_type": ["call", "email", "quote", "other"],"upload_status": ["pending", "ready"],"wood_species": ["pine", "spruce"]
           }
         }
 } as const

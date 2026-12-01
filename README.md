@@ -4,7 +4,7 @@ Internt CRM til salgsarbejdet: kunder, kontaktpersoner, interaktioner, besøgspl
 
 - **Brugerflade:** dansk. **Kode, kommentarer og database:** engelsk.
 - **Teknik:** Next.js (TypeScript) · PostgreSQL via Supabase (EU) · hosting på Vercel (EU).
-- **Dokumentation:** [docs/plan.md](docs/plan.md) (faseplan og aftalte ændringer) · [docs/arkitektur.md](docs/arkitektur.md) (opbygning og beslutninger) · [docs/fase-1.md](docs/fase-1.md) og [docs/fase-2.md](docs/fase-2.md) (status og test pr. fase).
+- **Dokumentation:** [docs/plan.md](docs/plan.md) (faseplan og aftalte ændringer) · [docs/arkitektur.md](docs/arkitektur.md) (opbygning og beslutninger) · [docs/fase-1.md](docs/fase-1.md), [docs/fase-2.md](docs/fase-2.md) og [docs/fase-3.md](docs/fase-3.md) (status og test pr. fase).
   En drift-guide for ikke-teknikere og en GDPR-pakke kommer i fase 6.
 
 ---
