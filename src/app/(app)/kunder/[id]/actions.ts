@@ -32,6 +32,7 @@ const uuid = z.uuid();
 const refresh = (orgId: string) => {
   revalidatePath(`/kunder/${orgId}`);
   revalidatePath("/kunder");
+  revalidatePath("/i-dag");
 };
 
 function denied(error: { code?: string } | null): ActionResult {
@@ -89,10 +90,13 @@ export async function saveInteraction(orgId: string, interactionId: string | nul
     p_subject: v.subject ?? "",
     p_summary: v.summary ?? "",
     p_contact_ids: v.contact_ids,
+    p_complete_planned_visit_id: v.type === "physical_visit" ? (v.complete_planned_visit_id ?? undefined) : undefined,
   });
   if (error) return denied(error);
   refresh(orgId);
-  return { ok: true, id: data, message: `${interactionTypeLabel[v.type]} er logget.` };
+  revalidatePath("/i-dag");
+  const completed = v.type === "physical_visit" && v.complete_planned_visit_id ? " Det planlagte besøg er markeret som gennemført." : "";
+  return { ok: true, id: data, message: `${interactionTypeLabel[v.type]} er logget.${completed}` };
 }
 
 export async function deleteInteraction(orgId: string, interactionId: string): Promise<ActionResult> {
@@ -100,6 +104,44 @@ export async function deleteInteraction(orgId: string, interactionId: string): P
   const res = await softDelete("interactions", uuid.parse(interactionId));
   if (res.ok) refresh(uuid.parse(orgId));
   return res;
+}
+
+// ---------------------------------------------------------------------------
+// Planned visits
+// ---------------------------------------------------------------------------
+const planSchema = z.object({
+  planned_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Vælg en dato"),
+  note: z.string().trim().max(2000).optional().transform((v) => (v ? v : null)),
+});
+
+/** Plan a visit (new) or move an existing planned visit to another date. */
+export async function planVisit(orgId: string, plannedVisitId: string | null, formData: FormData): Promise<ActionResult> {
+  await requireWriter();
+  uuid.parse(orgId);
+  const parsed = planSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
+  const supabase = await createClient();
+  const { error } = plannedVisitId
+    ? await supabase.from("planned_visits").update(parsed.data).eq("id", uuid.parse(plannedVisitId)).eq("organization_id", orgId)
+    : await supabase.from("planned_visits").insert({ ...parsed.data, organization_id: orgId });
+  if (error) return denied(error);
+  refresh(orgId);
+  revalidatePath("/i-dag");
+  return { ok: true, message: plannedVisitId ? "Besøget er flyttet." : "Besøget er planlagt." };
+}
+
+export async function cancelPlannedVisit(orgId: string, plannedVisitId: string): Promise<ActionResult> {
+  await requireWriter();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("planned_visits")
+    .update({ status: "cancelled" })
+    .eq("id", uuid.parse(plannedVisitId))
+    .eq("organization_id", uuid.parse(orgId));
+  if (error) return denied(error);
+  refresh(orgId);
+  revalidatePath("/i-dag");
+  return { ok: true, message: "Det planlagte besøg er aflyst." };
 }
 
 // ---------------------------------------------------------------------------

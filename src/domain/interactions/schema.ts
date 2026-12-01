@@ -16,6 +16,12 @@ export const interactionSchema = z
       .optional()
       .transform((v) => (v === null || v === undefined ? [] : Array.isArray(v) ? v : [v]))
       .pipe(z.array(z.uuid())),
+    /** Planned visit to mark completed when a physical visit is logged. */
+    complete_planned_visit_id: z
+      .union([z.uuid(), z.literal("")])
+      .nullable()
+      .optional()
+      .transform((v) => (v ? v : null)),
   })
   .superRefine((v, ctx) => {
     if (v.type === "note" && !v.summary) {

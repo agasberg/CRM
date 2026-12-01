@@ -7,6 +7,7 @@ const textFields = [
   "street", "postal_code", "city", "country", "market", "main_phone", "general_email", "industry",
   "lead_source", "current_suppliers", "customer_since", "key_info", "annual_potential_currency",
   "customer_turnover_currency", "sales_currency", "sales_as_of",
+  "visit_policy", "visit_exemption_reason", "visit_exemption_note", "visit_review_on",
 ] as const;
 
 const numberFields = [

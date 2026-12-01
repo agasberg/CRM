@@ -150,8 +150,23 @@ export const organizationSchema = z
     sales_as_of: isoDate,
 
     key_info: optionalText(10000),
+
+    visit_policy: z
+      .union([z.enum(["follow_class", "none"]), z.literal("")])
+      .nullable()
+      .optional()
+      .transform((v) => (v ? v : "follow_class")),
+    visit_exemption_reason: optionalEnum(["low_potential", "remote_only", "geography", "customer_request", "other"]),
+    visit_exemption_note: optionalText(1000),
+    visit_review_on: isoDate,
   })
   .transform((o, ctx) => {
+    if (o.visit_policy === "none" && !o.visit_exemption_reason) {
+      ctx.addIssue({ code: "custom", path: ["visit_exemption_reason"], message: "Vælg en årsag" });
+    }
+    if (o.visit_policy === "follow_class") {
+      o = { ...o, visit_exemption_reason: null, visit_exemption_note: null, visit_review_on: null };
+    }
     const reg = o.registration_number ? normalizeRegistrationNumber(o.registration_number, o.country) : "";
     if (reg && reg.length > 30) {
       ctx.addIssue({ code: "custom", path: ["registration_number"], message: "Højst 30 tegn" });

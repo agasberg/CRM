@@ -18,6 +18,7 @@ const visitOptions = [
   { value: "aldrig", label: "Aldrig besøgt" },
   { value: "snart", label: "Snart" },
   { value: "iorden", label: "I orden" },
+  { value: "ingen", label: "Ingen faste besøg" },
 ];
 
 /**

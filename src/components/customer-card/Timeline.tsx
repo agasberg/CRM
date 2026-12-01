@@ -70,7 +70,9 @@ export function Timeline({
   canWrite,
   currentUserId,
   isAdmin,
+  plannedVisits = [],
 }: {
+  plannedVisits?: { id: string; planned_on: string }[];
   orgId: string;
   items: TimelineRow[];
   hasMore: boolean;
@@ -237,6 +239,7 @@ export function Timeline({
           key={dialog.key}
           orgId={orgId}
           contacts={contacts}
+          plannedVisits={plannedVisits}
           open
           existing={dialog.existing}
           onClose={() => setDialog(null)}

@@ -21,6 +21,7 @@ export const visitFilters = {
   aldrig: ["never_visited"],
   snart: ["due_soon"],
   iorden: ["ok"],
+  ingen: ["exempt"],
 } as const;
 
 export type VisitFilterKey = keyof typeof visitFilters;

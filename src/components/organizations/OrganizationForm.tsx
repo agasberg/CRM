@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -12,6 +12,8 @@ import {
   leadSourceLabel,
   organizationStatusLabel,
   toOptions,
+  visitExemptionReasonLabel,
+  visitPolicyLabel,
   woodSpeciesLabel,
 } from "@/i18n/da";
 import type { FormState } from "@/app/(app)/kunder/actions";
@@ -38,6 +40,7 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
     const value = v[id];
     return Array.isArray(value) ? (value[0] ?? fallback) : (value ?? fallback);
   };
+  const [policy, setPolicy] = useState(str("visit_policy", "follow_class"));
   const list = (id: string) => {
     const value = v[id];
     return Array.isArray(value) ? value : value ? [value] : [];
@@ -84,6 +87,36 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
             <Select id="account_manager_id" defaultValue={str("account_manager_id")} error={e.account_manager_id}
               options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
           </Field>
+        </div>
+      </Card>
+
+      <Card>
+        <SectionTitle>Besøgsfrekvens</SectionTitle>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field id="visit_policy" label="Faste besøg" error={e.visit_policy}
+            hint="Vælg 'Ingen faste besøg', hvis kunden ikke skal besøges efter klassens interval. Besøg kan stadig planlægges.">
+            <Select id="visit_policy" key={str("visit_policy", "follow_class")} defaultValue={str("visit_policy", "follow_class")}
+              // Uncontrolled on purpose: after a validation error React resets the form to defaultValue,
+              // which then matches what the user chose (state.values).
+              onChange={(ev) => setPolicy(ev.target.value)} options={toOptions(visitPolicyLabel)}
+              hint="Vælg 'Ingen faste besøg', hvis kunden ikke skal besøges efter klassens interval. Besøg kan stadig planlægges." />
+          </Field>
+          {policy === "none" && (
+            <>
+              <Field id="visit_exemption_reason" label="Årsag" required error={e.visit_exemption_reason}>
+                <Select id="visit_exemption_reason" defaultValue={str("visit_exemption_reason")} placeholder="Vælg årsag"
+                  error={e.visit_exemption_reason} options={toOptions(visitExemptionReasonLabel)} />
+              </Field>
+              <Field id="visit_exemption_note" label="Uddybning (valgfrit)" error={e.visit_exemption_note}>
+                <Input id="visit_exemption_note" defaultValue={str("visit_exemption_note")} error={e.visit_exemption_note} />
+              </Field>
+              <Field id="visit_review_on" label="Genovervej den (valgfrit)" error={e.visit_review_on}
+                hint="På datoen dukker kunden op på forsiden, så beslutningen ikke bliver glemt.">
+                <Input id="visit_review_on" type="date" defaultValue={str("visit_review_on")} error={e.visit_review_on}
+                  hint="På datoen dukker kunden op på forsiden, så beslutningen ikke bliver glemt." />
+              </Field>
+            </>
+          )}
         </div>
       </Card>
 

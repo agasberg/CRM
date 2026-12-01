@@ -21,7 +21,7 @@ Supabase (Frankfurt): PostgreSQL + RLS · Auth (e-mail/adgangskode, valgfri TOTP
 | Beslutning | Begrundelse |
 |---|---|
 | **Forretningsregler ligger i databasen** (CHECK-constraints, triggere, views) og valideres desuden med zod i `src/domain/` | Reglerne gælder også, hvis data ændres uden om appen. zod giver danske fejlbeskeder. |
-| **Besøgslogikken findes kun ét sted:** SQL-funktionerne `app.next_visit` og `app.visit_state` samt viewet `organization_visit_status` | Filtrering og sortering ("forfalden", "aldrig besøgt øverst") sker i databasen. Postgres lægger kalendermåneder til med månedsslut-regel (31.01 + 1 md = 28./29.02). |
+| **Besøgslogikken findes kun ét sted:** SQL-funktionerne `app.next_visit` og `app.visit_state` samt viewet `organization_visit_status`. Undtagelsen "Ingen faste besøg" (`visit_policy = none`) giver tilstanden `exempt`. Rækkefølgen i "Forslag til kontakt" ligger i `src/domain/visits/suggestions.ts` | Filtrering og sortering ("forfalden", "aldrig besøgt øverst") sker i databasen. Postgres lægger kalendermåneder til med månedsslut-regel (31.01 + 1 md = 28./29.02). |
 | **Adgangskontrol med row-level security** (`supabase/migrations/*_security.sql`) | Sikkerheden gælder, selv om frontend-koden har en fejl. Roller: `admin`, `sales`, `read_only`. |
 | **2FA håndhæves i databasen:** `app.user_role()` returnerer null, hvis brugeren har 2FA, men sessionen ikke er `aal2` | Data kan ikke læses, før koden er indtastet. |
 | **Soft delete** via `soft_delete_record()` / `restore_record()`. En trigger forhindrer direkte ændring af `deleted_at`. | Ens regler for alle tabeller. Sælgere kan kun slette egne poster. |
@@ -75,6 +75,12 @@ Views (med `security_invoker`, så RLS gælder): `organization_visit_status`, `o
 5. Download sker med signerede links, der udløber efter 60 sekunder.
 
 Interaktioner gemmes med SQL-funktionen `save_interaction`: interaktion + kontakter i én transaktion, og kontakter skal høre til samme kunde.
+
+## Forsiden "I dag" (fase 4)
+
+`src/lib/data/dashboard.ts` henter alt til forsiden i én omgang (parallelle forespørgsler, RLS gælder). Kalenderen er almindelige links med `?maaned=` og `?dag=`, så den virker uden JavaScript og kan bogmærkes. Et logget fysisk besøg kan gennemføre et planlagt besøg i samme transaktion (`save_interaction(..., p_complete_planned_visit_id)`).
+
+**Bemærk om Next.js 16:** sider, man har forladt, bliver liggende skjult i siden (React Activity). Browsertests skal derfor vente på, at den nye side er vist, før de søger efter elementer.
 
 ## Flytning til anden PostgreSQL-udbyder
 

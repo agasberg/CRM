@@ -5,14 +5,14 @@
  * automatic visits, and overdue = date has passed.
  */
 import { afterAll, describe, expect, it } from "vitest";
-import { actAsSystem, closePool, createOrganization, createUser, inTransaction, logVisit, type Db } from "./helpers";
+import { actAs, actAsSystem, closePool, createOrganization, createUser, inTransaction, logVisit, type Db } from "./helpers";
 
 afterAll(closePool);
 
-async function nextVisit(db: Db, status: string, cls: string, last: string | null, planned: string | null) {
+async function nextVisit(db: Db, status: string, cls: string, last: string | null, planned: string | null, policy = "follow_class") {
   const { rows } = await db.query(
-    "select next_visit_on, next_visit_source from app.next_visit($1, $2, $3, $4, 3, 6, 12)",
-    [status, cls, last, planned],
+    "select next_visit_on, next_visit_source from app.next_visit($1, $2, $5, $3, $4, 3, 6, 12)",
+    [status, cls, last, planned, policy],
   );
   return rows[0] as { next_visit_on: string | null; next_visit_source: string };
 }
@@ -188,5 +188,77 @@ describe("visit status view (real data)", () => {
       await logVisit(db, org, user, "2020-01-01");
       expect(await status(db, org)).toMatchObject({ next_visit_on: null, visit_state: "none" });
       await actAsSystem(db);
+    }));
+});
+
+describe("customers without scheduled visits (\"Ingen faste besøg\")", () => {
+  it("are never overdue or never-visited, but a planned visit still counts", () =>
+    inTransaction(async (db) => {
+      expect(await nextVisit(db, "active", "A", "2020-01-01", null, "none")).toEqual({ next_visit_on: null, next_visit_source: "exempt" });
+      expect(await nextVisit(db, "active", "A", null, null, "none")).toEqual({ next_visit_on: null, next_visit_source: "exempt" });
+      expect(await nextVisit(db, "active", "A", null, "2026-12-10", "none")).toEqual({ next_visit_on: "2026-12-10", next_visit_source: "planned" });
+      expect(await state(db, null, "exempt", "2026-11-26")).toBe("exempt");
+    }));
+
+  it("require a reason, and the view shows the state", () =>
+    inTransaction(async (db) => {
+      const user = await createUser(db, "admin");
+      const org = await createOrganization(db, user);
+      await db.query("savepoint s");
+      await expect(db.query("update public.organizations set visit_policy = 'none' where id = $1", [org])).rejects.toThrow(/visit_exemption_reason/);
+      await db.query("rollback to savepoint s");
+      await db.query("update public.organizations set visit_policy = 'none', visit_exemption_reason = 'geography' where id = $1", [org]);
+      const { rows } = await db.query("select visit_state, visit_priority from public.organization_overview where id = $1", [org]);
+      expect(rows[0]).toEqual({ visit_state: "exempt", visit_priority: 4 });
+    }));
+});
+
+describe("logging a physical visit completes the planned visit", () => {
+  it("marks the chosen planned visit completed and recalculates from the logged visit", () =>
+    inTransaction(async (db) => {
+      const user = await createUser(db, "admin");
+      const org = await createOrganization(db, user, { customer_class: "A" });
+      const { rows: pv } = await db.query(
+        "insert into public.planned_visits (organization_id, planned_on, responsible_id, created_by) values ($1, '2026-12-15', $2, $2) returning id",
+        [org, user],
+      );
+      await actAs(db, user);
+      const { rows } = await db.query(
+        "select public.save_interaction(null, $1, 'physical_visit', '2026-12-10', null, 'Besøg', '{}', $2) as id",
+        [org, pv[0].id],
+      );
+      await actAsSystem(db);
+      const { rows: p } = await db.query("select status, completed_by_interaction_id from public.planned_visits where id = $1", [pv[0].id]);
+      expect(p[0]).toEqual({ status: "completed", completed_by_interaction_id: rows[0].id });
+      expect(await status(db, org)).toMatchObject({ last_physical_visit_on: "2026-12-10", next_visit_on: "2027-03-10", next_visit_source: "calculated" });
+    }));
+
+  it("leaves the planned visit open when the user unticks it, or for other interaction types", () =>
+    inTransaction(async (db) => {
+      const user = await createUser(db, "admin");
+      const org = await createOrganization(db, user);
+      const { rows: pv } = await db.query(
+        "insert into public.planned_visits (organization_id, planned_on, responsible_id, created_by) values ($1, '2026-12-15', $2, $2) returning id",
+        [org, user],
+      );
+      await actAs(db, user);
+      await db.query("select public.save_interaction(null, $1, 'physical_visit', '2026-12-10', null, null, '{}', null)", [org]);
+      await db.query("select public.save_interaction(null, $1, 'phone', '2026-12-11', null, null, '{}', $2)", [org, pv[0].id]);
+      const { rows } = await db.query("select status from public.planned_visits where id = $1", [pv[0].id]);
+      expect(rows[0].status).toBe("planned");
+      expect(await status(db, org)).toMatchObject({ next_visit_on: "2026-12-15", next_visit_source: "planned" });
+    }));
+});
+
+describe("last contact of any kind", () => {
+  it("is shown per customer and ignores notes", () =>
+    inTransaction(async (db) => {
+      const user = await createUser(db, "admin");
+      const org = await createOrganization(db, user);
+      await logVisit(db, org, user, "2026-01-10");
+      await logVisit(db, org, user, "2026-03-01", "phone");
+      await logVisit(db, org, user, "2026-04-01", "note");
+      const { rows } = await db.query("select last_contact_on, last_contact_type, last_physical_visit_on from public.organization_overview where id = $1", [org]);
+      expect(rows[0]).toEqual({ last_contact_on: "2026-03-01", last_contact_type: "phone", last_physical_visit_on: "2026-01-10" });
     }));
 });

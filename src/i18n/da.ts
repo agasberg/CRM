@@ -108,7 +108,7 @@ export const roleLabel: Record<Enums["app_role"], string> = {
 };
 
 /** Visit state as calculated by the database view organization_visit_status. */
-export type VisitState = "never_visited" | "overdue" | "due_soon" | "ok" | "none";
+export type VisitState = "never_visited" | "overdue" | "due_soon" | "ok" | "none" | "exempt";
 
 export const visitStateLabel: Record<VisitState, string> = {
   never_visited: "Aldrig besøgt",
@@ -116,12 +116,27 @@ export const visitStateLabel: Record<VisitState, string> = {
   due_soon: "Snart",
   ok: "I orden",
   none: "Intet besøg",
+  exempt: "Ingen faste besøg",
+};
+
+export const visitPolicyLabel: Record<Enums["visit_policy"], string> = {
+  follow_class: "Følg kundeklassen",
+  none: "Ingen faste besøg",
+};
+
+export const visitExemptionReasonLabel: Record<Enums["visit_exemption_reason"], string> = {
+  low_potential: "Lavt potentiale",
+  remote_only: "Handler kun online/telefonisk",
+  geography: "Geografi",
+  customer_request: "Kundens ønske",
+  other: "Andet",
 };
 
 export const visitSourceLabel: Record<string, string> = {
   planned: "Planlagt",
   calculated: "Beregnet",
   never_visited: "Aldrig besøgt",
+  exempt: "Ingen faste besøg",
   none: "",
 };
 

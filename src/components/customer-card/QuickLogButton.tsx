@@ -11,7 +11,7 @@ import type { ContactLite } from "./types";
  * "Log" button on the customer card. On phones it also floats above the
  * bottom menu, so logging a visit is always one tap away.
  */
-export function QuickLogButton({ orgId, contacts }: { orgId: string; contacts: ContactLite[] }) {
+export function QuickLogButton({ orgId, contacts, plannedVisits = [] }: { orgId: string; contacts: ContactLite[]; plannedVisits?: { id: string; planned_on: string }[] }) {
   const router = useRouter();
   const [key, setKey] = useState<number | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function QuickLogButton({ orgId, contacts }: { orgId: string; contacts: C
         <Plus size={22} aria-hidden /> Log
       </button>
       {saved && (
-        <div className="fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-30 lg:static lg:hidden">
+        <div className="fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[28rem]">
           <Notice kind="success">{saved}</Notice>
         </div>
       )}
@@ -35,12 +35,13 @@ export function QuickLogButton({ orgId, contacts }: { orgId: string; contacts: C
           key={key}
           orgId={orgId}
           contacts={contacts}
+          plannedVisits={plannedVisits}
           open
           onClose={() => setKey(null)}
           onSaved={(m) => {
             setKey(null);
             setSaved(m);
-            setTimeout(() => setSaved(null), 4000);
+            setTimeout(() => setSaved(null), 6000);
             router.refresh();
           }}
         />

@@ -85,3 +85,17 @@ export async function getMaxFileSizeMb(): Promise<number> {
   const { data } = await supabase.from("settings").select("max_file_size_mb").eq("id", 1).maybeSingle();
   return data?.max_file_size_mb ?? 25;
 }
+
+/** Open planned visits for one customer, earliest first. */
+export async function getPlannedVisits(organizationId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("planned_visits")
+    .select("id, planned_on, note, responsible_id")
+    .eq("organization_id", organizationId)
+    .eq("status", "planned")
+    .order("planned_on");
+  if (error) throw new Error(`Kunne ikke hente planlagte besøg: ${error.message}`);
+  return data ?? [];
+}
+export type PlannedVisit = Awaited<ReturnType<typeof getPlannedVisits>>[number];

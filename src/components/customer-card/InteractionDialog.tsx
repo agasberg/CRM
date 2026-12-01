@@ -7,7 +7,7 @@ import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { cn } from "@/components/ui/cn";
 import { interactionTypeLabel } from "@/i18n/da";
-import { toDanishIsoDate } from "@/lib/format";
+import { formatDate, toDanishIsoDate } from "@/lib/format";
 import { ACCEPT_ATTRIBUTE } from "@/domain/documents/file-types";
 import { saveInteraction } from "@/app/(app)/kunder/[id]/actions";
 import type { FieldErrors } from "@/domain/organizations/schema";
@@ -47,9 +47,12 @@ export function InteractionDialog({
   onClose,
   onSaved,
   existing,
+  plannedVisits = [],
 }: {
   orgId: string;
   contacts: ContactLite[];
+  /** Open planned visits; logging a physical visit offers to complete the first one. */
+  plannedVisits?: { id: string; planned_on: string }[];
   open: boolean;
   onClose: () => void;
   onSaved: (message: string) => void;
@@ -111,6 +114,12 @@ export function InteractionDialog({
           </div>
           {errors.type && <p className="mt-1 text-sm font-semibold text-overdue" role="alert">{errors.type}</p>}
           {type === "physical_visit" && <p className="mt-2 text-sm text-ink-muted">Et fysisk besøg nulstiller besøgsuret for kunden.</p>}
+          {type === "physical_visit" && !existing && plannedVisits.length > 0 && (
+            <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-control bg-navy-tint px-3 py-2 font-medium text-navy">
+              <input type="checkbox" name="complete_planned_visit_id" value={plannedVisits[0].id} defaultChecked className="h-5 w-5 accent-navy" />
+              Markér det planlagte besøg {formatDate(plannedVisits[0].planned_on)} som gennemført
+            </label>
+          )}
         </fieldset>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
-import { ClassBadge, OrganizationStatusBadge, VisitStateBadge } from "@/components/ui/Badge";
+import { ClassBadge, OrganizationStatusBadge } from "@/components/ui/Badge";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { Notice } from "@/components/ui/Notice";
@@ -13,14 +13,15 @@ import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrgan
 import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrganization, listUsers } from "@/lib/data/organizations";
-import { getContacts, getDocuments, getMaxFileSizeMb, getTasks, getTimeline } from "@/lib/data/customer-card";
+import { getContacts, getDocuments, getMaxFileSizeMb, getPlannedVisits, getTasks, getTimeline } from "@/lib/data/customer-card";
+import { VisitPanel } from "@/components/customer-card/VisitPanel";
 import { ContactsSection } from "@/components/customer-card/ContactsSection";
 import { DocumentsSection } from "@/components/customer-card/DocumentsSection";
 import { QuickLogButton } from "@/components/customer-card/QuickLogButton";
 import { TasksSection } from "@/components/customer-card/TasksSection";
 import { Timeline } from "@/components/customer-card/Timeline";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
-import { countryName, industryLabel, interactionTypeLabel, leadSourceLabel, salesSourceLabel, visitSourceLabel, woodSpeciesLabel, type VisitState } from "@/i18n/da";
+import { countryName, industryLabel, leadSourceLabel, salesSourceLabel, woodSpeciesLabel, type VisitState } from "@/i18n/da";
 import { updateKeyInfo } from "../actions";
 
 export const metadata: Metadata = { title: "Kundekort" };
@@ -60,15 +61,15 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
   const timelineLimit = Math.min(Math.max(Number(sp.tidslinje) || 50, 50), 1000);
   const [user, org, users] = await Promise.all([getCurrentUser(), getOrganization(id), listUsers()]);
   if (!org?.id) notFound();
-  const [contacts, timeline, tasks, documents, maxMb] = await Promise.all([
+  const [contacts, timeline, tasks, documents, maxMb, planned] = await Promise.all([
     getContacts(org.id),
     getTimeline(org.id, timelineLimit),
     getTasks(org.id),
     getDocuments(org.id),
     getMaxFileSizeMb(),
+    getPlannedVisits(org.id),
   ]);
   const contactLite = contacts.map((c) => ({ id: c.id, full_name: c.full_name, title: c.title, has_left: c.has_left, email: c.email }));
-  const lastContact = timeline.items.find((i) => i.type !== "note");
   const nameOf = (userId: string | null) => users.find((u) => u.id === userId)?.full_name ?? "";
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(" "), org.country !== "DK" ? countryName(org.country) : ""]
     .filter(Boolean)
@@ -85,7 +86,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
         title={org.name}
         actions={user.canWrite && (
           <>
-            <QuickLogButton orgId={org.id} contacts={contactLite} />
+            <QuickLogButton orgId={org.id} contacts={contactLite} plannedVisits={planned} />
             <ButtonLink href={`/kunder/${org.id}/rediger`} variant="secondary" icon={<Pencil size={18} aria-hidden />}>Rediger</ButtonLink>
             <DeleteOrganizationButton id={org.id} name={org.name ?? ""} />
           </>
@@ -148,36 +149,34 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
               canWrite={user.canWrite}
               currentUserId={user.id}
               isAdmin={user.isAdmin}
+              plannedVisits={planned}
             />
           </div>
 
           <div className="flex flex-col gap-6">
             <ContactsSection orgId={org.id} contacts={contacts} canWrite={user.canWrite} />
             <TasksSection orgId={org.id} tasks={tasks} contacts={contactLite} canWrite={user.canWrite} />
-            <Card>
-              <SectionTitle>Besøg</SectionTitle>
-              <dl className="flex flex-col gap-4">
-                <Detail label="Næste besøg">
-                  {org.next_visit_on ? (
-                    <span className="flex flex-col items-start gap-1">
-                      <span className="text-lg font-semibold tabular">{formatDate(org.next_visit_on)}</span>
-                      <span className="text-sm text-ink-muted">{visitSourceLabel[org.next_visit_source ?? "none"]}</span>
-                    </span>
-                  ) : org.status !== "active" ? (
-                    <span className="text-ink-muted">Kun aktive kunder får automatiske besøg.</span>
-                  ) : null}
-                </Detail>
-                {org.visit_state && org.visit_state !== "none" && (
-                  <div><VisitStateBadge state={org.visit_state as VisitState} /></div>
-                )}
-                <Detail label="Seneste fysiske besøg">{formatDate(org.last_physical_visit_on)}</Detail>
-                <Detail label="Seneste kontakt (alle typer)">
-                  {lastContact ? `${formatDate(lastContact.occurred_on)} · ${interactionTypeLabel[lastContact.type]}` : ""}
-                </Detail>
-                <Detail label="Åbne salgsmuligheder"><span className="tabular">{org.open_opportunity_count ?? 0}</span></Detail>
-              </dl>
-              <p className="mt-4 text-sm text-ink-muted">Planlægning af besøg kommer i fase 4. Fysiske besøg logges med Log.</p>
-            </Card>
+            <VisitPanel
+              orgId={org.id}
+              canWrite={user.canWrite}
+              planned={planned}
+              info={{
+                status: org.status!,
+                customerClass: org.customer_class!,
+                intervalMonths: org.visit_interval_months,
+                nextVisitOn: org.next_visit_on,
+                source: org.next_visit_source,
+                state: (org.visit_state ?? "none") as VisitState,
+                lastPhysicalVisitOn: org.last_physical_visit_on,
+                lastContactOn: org.last_contact_on,
+                lastContactType: org.last_contact_type,
+                policy: org.visit_policy ?? "follow_class",
+                exemptionReason: org.visit_exemption_reason,
+                exemptionNote: org.visit_exemption_note,
+                reviewOn: org.visit_review_on,
+                openOpportunities: org.open_opportunity_count ?? 0,
+              }}
+            />
             <Card>
               <SectionTitle>Vores salg til kunden</SectionTitle>
               <dl className="grid grid-cols-3 gap-4">

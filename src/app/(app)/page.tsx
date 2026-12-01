@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Front page. Will become the "I dag" dashboard in phase 4. */
+/** Front page: the "I dag" dashboard. */
 export default function Home() {
-  redirect("/kunder");
+  redirect("/i-dag");
 }

@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, Clock, MinusCircle } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, CircleSlash, Clock, MinusCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 import {
@@ -67,6 +67,7 @@ const visitTone: Record<VisitState, Tone> = {
   due_soon: "soon",
   ok: "ok",
   none: "neutral",
+  exempt: "neutral",
 };
 
 const iconProps = { size: 16, "aria-hidden": true, strokeWidth: 2.25 } as const;
@@ -76,6 +77,7 @@ const visitIcon: Record<VisitState, ReactNode> = {
   due_soon: <Clock {...iconProps} />,
   ok: <CheckCircle2 {...iconProps} />,
   none: <MinusCircle {...iconProps} />,
+  exempt: <CircleSlash {...iconProps} />,
 };
 
 /** Visit status: always icon + text, never colour alone. */
