@@ -89,5 +89,33 @@ for (const c of customers) {
     });
   }
 }
-console.log(`Demodata oprettet: ${created} kunder.`);
+// Fictional sales cases across the pipeline.
+const { data: orgList } = await supabase.from("organizations").select("id, account_manager_id, status").limit(200);
+const titles = ["Rammeaftale 2027", "Fyr til vinduesprofiler", "Gran til trapper", "Sortimentsudvidelse", "Pilotordre", "Lister til ny kollektion", "Kvartalsaftale", "Prøvelevering KD-fyr"];
+let cases = 0;
+for (const o of (orgList ?? []).slice(0, 60)) {
+  if (r() < 0.45) continue;
+  const stage = pick(["lead", "lead", "opportunity", "opportunity", "closed"]);
+  const amount = Math.round((40 + r() * 900) * 1000);
+  const row: Record<string, unknown> = {
+    title: pick(titles), organization_id: o.id, owner_id: o.account_manager_id, stage, created_by: adminId,
+    amount: stage === "lead" && r() < 0.6 ? null : amount,
+  };
+  if (stage !== "lead") {
+    row.quote_date = isoDaysAgo(Math.floor(r() * 60));
+    row.expected_close_date = isoDaysAgo(-Math.floor(r() * 120) + 20);
+    row.amount = amount;
+  }
+  if (stage === "closed") {
+    const outcome = pick(["won", "won", "lost", "cancelled"]);
+    row.outcome = outcome;
+    row.closed_on = isoDaysAgo(Math.floor(r() * 200));
+    if (outcome === "won") row.final_amount = Math.round(amount * (0.8 + r() * 0.3));
+    else row.outcome_reason = outcome === "lost" ? pick(["Valgte en konkurrent", "For høj pris", "Kunden sagde nej"]) : "Projektet blev droppet";
+  }
+  const { error: e } = await supabase.from("sales_cases").insert(row);
+  if (!e) cases++;
+}
+
+console.log(`Demodata oprettet: ${created} kunder og ${cases} salgssager.`);
 console.log("Log ind med admin@example.com / Admin12345 (eller saelger@example.com / Saelger12345)");

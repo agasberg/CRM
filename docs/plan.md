@@ -9,8 +9,8 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 2 | Excel/CSV-import, nye kundefelter og testdata | Leveret, se `docs/fase-2.md` |
 | 3 | Kontaktpersoner, interaktioner, noter, dokumenter, .msg/.eml, **påmindelser** | Leveret, se `docs/fase-3.md` |
 | 4 | Besøgslogik, **kunder uden faste besøg** og **forsiden "I dag"** (kalender, forslag til kontakt, påmindelser) | Leveret, se `docs/fase-4.md` |
-| 5 | Pipeline med eget menupunkt + salgsmuligheder på forsiden | Næste |
-| 6 | Sikkerhed, backup, GDPR, dokumentation, deployment | |
+| 5 | Pipeline med eget menupunkt + salgsmuligheder på forsiden | Leveret, se `docs/fase-5.md` |
+| 6 | Sikkerhed, backup, GDPR, dokumentation, deployment | Næste |
 
 ## Aftalte ændringer
 

@@ -10,6 +10,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/components/ui/cn";
 import { DashboardTasks } from "@/components/dashboard/DashboardTasks";
 import { Suggestions } from "@/components/dashboard/Suggestions";
+import { OpenOpportunities } from "@/components/sales/OpenOpportunities";
+import { getOpenOpportunities } from "@/lib/data/sales";
 import { getCurrentUser } from "@/lib/auth";
 import { getDashboard, type Dashboard, type Scope } from "@/lib/data/dashboard";
 import { addDaysIso, formatDate, formatMoney, toDanishIsoDate } from "@/lib/format";
@@ -50,7 +52,7 @@ async function Today({ searchParams }: { searchParams: SearchParams }) {
   const scope: Scope = one(sp.vis) === "alle" ? "alle" : "mine";
   const month = /^\d{4}-\d{2}$/.test(one(sp.maaned)) ? one(sp.maaned) : today.slice(0, 7);
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(one(sp.dag)) ? one(sp.dag) : month === today.slice(0, 7) ? today : `${month}-01`;
-  const d = await getDashboard(user.id, scope, month);
+  const [d, opportunities] = await Promise.all([getDashboard(user.id, scope, month), getOpenOpportunities(scope === "mine" ? user.id : null)]);
   const qs = (p: Record<string, string>) => {
     const q = new URLSearchParams({ ...(scope === "alle" ? { vis: "alle" } : {}), ...(month !== today.slice(0, 7) ? { maaned: month } : {}), ...p });
     return `?${q.toString()}`;
@@ -142,7 +144,7 @@ async function Today({ searchParams }: { searchParams: SearchParams }) {
           </Card>
           <Card>
             <SectionTitle>Åbne salgsmuligheder</SectionTitle>
-            <p className="text-ink-muted">Listen over salgsmuligheder og pipelinen kommer i fase 5.</p>
+            <OpenOpportunities rows={opportunities} today={d.today} />
           </Card>
         </div>
       </div>

@@ -1,12 +1,13 @@
-import { Building2, FileUp, Home, Palette, Settings, UserCog } from "lucide-react";
+import { Building2, FileUp, Home, KanbanSquare, Palette, Settings, UserCog } from "lucide-react";
 
 /**
- * Main navigation. Items for later phases (Pipeline) are added
+ * Main navigation.
  * here when they are built.
  */
 export const navItems = [
   { href: "/i-dag", label: "I dag", icon: Home },
   { href: "/kunder", label: "Kunder", icon: Building2 },
+  { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
   { href: "/import", label: "Import", icon: FileUp, desktopOnly: true },
   { href: "/konto", label: "Min konto", icon: UserCog },
   { href: "/indstillinger", label: "Indstillinger", icon: Settings, adminOnly: true },

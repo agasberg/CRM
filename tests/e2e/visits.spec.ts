@@ -31,6 +31,7 @@ test.describe("visits and the front page", () => {
     const name = `Forslagskunde ${Date.now()}`;
     await newActiveCustomer(page, name);
     await page.goto("/i-dag");
+    await page.waitForLoadState("networkidle"); // buttons work once the page is interactive
     const suggestions = page.locator("section").filter({ has: page.getByRole("heading", { name: "Forslag til kontakt" }) });
     // Never visited customers come first; show all to be sure ours is listed.
     const showAll = suggestions.getByRole("button", { name: /Vis alle/ });

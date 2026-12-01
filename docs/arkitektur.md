@@ -46,7 +46,7 @@ Alle forretningstabeller har `id uuid`, `created_at/by`, `updated_at/by` og `del
 | `contacts` | Kontaktpersoner (højst én primær pr. kunde, styret af en trigger). |
 | `interactions` (+ `interaction_contacts`, `interaction_emails`) | Tidslinje. Typen `physical_visit` styrer besøgsuret. |
 | `planned_visits` | Planlagte besøg. Status: planned, completed eller cancelled. |
-| `sales_cases` | Salgssager med pipeline-regler som CHECK-constraints. Valuta: DKK/SEK/NOK/EUR/GBP. |
+| `sales_cases` | Salgssager med pipeline-regler som CHECK-constraints (samme regler i `src/domain/sales/schema.ts`). Databasen tillader DKK/SEK/NOK/EUR/GBP, brugerfladen kun DKK i v1. Flytning mellem faser sker med `moveSalesCase`, der kun beder om de felter, den nye fase kræver. |
 | `documents` | Alle filer (privat bucket `documents`, sti `<kunde>/<dokument>/<fil>`). `upload_status` er `pending`, indtil serveren har tjekket indholdet. |
 | `tasks` | Påmindelser (Ring / Send e-mail / Send tilbud / Andet) med dato, evt. klokkeslæt, kontakt og udført-tidspunkt. |
 | `settings` | Én række: besøgsintervaller, filstørrelse og opbevaringstider. |

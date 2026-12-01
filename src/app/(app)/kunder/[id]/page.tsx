@@ -15,6 +15,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { getOrganization, listUsers } from "@/lib/data/organizations";
 import { getContacts, getDocuments, getMaxFileSizeMb, getPlannedVisits, getTasks, getTimeline } from "@/lib/data/customer-card";
 import { VisitPanel } from "@/components/customer-card/VisitPanel";
+import { CustomerSalesCases } from "@/components/sales/CustomerSalesCases";
+import { getCustomerSalesCases } from "@/lib/data/sales";
 import { ContactsSection } from "@/components/customer-card/ContactsSection";
 import { DocumentsSection } from "@/components/customer-card/DocumentsSection";
 import { QuickLogButton } from "@/components/customer-card/QuickLogButton";
@@ -47,27 +49,19 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Upcoming({ title, phase }: { title: string; phase: number }) {
-  return (
-    <Card>
-      <SectionTitle>{title}</SectionTitle>
-      <p className="text-ink-muted">Kommer i fase {phase}.</p>
-    </Card>
-  );
-}
-
 async function CustomerCard({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const timelineLimit = Math.min(Math.max(Number(sp.tidslinje) || 50, 50), 1000);
   const [user, org, users] = await Promise.all([getCurrentUser(), getOrganization(id), listUsers()]);
   if (!org?.id) notFound();
-  const [contacts, timeline, tasks, documents, maxMb, planned] = await Promise.all([
+  const [contacts, timeline, tasks, documents, maxMb, planned, salesCases] = await Promise.all([
     getContacts(org.id),
     getTimeline(org.id, timelineLimit),
     getTasks(org.id),
     getDocuments(org.id),
     getMaxFileSizeMb(),
     getPlannedVisits(org.id),
+    getCustomerSalesCases(org.id),
   ]);
   const contactLite = contacts.map((c) => ({ id: c.id, full_name: c.full_name, title: c.title, has_left: c.has_left, email: c.email }));
   const nameOf = (userId: string | null) => users.find((u) => u.id === userId)?.full_name ?? "";
@@ -191,7 +185,14 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                 </p>
               )}
             </Card>
-            <Upcoming title="Salgssager" phase={5} />
+            <CustomerSalesCases
+              orgId={org.id}
+              cases={salesCases}
+              contacts={contacts.filter((c) => !c.has_left).map((c) => ({ id: c.id, name: c.full_name }))}
+              users={users.filter((u) => u.is_active).map((u) => ({ id: u.id, name: u.full_name }))}
+              currentUserId={user.id}
+              canWrite={user.canWrite}
+            />
             <DocumentsSection orgId={org.id} documents={documents} canWrite={user.canWrite} maxMb={maxMb} />
             <p className="text-sm text-ink-muted">
               Oprettet {formatDateTime(org.created_at)} af {nameOf(org.created_by) || "system"}.
