@@ -59,3 +59,30 @@ test("overdue and never-visited customers can be filtered", async ({ page }) => 
   await expect(page.getByText("Aldrig besøgt", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("Forfalden", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
+
+test("sales columns can be turned on and off in the customer list", async ({ page }, info) => {
+  test.skip(info.project.name === "mobil", "The column menu is tested on desktop");
+  await login(page);
+  const table = page.getByRole("table", { name: "Kunder" });
+  // Default: 12 months is shown
+  await expect(table.getByRole("columnheader", { name: /Salg 12 mdr/ })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: /Salg 36 mdr/ })).toHaveCount(0);
+
+  await page.getByText("Kolonner", { exact: false }).first().click();
+  await page.getByLabel("Vores salg, seneste 36 måneder").check();
+  await expect(table.getByRole("columnheader", { name: /Salg 36 mdr/ })).toBeVisible();
+  await page.getByLabel("Vores salg, seneste 12 måneder").uncheck();
+  await expect(table.getByRole("columnheader", { name: /Salg 12 mdr/ })).toHaveCount(0);
+
+  // The choice is remembered after a reload, and the column can be sorted
+  await page.reload();
+  await expect(table.getByRole("columnheader", { name: /Salg 36 mdr/ })).toBeVisible();
+  await table.getByRole("link", { name: /Salg 36 mdr/ }).click();
+  await expect(page).toHaveURL(/sort=salg36/);
+
+  // Reset to the default for the other tests
+  await page.getByText("Kolonner", { exact: false }).first().click();
+  await page.getByLabel("Vores salg, seneste 36 måneder").uncheck();
+  await page.getByLabel("Vores salg, seneste 12 måneder").check();
+  await expect(table.getByRole("columnheader", { name: /Salg 12 mdr/ })).toBeVisible();
+});

@@ -12,6 +12,9 @@ export const sortColumns = {
   seneste: "last_physical_visit_on",
   naeste: "next_visit_on",
   besoeg: "visit_priority",
+  salg12: "sales_12m_amount",
+  salg24: "sales_24m_amount",
+  salg36: "sales_36m_amount",
 } as const;
 
 export type SortKey = keyof typeof sortColumns;

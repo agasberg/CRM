@@ -5,7 +5,7 @@ import { escapeLike, sortColumns, visitFilters, type ListParams } from "@/domain
 
 /** Columns the customer list needs (keeps the response small). */
 const listColumns =
-  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, open_opportunity_count";
+  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_currency";
 
 export async function listOrganizations(params: ListParams) {
   const supabase = await createClient();

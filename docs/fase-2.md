@@ -6,6 +6,7 @@
 - *CVR / reg.nr.*: 8 cifre kræves kun for danske kunder. Udenlandske numre (KvK, KBO osv.) gemmes uden mellemrum og punktummer. Nummeret er unikt pr. land.
 - *Træsorter* (Fyr, Gran), *Årligt potentiale* (beløb + valuta), *Potentiale i m³* og *Kundens omsætning* (beløb + valuta).
 - *Vores salg til kunden* for rullende 12, 24 og 36 måneder (beløb + valuta + "opdateret pr."). Det gemmes også, om tallene er indtastet, importeret eller (senere) kommer fra ERP.
+- **Salgstal i kundeoversigten** (tilføjet efter fase 6): knappen *Kolonner* over listen viser salg for 12, 24 og/eller 36 måneder som ekstra kolonner, der kan sorteres. Som standard vises 12 måneder. Valget huskes i browseren (cookie i et år). Nye valgfrie kolonner tilføjes i `src/domain/organizations/list-columns.ts`.
 - Landelisten har fået Belgien og Luxembourg.
 
 **Import fra Excel/CSV** (menupunktet *Import*, kun på computer)
@@ -53,6 +54,7 @@
 ## Kendte mangler og bemærkninger
 
 - **Gamle .xls-filer** kan ikke læses. Gem som .xlsx først.
+- **Sortering på salg tager ikke højde for valuta.** 900.000 EUR sorteres under 995.000 kr. Det rettes, når salgstallene kommer fra ERP (fx ved at gemme et DKK-beløb ved siden af).
 - **Eksisterende kunder opdateres ikke** ved import. Dubletter springes over eller oprettes som nye. Opdatering af salgstal fra ERP-systemet aftales senere (se `docs/plan.md`).
 - **Forhåndsvisningen** viser højst 500 rækker ad gangen, men alle rækker importeres.
 - **Kontaktpersoner** importeres ikke. De tastes ind fra fase 3.

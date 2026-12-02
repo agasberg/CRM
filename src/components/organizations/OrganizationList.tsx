@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { ClassBadge, OrganizationStatusBadge, VisitStateBadge } from "@/components/ui/Badge";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
+import { optionalColumns, type OptionalColumn } from "@/domain/organizations/list-columns";
 import { toQueryString, type ListParams, type SortKey } from "@/domain/organizations/list-params";
 import type { OrganizationListRow } from "@/lib/data/organizations";
 import type { VisitState } from "@/i18n/da";
@@ -35,7 +36,26 @@ function NextVisit({ row }: { row: OrganizationListRow }) {
   );
 }
 
-export function OrganizationList({ rows, params }: { rows: OrganizationListRow[]; params: ListParams }) {
+/** Optional sales columns: which database field each one shows. */
+const salesField = {
+  salg12: "sales_12m_amount",
+  salg24: "sales_24m_amount",
+  salg36: "sales_36m_amount",
+} as const satisfies Record<OptionalColumn, keyof OrganizationListRow>;
+
+function salesValue(row: OrganizationListRow, column: OptionalColumn) {
+  return formatMoney(row[salesField[column]], row.sales_currency ?? "DKK");
+}
+
+export function OrganizationList({
+  rows,
+  params,
+  columns = [],
+}: {
+  rows: OrganizationListRow[];
+  params: ListParams;
+  columns?: OptionalColumn[];
+}) {
   return (
     <>
       {/* Desktop and tablet: table */}
@@ -49,6 +69,9 @@ export function OrganizationList({ rows, params }: { rows: OrganizationListRow[]
             <SortHeader label="Marked" sortKey="marked" params={params} className="hidden lg:table-cell" />
             <SortHeader label="Seneste besøg" sortKey="seneste" params={params} />
             <SortHeader label="Næste besøg" sortKey="besoeg" params={params} />
+            {columns.map((c) => (
+              <SortHeader key={c} label={optionalColumns[c].label} sortKey={c} params={params} className="text-right" />
+            ))}
             <Th className="text-right">Salgsmuligh.</Th>
           </tr>
         </thead>
@@ -67,6 +90,11 @@ export function OrganizationList({ rows, params }: { rows: OrganizationListRow[]
               <Td className="hidden lg:table-cell">{row.market}</Td>
               <Td className="tabular">{formatDate(row.last_physical_visit_on) || <span className="text-ink-muted">–</span>}</Td>
               <Td><NextVisit row={row} /></Td>
+              {columns.map((c) => (
+                <Td key={c} className="text-right whitespace-nowrap tabular">
+                  {salesValue(row, c) || <span className="text-ink-muted">–</span>}
+                </Td>
+              ))}
               <Td className="text-right tabular">{row.open_opportunity_count || ""}</Td>
             </Tr>
           ))}
@@ -89,6 +117,16 @@ export function OrganizationList({ rows, params }: { rows: OrganizationListRow[]
                 {row.status && <OrganizationStatusBadge value={row.status} />}
                 <NextVisit row={row} />
               </div>
+              {columns.some((c) => salesValue(row, c)) && (
+                <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  {columns.map((c) => salesValue(row, c) && (
+                    <div key={c} className="flex gap-1">
+                      <dt className="text-ink-muted">{optionalColumns[c].label}</dt>
+                      <dd className="tabular">{salesValue(row, c)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </Link>
           </li>
         ))}

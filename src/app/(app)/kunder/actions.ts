@@ -1,7 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { requireWriter } from "@/lib/auth";
+import { getCurrentUser, requireWriter } from "@/lib/auth";
+import { listColumnsCookie, normalizeColumns } from "@/domain/organizations/list-columns";
 import { createClient } from "@/lib/supabase/server";
 import {
   flattenErrors,
@@ -94,4 +96,18 @@ export async function deleteOrganization(id: string): Promise<FormState> {
   }
   revalidatePath("/kunder");
   redirect("/kunder?slettet=1");
+}
+
+/** Remembers which optional columns the user wants in the customer list (per browser, one year). */
+export async function setListColumns(columns: string[]): Promise<void> {
+  await getCurrentUser();
+  const value = normalizeColumns(Array.isArray(columns) ? columns : []).join(",");
+  (await cookies()).set(listColumnsCookie, value, {
+    path: "/kunder",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+  revalidatePath("/kunder");
 }

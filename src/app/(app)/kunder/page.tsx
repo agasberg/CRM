@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { appConfig } from "@/config/app";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
+import { ColumnPicker } from "@/components/organizations/ColumnPicker";
 import { ListFilters } from "@/components/organizations/ListFilters";
 import { OrganizationList } from "@/components/organizations/OrganizationList";
 import { LoadingBlock } from "@/components/ui/Loading";
@@ -13,6 +15,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { listMarkets, listOrganizations, listUsers } from "@/lib/data/organizations";
 import { parseListParams, toQueryString } from "@/domain/organizations/list-params";
 import { formatNumber } from "@/lib/format";
+import { listColumnsCookie, parseColumns } from "@/domain/organizations/list-columns";
 
 export const metadata: Metadata = { title: "Kunder" };
 
@@ -29,12 +32,14 @@ export default function CustomersPage({ searchParams }: { searchParams: SearchPa
 async function CustomersContent({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const params = parseListParams(raw);
-  const [user, { rows, total }, users, markets] = await Promise.all([
+  const [user, { rows, total }, users, markets, cookieStore] = await Promise.all([
     getCurrentUser(),
     listOrganizations(params),
     listUsers(),
     listMarkets(),
+    cookies(),
   ]);
+  const columns = parseColumns(cookieStore.get(listColumnsCookie)?.value);
   const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg);
 
   return (
@@ -65,7 +70,12 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
           </EmptyState>
         )
       ) : (
-        <OrganizationList rows={rows} params={params} />
+        <>
+          <div className="mb-2 flex justify-end">
+            <ColumnPicker selected={columns} />
+          </div>
+          <OrganizationList rows={rows} params={params} columns={columns} />
+        </>
       )}
 
       <Pagination
