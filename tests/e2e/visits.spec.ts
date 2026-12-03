@@ -43,6 +43,48 @@ test.describe("visits and the front page", () => {
     await expect(planned.getByRole("link", { name })).toBeVisible();
   });
 
+  test("front page: new task from the calendar, for a customer or just for yourself", async ({ page }) => {
+    const name = `Opgavekunde ${Date.now()}`;
+    await login(page, "/");
+    await newActiveCustomer(page, name, "C");
+    await page.goto("/i-dag");
+    await page.waitForLoadState("networkidle");
+    const tasks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Påmindelser" }) });
+
+    // A private reminder (no customer)
+    const privateNote = `Husk selvangivelsen ${Date.now()}`;
+    await page.getByRole("button", { name: "Ny opgave" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ny opgave" });
+    await dialog.getByRole("button", { name: "Opret opgave" }).click();
+    await expect(dialog.getByText("Skriv hvad du skal gøre")).toBeVisible();
+    await dialog.getByLabel("Beskrivelse").fill(privateNote);
+    await dialog.getByRole("button", { name: "Opret opgave" }).click();
+    await expect(page.getByText(/Opgaven er oprettet til/)).toBeVisible();
+    const privateRow = tasks.getByRole("listitem").filter({ hasText: privateNote });
+    await expect(privateRow).toContainText("Påmindelse:");
+    await expect(privateRow).toContainText("Til mig selv");
+
+    // A quote reminder for a customer shows up on the customer card too
+    const quoteNote = `Tilbud på fyr ${Date.now()}`;
+    await page.getByRole("button", { name: "Ny opgave" }).click();
+    await dialog.getByLabel("Hvad skal gøres?").selectOption("quote");
+    await dialog.getByLabel("Kunde (valgfri)").selectOption({ label: name });
+    await dialog.getByLabel("Beskrivelse").fill(quoteNote);
+    await dialog.getByRole("button", { name: "Opret opgave" }).click();
+    const quoteRow = tasks.getByRole("listitem").filter({ hasText: quoteNote });
+    await expect(quoteRow.getByRole("link", { name })).toBeVisible();
+
+    // Private reminders can only be marked done (there is no timeline to log on)
+    await privateRow.getByRole("button", { name: `Markér som udført: ${privateNote}` }).click();
+    await expect(privateRow.getByRole("button", { name: /Udført og log/ })).toHaveCount(0);
+    await privateRow.getByRole("button", { name: "Markér som udført", exact: true }).click();
+    await expect(tasks.getByText(privateNote)).toHaveCount(0);
+
+    await quoteRow.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(/\/kunder\//);
+    await expect(page.getByText(`Send tilbud: ${quoteNote}`).filter({ visible: true })).toBeVisible();
+  });
+
   test("logging a physical visit completes the planned visit; exemption and settings", async ({ page }) => {
     await login(page, "/kunder");
     const name = `Besøgskunde ${Date.now()}`;

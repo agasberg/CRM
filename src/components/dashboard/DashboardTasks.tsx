@@ -13,11 +13,11 @@ import { completeTask } from "@/app/(app)/kunder/[id]/actions";
 
 type Task = {
   id: string;
-  type: "call" | "email" | "quote" | "other";
+  type: "reminder" | "call" | "email" | "quote" | "other";
   due_on: string;
   due_time: string | null;
   note: string;
-  organization_id: string;
+  organization_id: string | null;
   organizations: { name: string } | null;
 };
 
@@ -50,7 +50,9 @@ export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; toda
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold break-words">{taskTypeLabel[t.type]}: {t.note}</p>
                   <p className="text-sm text-ink-muted">
-                    <Link href={`/kunder/${t.organization_id}`} className="text-navy underline">{t.organizations?.name ?? "Kunde"}</Link>
+                    {t.organization_id
+                      ? <Link href={`/kunder/${t.organization_id}`} className="text-navy underline">{t.organizations?.name ?? "Kunde"}</Link>
+                      : <span>Til mig selv</span>}
                     {" · "}
                     {late ? <Badge tone="overdue" icon={<AlertTriangle size={14} aria-hidden />}>Forfalden {formatDate(t.due_on)}</Badge>
                       : <>{when}{t.due_time ? ` kl. ${t.due_time.slice(0, 5)}` : ""}</>}
@@ -59,7 +61,7 @@ export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; toda
               </div>
               {choosing === t.id && (
                 <div className="ml-14 flex flex-wrap gap-2">
-                  {[true, false].map((log) => (
+                  {(t.organization_id ? [true, false] : [false]).map((log) => (
                     <Button key={String(log)} variant={log ? "primary" : "secondary"} disabled={pending}
                       onClick={() => start(async () => {
                         const res = await completeTask(t.organization_id, t.id, log);
@@ -67,7 +69,7 @@ export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; toda
                         setChoosing(null);
                         router.refresh();
                       })}>
-                      {log ? `Udført og log som ${interactionTypeLabel[taskToInteraction[t.type]]}` : "Kun udført"}
+                      {log ? `Udført og log som ${interactionTypeLabel[taskToInteraction[t.type]]}` : t.organization_id ? "Kun udført" : "Markér som udført"}
                     </Button>
                   ))}
                 </div>

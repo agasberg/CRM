@@ -193,6 +193,7 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
           {text("sales_12m_amount", "Seneste 12 måneder", { inputMode: "decimal" })}
           {text("sales_24m_amount", "Seneste 24 måneder", { inputMode: "decimal" })}
           {text("sales_36m_amount", "Seneste 36 måneder", { inputMode: "decimal" })}
+          {text("sales_12m_volume_m3", "Købt m³, seneste 12 måneder", { inputMode: "decimal", placeholder: "fx 850" })}
           <Field id="sales_currency" label="Valuta" error={e.sales_currency}>
             <Select id="sales_currency" defaultValue={str("sales_currency", "DKK")} options={currencyOptions} />
           </Field>

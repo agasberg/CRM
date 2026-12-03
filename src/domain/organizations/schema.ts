@@ -146,6 +146,7 @@ export const organizationSchema = z
     sales_12m_amount: optionalNumber("Skal være et beløb"),
     sales_24m_amount: optionalNumber("Skal være et beløb"),
     sales_36m_amount: optionalNumber("Skal være et beløb"),
+    sales_12m_volume_m3: optionalNumber("Skal være et tal, fx 850", { min: 0 }),
     sales_currency: currency,
     sales_as_of: isoDate,
 
@@ -186,11 +187,12 @@ export function salesFiguresKey(o: {
   sales_12m_amount: number | string | null;
   sales_24m_amount: number | string | null;
   sales_36m_amount: number | string | null;
+  sales_12m_volume_m3: number | string | null;
   sales_currency: string;
   sales_as_of: string | null;
 }): string {
   const n = (v: number | string | null) => (v === null || v === "" ? "" : String(Number(v)));
-  return [n(o.sales_12m_amount), n(o.sales_24m_amount), n(o.sales_36m_amount), o.sales_currency, o.sales_as_of ?? ""].join("|");
+  return [n(o.sales_12m_amount), n(o.sales_24m_amount), n(o.sales_36m_amount), n(o.sales_12m_volume_m3), o.sales_currency, o.sales_as_of ?? ""].join("|");
 }
 
 /**

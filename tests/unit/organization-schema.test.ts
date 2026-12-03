@@ -74,9 +74,10 @@ describe("customer card validation", () => {
   });
 
   it("detects changed sales figures", () => {
-    const a = { sales_12m_amount: 1000, sales_24m_amount: null, sales_36m_amount: null, sales_currency: "DKK", sales_as_of: null };
+    const a = { sales_12m_amount: 1000, sales_24m_amount: null, sales_36m_amount: null, sales_12m_volume_m3: null, sales_currency: "DKK", sales_as_of: null };
     expect(salesFiguresKey(a)).toBe(salesFiguresKey({ ...a, sales_12m_amount: "1000" }));
     expect(salesFiguresKey(a)).not.toBe(salesFiguresKey({ ...a, sales_12m_amount: 1001 }));
+    expect(salesFiguresKey(a)).not.toBe(salesFiguresKey({ ...a, sales_12m_volume_m3: 850 }));
   });
 
   it("only allows http(s) websites and adds https://", () => {

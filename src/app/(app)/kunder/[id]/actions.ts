@@ -162,9 +162,9 @@ export async function saveTask(orgId: string, taskId: string | null, formData: F
 }
 
 /** Marks a reminder done; optionally logs it on the timeline at the same time. */
-export async function completeTask(orgId: string, taskId: string, logIt: boolean): Promise<ActionResult> {
+export async function completeTask(orgId: string | null, taskId: string, logIt: boolean): Promise<ActionResult> {
   const user = await requireWriter();
-  uuid.parse(orgId);
+  if (orgId) uuid.parse(orgId);
   const supabase = await createClient();
   const { data: task, error: readError } = await supabase
     .from("tasks")
@@ -174,11 +174,12 @@ export async function completeTask(orgId: string, taskId: string, logIt: boolean
   if (readError || !task) return { ok: false, message: "Påmindelsen findes ikke." };
 
   let interactionId: string | null = null;
-  if (logIt) {
+  // A private reminder has no customer, so there is no timeline to log it on.
+  if (logIt && task.organization_id) {
     const type = taskToInteraction[task.type];
     const { data, error } = await supabase.rpc("save_interaction", {
       p_id: null as unknown as string,
-      p_organization_id: task.organization_id,
+      p_organization_id: task.organization_id as string,
       p_type: type,
       p_occurred_on: toDanishIsoDate(),
       p_subject: taskTypeLabel[task.type],
@@ -193,8 +194,9 @@ export async function completeTask(orgId: string, taskId: string, logIt: boolean
     .update({ completed_at: new Date().toISOString(), completed_by: user.id, completed_interaction_id: interactionId })
     .eq("id", task.id);
   if (error) return denied(error);
-  refresh(orgId);
-  return { ok: true, message: logIt ? `Udført og logget som ${interactionTypeLabel[taskToInteraction[task.type]]}.` : "Påmindelsen er udført." };
+  if (task.organization_id) refresh(task.organization_id);
+  else revalidatePath("/i-dag");
+  return { ok: true, message: logIt && interactionId ? `Udført og logget som ${interactionTypeLabel[taskToInteraction[task.type]]}.` : "Påmindelsen er udført." };
 }
 
 export async function reopenTask(orgId: string, taskId: string): Promise<ActionResult> {

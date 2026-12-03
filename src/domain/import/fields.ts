@@ -38,7 +38,8 @@ export type TargetField =
   | "key_info"
   | "sales_12m_amount"
   | "sales_24m_amount"
-  | "sales_36m_amount";
+  | "sales_36m_amount"
+  | "sales_12m_volume_m3";
 
 type FieldDef = { label: string; aliases: string[] };
 
@@ -82,6 +83,7 @@ export const targetFields: Record<Exclude<TargetField, "ignore">, FieldDef> = {
   sales_12m_amount: { label: "Vores salg, rullende 12 mdr.", aliases: ["salg 12 mdr", "rullende 12 mdr", "sales 12m", "rolling 12 months"] },
   sales_24m_amount: { label: "Vores salg, rullende 24 mdr.", aliases: ["salg 24 mdr", "rullende 24 mdr", "sales 24m", "rolling 24 months"] },
   sales_36m_amount: { label: "Vores salg, rullende 36 mdr.", aliases: ["salg 36 mdr", "rullende 36 mdr", "sales 36m", "rolling 36 months"] },
+  sales_12m_volume_m3: { label: "Købt m³, rullende 12 mdr.", aliases: ["købt m3", "købt m3 12 mdr", "købt m³ 12 mdr", "m3 12 mdr", "volume 12m", "m3 last 12 months", "purchased m3"] },
 };
 
 /**

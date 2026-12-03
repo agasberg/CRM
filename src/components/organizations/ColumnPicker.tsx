@@ -46,7 +46,7 @@ export function ColumnPicker({ selected }: { selected: OptionalColumn[] }) {
         <Columns3 size={18} aria-hidden /> Kolonner{chosen.length ? ` (${chosen.length})` : ""}
       </summary>
       <fieldset
-        className="absolute right-0 z-20 mt-2 flex w-80 flex-col gap-1 rounded-card border border-line bg-white p-3 shadow-lg"
+        className="absolute right-0 z-20 mt-2 flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-card border border-line bg-white p-3 shadow-lg"
         aria-busy={pending}
       >
         <legend className="sr-only">Vis kolonner</legend>

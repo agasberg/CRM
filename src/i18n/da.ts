@@ -70,6 +70,7 @@ export const interactionTypeLabel: Record<Enums["interaction_type"], string> = {
 };
 
 export const taskTypeLabel: Record<Enums["task_type"], string> = {
+  reminder: "Påmindelse",
   call: "Ring",
   email: "Send e-mail",
   quote: "Send tilbud",

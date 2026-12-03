@@ -127,4 +127,37 @@ describe("reminders", () => {
       await expect(db.query("insert into public.tasks (organization_id, due_on, note) values ($1, '2026-12-01', '  ')", [org])).rejects.toThrow(/check constraint/);
       await db.query("rollback to savepoint s");
     }));
+
+  it("without a customer are private: only the owner can see and change them", () =>
+    inTransaction(async (db) => {
+      const admin = await createUser(db, "admin");
+      const seller = await createUser(db, "sales");
+      const reader = await createUser(db, "read_only");
+
+      await actAs(db, seller);
+      const { rows } = await db.query(
+        "insert into public.tasks (type, due_on, note) values ('reminder', '2026-12-10', 'Lav tilbud') returning id, owner_id, organization_id",
+      );
+      expect(rows[0]).toMatchObject({ owner_id: seller, organization_id: null });
+      expect((await db.query("select id from public.tasks")).rowCount).toBe(1);
+
+      // Nobody else sees it, not even the admin, and they cannot change it.
+      for (const other of [admin, reader]) {
+        await actAs(db, other);
+        expect((await db.query("select id from public.tasks")).rowCount).toBe(0);
+        expect((await db.query("update public.tasks set note = 'X' where id = $1", [rows[0].id])).rowCount).toBe(0);
+      }
+
+      // A private reminder cannot be created in someone else's name.
+      await actAs(db, admin);
+      await db.query("savepoint s");
+      await expect(
+        db.query("insert into public.tasks (type, due_on, note, owner_id) values ('reminder', '2026-12-10', 'X', $1)", [seller]),
+      ).rejects.toThrow(/row-level security/);
+      await db.query("rollback to savepoint s");
+
+      // The owner can complete it.
+      await actAs(db, seller);
+      expect((await db.query("update public.tasks set completed_at = now() where id = $1", [rows[0].id])).rowCount).toBe(1);
+    }));
 });

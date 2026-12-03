@@ -72,6 +72,7 @@ for (const c of customers) {
     sales_12m_amount: status === "active" ? Math.round(potential * (0.1 + r() * 0.8)) : null,
     sales_24m_amount: status === "active" ? Math.round(potential * (0.3 + r() * 1.5)) : null,
     sales_36m_amount: status === "active" ? Math.round(potential * (0.5 + r() * 2.2)) : null,
+    sales_12m_volume_m3: status === "active" ? Math.round(50 + r() * 2500) : null,
     sales_currency: currency[market],
     sales_as_of: status === "active" ? isoDaysAgo(3) : null,
     sales_source: status === "active" ? "import" : null,

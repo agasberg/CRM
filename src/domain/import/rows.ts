@@ -142,6 +142,7 @@ export function buildRow(
   const s12 = money("sales_12m_amount", "Salg 12 mdr.");
   const s24 = money("sales_24m_amount", "Salg 24 mdr.");
   const s36 = money("sales_36m_amount", "Salg 36 mdr.");
+  const v12 = money("sales_12m_volume_m3", "Købt m³ 12 mdr.");
 
   const wood = parseWoodSpecies(get("wood_species"));
   if (wood.unknown.length) warnings.push(`Træsorter der ikke er på listen (Fyr, Gran), er udeladt: ${wood.unknown.join(", ")}`);
@@ -188,6 +189,7 @@ export function buildRow(
     sales_12m_amount: s12.value,
     sales_24m_amount: s24.value,
     sales_36m_amount: s36.value,
+    sales_12m_volume_m3: v12.value,
     sales_currency: s12.currency ?? s24.currency ?? s36.currency ?? sheet.currency,
     sales_as_of: "",
     key_info: text("key_info"),

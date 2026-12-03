@@ -41,8 +41,12 @@ test.describe("GDPR and administration", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
     await expect(page.getByText("Kunden er slettet.")).toBeVisible();
     await page.goto("/papirkurv");
+    await page.waitForLoadState("networkidle"); // the button works once the page is interactive
     await page.getByRole("button", { name: `Gendan ${customer}` }).click();
-    await expect(page.getByText("Gendannet.")).toBeVisible();
+    // The page refreshes after a restore, so the row (and its "Gendannet." text) may vanish quickly.
+    await expect(page.getByRole("button", { name: `Gendan ${customer}` })).toHaveCount(0);
+    await page.goto("/kunder?q=" + encodeURIComponent(customer));
+    await expect(page.getByRole("link", { name: customer }).filter({ visible: true })).toBeVisible();
 
     // Change log shows the anonymisation without personal data
     await page.goto("/aendringslog?tabel=contacts");

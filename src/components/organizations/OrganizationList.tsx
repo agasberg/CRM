@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { ClassBadge, OrganizationStatusBadge, VisitStateBadge } from "@/components/ui/Badge";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { optionalColumns, type OptionalColumn } from "@/domain/organizations/list-columns";
 import { toQueryString, type ListParams, type SortKey } from "@/domain/organizations/list-params";
 import type { OrganizationListRow } from "@/lib/data/organizations";
@@ -41,10 +41,13 @@ const salesField = {
   salg12: "sales_12m_amount",
   salg24: "sales_24m_amount",
   salg36: "sales_36m_amount",
+  m3_12: "sales_12m_volume_m3",
 } as const satisfies Record<OptionalColumn, keyof OrganizationListRow>;
 
 function salesValue(row: OrganizationListRow, column: OptionalColumn) {
-  return formatMoney(row[salesField[column]], row.sales_currency ?? "DKK");
+  const value = row[salesField[column]];
+  if (column === "m3_12") return value === null ? "" : `${formatNumber(value)} m³`;
+  return formatMoney(value, row.sales_currency ?? "DKK");
 }
 
 export function OrganizationList({

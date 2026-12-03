@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Bell, Car, ChevronLeft, ChevronRight, History, Plus } from "lucide-react";
+import { Bell, Car, ChevronLeft, ChevronRight, History } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { KpiRow, KpiTile } from "@/components/ui/Kpi";
@@ -9,6 +9,8 @@ import { LoadingBlock } from "@/components/ui/Loading";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/components/ui/cn";
 import { DashboardTasks } from "@/components/dashboard/DashboardTasks";
+import { NewTaskButton } from "@/components/dashboard/NewTaskButton";
+import { listCustomerChoices } from "@/lib/data/organizations";
 import { Suggestions } from "@/components/dashboard/Suggestions";
 import { OpenOpportunities } from "@/components/sales/OpenOpportunities";
 import { getOpenOpportunities } from "@/lib/data/sales";
@@ -52,7 +54,11 @@ async function Today({ searchParams }: { searchParams: SearchParams }) {
   const scope: Scope = one(sp.vis) === "alle" ? "alle" : "mine";
   const month = /^\d{4}-\d{2}$/.test(one(sp.maaned)) ? one(sp.maaned) : today.slice(0, 7);
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(one(sp.dag)) ? one(sp.dag) : month === today.slice(0, 7) ? today : `${month}-01`;
-  const [d, opportunities] = await Promise.all([getDashboard(user.id, scope, month), getOpenOpportunities(scope === "mine" ? user.id : null)]);
+  const [d, opportunities, customers] = await Promise.all([
+    getDashboard(user.id, scope, month),
+    getOpenOpportunities(scope === "mine" ? user.id : null),
+    user.canWrite ? listCustomerChoices(user.id) : Promise.resolve([]),
+  ]);
   const qs = (p: Record<string, string>) => {
     const q = new URLSearchParams({ ...(scope === "alle" ? { vis: "alle" } : {}), ...(month !== today.slice(0, 7) ? { maaned: month } : {}), ...p });
     return `?${q.toString()}`;
@@ -90,11 +96,11 @@ async function Today({ searchParams }: { searchParams: SearchParams }) {
         </KpiRow>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <Calendar d={d} month={month} selected={selected} qs={qs} />
+          <Calendar d={d} month={month} selected={selected} qs={qs} customers={user.canWrite ? customers : null} />
           <div className="flex flex-col gap-6">
             <Card>
               <SectionTitle>Påmindelser</SectionTitle>
-              <p className="-mt-2 mb-2 text-sm text-ink-muted">Forfaldne og de næste 7 dage. Nye påmindelser oprettes på kundekortet.</p>
+              <p className="-mt-2 mb-2 text-sm text-ink-muted">Forfaldne og de næste 7 dage. Nye opgaver oprettes via kalenderen eller på kundekortet.</p>
               <DashboardTasks tasks={d.tasks as never} today={d.today} canWrite={user.canWrite} />
             </Card>
             {d.reviews.length > 0 && (
@@ -152,7 +158,16 @@ async function Today({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-function Calendar({ d, month, selected, qs }: { d: Dashboard; month: string; selected: string; qs: (p: Record<string, string>) => string }) {
+type CustomerChoice = { id: string; name: string; mine: boolean };
+
+function Calendar({ d, month, selected, qs, customers }: {
+  d: Dashboard;
+  month: string;
+  selected: string;
+  qs: (p: Record<string, string>) => string;
+  /** Null when the user may not create tasks (read-only role). */
+  customers: CustomerChoice[] | null;
+}) {
   const [y, m] = month.split("-").map(Number);
   const first = `${month}-01`;
   const offset = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday first
@@ -226,7 +241,10 @@ function Calendar({ d, month, selected, qs }: { d: Dashboard; month: string; sel
         <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ink-muted/50" />Logget kontakt</span>
       </div>
 
-      <h3 className="mt-6 mb-2 text-base">{selected === d.today ? "I dag" : longDate(selected, false)}</h3>
+      <div className="mt-6 mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base">{selected === d.today ? "I dag" : longDate(selected, false)}</h3>
+        {customers && <NewTaskButton key={selected} date={selected < d.today ? d.today : selected} customers={customers} />}
+      </div>
       {sel.visits.length + sel.tasks.length + sel.logs.length === 0 ? (
         <p className="text-ink-muted">Intet planlagt eller logget denne dag.</p>
       ) : sel.visits.length + sel.tasks.length === 0 ? null : (
@@ -243,7 +261,9 @@ function Calendar({ d, month, selected, qs }: { d: Dashboard; month: string; sel
               <Bell size={18} aria-hidden className={cn("mt-1 shrink-0", t.completed_at ? "text-ok" : t.due_on < d.today ? "text-overdue" : "text-accent-text")} />
               <span className={t.completed_at ? "text-ink-muted line-through" : ""}>
                 <span className="font-semibold">{taskTypeLabel[t.type]}</span>{t.due_time ? ` kl. ${t.due_time.slice(0, 5)}` : ""}: {t.note} ·{" "}
-                <Link href={`/kunder/${t.organization_id}`} className="text-navy underline">{t.organizations?.name}</Link>
+                {t.organization_id
+                  ? <Link href={`/kunder/${t.organization_id}`} className="text-navy underline">{t.organizations?.name}</Link>
+                  : <span className="text-ink-muted">Til mig selv</span>}
               </span>
             </li>
           ))}
@@ -267,7 +287,7 @@ function Calendar({ d, month, selected, qs }: { d: Dashboard; month: string; sel
         </details>
       )}
       <p className="mt-4 text-sm text-ink-muted">
-        <Plus size={14} aria-hidden className="inline" /> Besøg planlægges og påmindelser oprettes på kundekortet eller via Forslag til kontakt.
+        Vælg en dag, og tryk Ny opgave for at oprette en påmindelse. Besøg planlægges på kundekortet eller via Forslag til kontakt.
       </p>
     </Card>
   );

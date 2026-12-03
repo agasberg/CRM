@@ -5,7 +5,7 @@ import { escapeLike, sortColumns, visitFilters, type ListParams } from "@/domain
 
 /** Columns the customer list needs (keeps the response small). */
 const listColumns =
-  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_currency";
+  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency";
 
 export async function listOrganizations(params: ListParams) {
   const supabase = await createClient();
@@ -60,4 +60,17 @@ export async function listMarkets(): Promise<string[]> {
   return [...new Set((data ?? []).map((r) => r.market).filter((m): m is string => !!m))].sort((a, b) =>
     a.localeCompare(b, "da"),
   );
+}
+
+/** Customers to choose from in "Ny opgave" on the front page (the user's own first). */
+export async function listCustomerChoices(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("id, name, account_manager_id")
+    .is("deleted_at", null)
+    .order("name")
+    .limit(5000);
+  if (error) throw new Error(`Kunne ikke hente kunder: ${error.message}`);
+  return (data ?? []).map((o) => ({ id: o.id, name: o.name, mine: o.account_manager_id === userId }));
 }

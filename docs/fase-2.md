@@ -7,6 +7,7 @@
 - *Træsorter* (Fyr, Gran), *Årligt potentiale* (beløb + valuta), *Potentiale i m³* og *Kundens omsætning* (beløb + valuta).
 - *Vores salg til kunden* for rullende 12, 24 og 36 måneder (beløb + valuta + "opdateret pr."). Det gemmes også, om tallene er indtastet, importeret eller (senere) kommer fra ERP.
 - **Salgstal i kundeoversigten** (tilføjet efter fase 6): knappen *Kolonner* over listen viser salg for 12, 24 og/eller 36 måneder som ekstra kolonner, der kan sorteres. Som standard vises 12 måneder. Valget huskes i browseren (cookie i et år). Nye valgfrie kolonner tilføjes i `src/domain/organizations/list-columns.ts`.
+- **Købt m³, seneste 12 måneder** (tilføjet efter fase 6): feltet står under *Vores salg til kunden* på kundekortet og i formularen. Kundekortet viser også købet som andel af potentialet i m³. Feltet kan vælges som kolonne i kundeoversigten og importeres (kolonnenavn fx "Købt m3 12 mdr."). Det hentes på sigt fra ERP som salgsbeløbene.
 - Landelisten har fået Belgien og Luxembourg.
 
 **Import fra Excel/CSV** (menupunktet *Import*, kun på computer)

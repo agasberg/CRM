@@ -12,7 +12,7 @@ const textFields = [
 
 const numberFields = [
   "employee_count", "annual_potential_amount", "annual_potential_m3", "customer_turnover_amount",
-  "sales_12m_amount", "sales_24m_amount", "sales_36m_amount",
+  "sales_12m_amount", "sales_24m_amount", "sales_36m_amount", "sales_12m_volume_m3",
 ] as const;
 
 /** Converts a database row into form values (numbers in Danish format, wood species as a list). */

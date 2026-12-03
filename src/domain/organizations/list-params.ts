@@ -15,6 +15,7 @@ export const sortColumns = {
   salg12: "sales_12m_amount",
   salg24: "sales_24m_amount",
   salg36: "sales_36m_amount",
+  m3_12: "sales_12m_volume_m3",
 } as const;
 
 export type SortKey = keyof typeof sortColumns;

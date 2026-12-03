@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, Bell, Check, FileText, Mail, Phone, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { AlarmClock, AlertTriangle, Bell, Check, FileText, Mail, Phone, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -16,6 +16,7 @@ import type { FieldErrors } from "@/domain/organizations/schema";
 import type { ContactLite } from "./types";
 
 const typeIcon: Record<Task["type"], ReactNode> = {
+  reminder: <AlarmClock size={18} aria-hidden />,
   call: <Phone size={18} aria-hidden />,
   email: <Mail size={18} aria-hidden />,
   quote: <FileText size={18} aria-hidden />,

@@ -35,7 +35,7 @@ export async function createOrganization(_prev: FormState, formData: FormData): 
   const parsed = organizationSchema.safeParse(values);
   if (!parsed.success) return { errors: flattenErrors(parsed.error), values };
 
-  const hasSales = [parsed.data.sales_12m_amount, parsed.data.sales_24m_amount, parsed.data.sales_36m_amount].some((v) => v !== null);
+  const hasSales = [parsed.data.sales_12m_amount, parsed.data.sales_24m_amount, parsed.data.sales_36m_amount, parsed.data.sales_12m_volume_m3].some((v) => v !== null);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("organizations")
@@ -58,11 +58,11 @@ export async function updateOrganization(id: string, _prev: FormState, formData:
   // Sales figures typed by hand are marked "manual"; unchanged figures keep their source (import/ERP).
   const { data: current } = await supabase
     .from("organizations")
-    .select("sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_currency, sales_as_of, sales_source")
+    .select("sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency, sales_as_of, sales_source")
     .eq("id", id)
     .maybeSingle();
   const salesChanged = !current || salesFiguresKey(current) !== salesFiguresKey(parsed.data);
-  const hasSales = [parsed.data.sales_12m_amount, parsed.data.sales_24m_amount, parsed.data.sales_36m_amount].some((v) => v !== null);
+  const hasSales = [parsed.data.sales_12m_amount, parsed.data.sales_24m_amount, parsed.data.sales_36m_amount, parsed.data.sales_12m_volume_m3].some((v) => v !== null);
   const { error } = await supabase
     .from("organizations")
     .update({ ...parsed.data, sales_source: !hasSales ? null : salesChanged ? "manual" : current?.sales_source })

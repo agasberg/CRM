@@ -63,6 +63,13 @@
 - Bekræftelsen efter *Log* øverst på kundekortet blev kun vist på mobil. Den vises nu også på computer.
 - Efter en fejlbesked i kundeformularen sprang "Ingen faste besøg" tilbage til "Følg kundeklassen", uden at det kunne ses. Det er rettet.
 
+## Tilføjet efter fase 6: Ny opgave fra kalenderen
+
+- Knappen **Ny opgave** under kalenderen på forsiden opretter en påmindelse på den valgte dag. Typen kan være *Påmindelse*, *Ring*, *Send e-mail*, *Send tilbud* eller *Andet*.
+- Kunden er valgfri. **Uden kunde** er det en privat påmindelse: kun den, der har oprettet den, kan se den (det sikres i databasen). Den kan kun markeres som udført, da der ikke er en tidslinje at logge på.
+- **Med kunde** vises påmindelsen også på kundekortet, præcis som påmindelser oprettet dér.
+- Den nye type *Påmindelse* kan også vælges på kundekortet. Logges den som udført, bliver den til *Andet* på tidslinjen.
+
 ## Kendte mangler og bemærkninger
 
 - **Påmindelser oprettes** på kundekortet. Forsiden har ingen "Ny påmindelse"-knap, fordi man først skal vælge kunde.

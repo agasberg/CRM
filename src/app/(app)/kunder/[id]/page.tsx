@@ -180,6 +180,10 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                 <Detail label="12 mdr.">{formatMoney(org.sales_12m_amount, org.sales_currency ?? "DKK")}</Detail>
                 <Detail label="24 mdr.">{formatMoney(org.sales_24m_amount, org.sales_currency ?? "DKK")}</Detail>
                 <Detail label="36 mdr.">{formatMoney(org.sales_36m_amount, org.sales_currency ?? "DKK")}</Detail>
+                <Detail label="Købt m³, 12 mdr.">{org.sales_12m_volume_m3 !== null ? `${formatNumber(org.sales_12m_volume_m3)} m³` : ""}</Detail>
+                {org.sales_12m_volume_m3 !== null && org.annual_potential_m3 ? (
+                  <Detail label="Andel af potentiale">{`${formatNumber(Math.round((Number(org.sales_12m_volume_m3) / Number(org.annual_potential_m3)) * 100))} %`}</Detail>
+                ) : null}
               </dl>
               {(org.sales_as_of || org.sales_source) && (
                 <p className="mt-3 text-sm text-ink-muted">

@@ -7,6 +7,7 @@ export const optionalColumns = {
   salg12: { label: "Salg 12 mdr.", menuLabel: "Vores salg, seneste 12 måneder" },
   salg24: { label: "Salg 24 mdr.", menuLabel: "Vores salg, seneste 24 måneder" },
   salg36: { label: "Salg 36 mdr.", menuLabel: "Vores salg, seneste 36 måneder" },
+  m3_12: { label: "Købt m³ 12 mdr.", menuLabel: "Købt m³, seneste 12 måneder" },
 } as const;
 
 export type OptionalColumn = keyof typeof optionalColumns;
