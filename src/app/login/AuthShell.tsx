@@ -8,9 +8,8 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-card border border-line bg-white p-8">
         {appConfig.logo.withSlogan ? (
-          <div className="mb-8 flex items-end justify-between gap-4">
+          <div className="mb-8 flex justify-center">
             <img src={appConfig.logo.withSlogan} alt={appConfig.logo.alt} width={100} height={96} className="h-24 w-auto" />
-            <span className="text-xl font-bold tracking-tight text-navy">{appConfig.appName}</span>
           </div>
         ) : (
           <BrandLogo className="mb-8" />
