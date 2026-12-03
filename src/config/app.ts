@@ -7,10 +7,18 @@ export const appConfig = {
   appName: process.env.NEXT_PUBLIC_APP_NAME || "CRM",
 
   /**
-   * Logo. null = show the app name as a text mark.
-   * To use a real logo: put the file in public/brand/ and set e.g. "/brand/logo.svg".
+   * Company logo, shown top left next to the app name (and on the login page).
+   * Two versions: a light one for the dark-blue menu, a dark one for white backgrounds.
+   * To change it: replace the files in public/brand/. Set both to null to show only the app name.
    */
-  logoSrc: null as string | null,
+  logo: {
+    onNavy: "/brand/logo-hvid.svg" as string | null,
+    onLight: "/brand/logo-blaa.svg" as string | null,
+    /** Larger logo with the slogan, shown on the login page. */
+    withSlogan: "/brand/logo-blaa-slogan.svg" as string | null,
+    /** Read aloud by screen readers. */
+    alt: "VTI",
+  },
 
   /** Time zone used for "today" and for showing dates. */
   timeZone: "Europe/Copenhagen",

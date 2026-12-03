@@ -67,7 +67,7 @@ async function Styleguide() {
             <BrandLogo />
             <div className="rounded-card bg-navy p-4"><BrandLogo onNavy /></div>
           </div>
-          <p className="mt-3 text-sm text-ink-muted">Skift til SVG-logo: læg filen i <code>public/brand/</code> og sæt <code>logoSrc</code> i <code>src/config/app.ts</code>.</p>
+          <p className="mt-3 text-sm text-ink-muted">Logoet skiftes ved at erstatte filerne i <code>public/brand/</code> (se <code>logo</code> i <code>src/config/app.ts</code>).</p>
         </Section>
 
         <Section title="Knapper">
