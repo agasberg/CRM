@@ -50,3 +50,26 @@ h1, h2, h3, h4 {
   padding: 0.5rem 1rem;
   border-radius: var(--radius-sm);
 }
+
+/* Printing (fx "Mødeforberedelse"): only the page content, no menus or buttons. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #fff !important;
+  }
+  aside,
+  header.on-navy,
+  nav[aria-label="Hovedmenu"],
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+}

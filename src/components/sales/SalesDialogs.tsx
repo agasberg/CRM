@@ -7,12 +7,15 @@ import { Notice } from "@/components/ui/Notice";
 import { cn } from "@/components/ui/cn";
 import { salesOutcomeLabel, salesStageLabel } from "@/i18n/da";
 import { formatNumber, toDanishIsoDate } from "@/lib/format";
-import type { FieldErrors } from "@/domain/organizations/schema";
+import { CURRENCIES, type FieldErrors } from "@/domain/organizations/schema";
 import type { SalesOutcome, SalesStage } from "@/domain/sales/schema";
 import { moveSalesCase, saveSalesCase } from "@/app/(app)/pipeline/actions";
 import type { SalesCaseRow } from "@/lib/data/sales";
 
 type Option = { id: string; name: string };
+type CustomerOption = Option & { currency?: string | null };
+
+const currencyUnit = (c: string | null | undefined) => (!c || c === "DKK" ? "kr." : c);
 
 /** Big choice buttons (radio group) used for stage and outcome. */
 function Choice<T extends string>({ name, legend, value, options, onChange, error }: {
@@ -38,16 +41,17 @@ function Choice<T extends string>({ name, legend, value, options, onChange, erro
 }
 
 /** The fields a stage/outcome needs. Shared by the full form and the move dialog. */
-function StageFields({ stage, outcome, setOutcome, e, c }: {
-  stage: SalesStage; outcome: SalesOutcome | null; setOutcome: (o: SalesOutcome) => void; e: FieldErrors; c: Partial<SalesCaseRow>;
+function StageFields({ stage, outcome, setOutcome, e, c, currency }: {
+  stage: SalesStage; outcome: SalesOutcome | null; setOutcome: (o: SalesOutcome) => void; e: FieldErrors; c: Partial<SalesCaseRow>; currency: string;
 }) {
+  const unit = currencyUnit(currency);
   const today = toDanishIsoDate();
   const num = (v: number | null | undefined) => (v === null || v === undefined ? "" : formatNumber(v));
   return (
     <>
       {stage !== "closed" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Field id="amount" label={stage === "opportunity" ? "Beløb (kr.)" : "Beløb (kr., valgfrit)"} required={stage === "opportunity"} error={e.amount}>
+          <Field id="amount" label={stage === "opportunity" ? `Beløb (${unit})` : `Beløb (${unit}, valgfrit)`} required={stage === "opportunity"} error={e.amount}>
             <Input id="amount" inputMode="decimal" defaultValue={num(c.amount)} error={e.amount} placeholder="fx 250.000" />
           </Field>
           <Field id="quote_date" label="Dato for tilbud" required={stage === "opportunity"} error={e.quote_date}>
@@ -69,7 +73,7 @@ function StageFields({ stage, outcome, setOutcome, e, c }: {
                 <Input id="closed_on" type="date" defaultValue={c.closed_on ?? today} error={e.closed_on} />
               </Field>
               {outcome === "won" && (
-                <Field id="final_amount" label="Endeligt beløb (kr.)" required error={e.final_amount}>
+                <Field id="final_amount" label={`Endeligt beløb (${unit})`} required error={e.final_amount}>
                   <Input id="final_amount" inputMode="decimal" defaultValue={num(c.final_amount ?? c.amount)} error={e.final_amount} />
                 </Field>
               )}
@@ -90,11 +94,12 @@ function StageFields({ stage, outcome, setOutcome, e, c }: {
 
 /** Create or edit a sales case. */
 export function SalesCaseDialog({
-  existing, organizationId, customers, contacts, users, currentUserId, onClose, onSaved,
+  existing, organizationId, defaultCurrency, customers, contacts, users, currentUserId, onClose, onSaved,
 }: {
   existing: SalesCaseRow | null;
   organizationId?: string; // fixed when opened from the customer card
-  customers?: Option[]; // choose customer when opened from the pipeline
+  defaultCurrency?: string | null; // the customer's potential currency
+  customers?: CustomerOption[]; // choose customer when opened from the pipeline
   contacts?: Option[];
   users: Option[];
   currentUserId: string;
@@ -107,6 +112,9 @@ export function SalesCaseDialog({
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const c: Partial<SalesCaseRow> = existing ?? {};
+  const [currency, setCurrency] = useState<string>(existing?.currency ?? defaultCurrency ?? "DKK");
+  // A new case follows the chosen customer's currency until the user picks one.
+  const [currencyTouched, setCurrencyTouched] = useState(Boolean(existing));
 
   function submit(ev: FormEvent<HTMLFormElement>) {
     // onSubmit (not action=) so the form keeps what was typed when validation fails.
@@ -138,7 +146,11 @@ export function SalesCaseDialog({
           ) : (
             <Field id="organization_id" label="Kunde" required error={errors.organization_id}>
               <Select id="organization_id" defaultValue={c.organization_id ?? ""} placeholder="Vælg kunde" error={errors.organization_id}
-                options={(customers ?? []).map((o) => ({ value: o.id, label: o.name }))} />
+                options={(customers ?? []).map((o) => ({ value: o.id, label: o.name }))}
+                onChange={(ev) => {
+                  const cur = customers?.find((o) => o.id === ev.currentTarget.value)?.currency;
+                  if (!currencyTouched && cur) setCurrency(cur);
+                }} />
             </Field>
           )}
           {contacts && contacts.length > 0 && (
@@ -149,6 +161,11 @@ export function SalesCaseDialog({
           <Field id="owner_id" label="Ejer" required error={errors.owner_id}>
             <Select id="owner_id" defaultValue={c.owner_id ?? currentUserId} options={users.map((u) => ({ value: u.id, label: u.name }))} />
           </Field>
+          <Field id="currency" label="Valuta" error={errors.currency}>
+            <Select id="currency" value={currency} error={errors.currency}
+              onChange={(ev) => { setCurrency(ev.currentTarget.value); setCurrencyTouched(true); }}
+              options={CURRENCIES.map((x) => ({ value: x, label: x === "DKK" ? "DKK (kr.)" : x }))} />
+          </Field>
         </div>
         <Choice name="stage" legend="Fase" value={stage} error={errors.stage}
           options={[["lead", salesStageLabel.lead], ["opportunity", salesStageLabel.opportunity], ["closed", salesStageLabel.closed]]}
@@ -158,7 +175,7 @@ export function SalesCaseDialog({
           {stage === "opportunity" && "Salgsmulighed: der er givet et konkret tilbud."}
           {stage === "closed" && "Afsluttet: vælg udfald."}
         </p>
-        <StageFields stage={stage} outcome={outcome} setOutcome={setOutcome} e={errors} c={c} />
+        <StageFields stage={stage} outcome={outcome} setOutcome={setOutcome} e={errors} c={c} currency={currency} />
         <Field id="notes" label="Noter" error={errors.notes}>
           <Textarea id="notes" rows={3} defaultValue={c.notes ?? ""} />
         </Field>
@@ -203,7 +220,7 @@ export function MoveDialog({ sale, target, onClose, onMoved }: {
         {message && <Notice kind="error">{message}</Notice>}
         {target === "opportunity" && <p>En salgsmulighed kræver et konkret tilbud: beløb, dato for tilbud og forventet lukkedato.</p>}
         {target === "lead" && <p>Sagen flyttes tilbage til Lead. Beløb og datoer bevares.</p>}
-        <StageFields stage={target} outcome={outcome} setOutcome={setOutcome} e={errors} c={sale} />
+        <StageFields stage={target} outcome={outcome} setOutcome={setOutcome} e={errors} c={sale} currency={sale.currency} />
         <div className="flex gap-2">
           <Button type="submit" size="lg" disabled={pending || (target === "closed" && !outcome)}>
             {pending ? "Gemmer …" : target === "closed" ? "Afslut sag" : "Flyt"}

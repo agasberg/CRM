@@ -85,3 +85,11 @@ export function toQueryString(params: Partial<ListParams>): string {
 export function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
+
+/**
+ * Wraps a value for a PostgREST "or" filter, so commas, dots and brackets in
+ * what the user typed cannot change the filter.
+ */
+export function quoteFilterValue(value: string): string {
+  return `"${value.replace(/["\\]/g, (c) => `\\${c}`)}"`;
+}

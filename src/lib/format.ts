@@ -68,6 +68,21 @@ export function formatMoney(value: number | string | null | undefined, currency 
   return currency === "DKK" ? `${formatted} kr.` : `${formatted} ${currency}`;
 }
 
+/** Sum amounts per currency (never converted). DKK first. */
+export function sumByCurrency(rows: { currency: string; amount: number | null }[]): { currency: string; amount: number }[] {
+  const map = new Map<string, number>();
+  for (const r of rows) if (r.amount !== null) map.set(r.currency, (map.get(r.currency) ?? 0) + r.amount);
+  return [...map.entries()]
+    .map(([currency, amount]) => ({ currency, amount }))
+    .sort((a, b) => (a.currency === "DKK" ? -1 : b.currency === "DKK" ? 1 : a.currency.localeCompare(b.currency)));
+}
+
+/** "250.000 kr. + 12.000 EUR"; "0 kr." when empty. */
+export function formatMoneyTotals(rows: { currency: string; amount: number | null }[]): string {
+  const sums = sumByCurrency(rows);
+  return sums.length === 0 ? "0 kr." : sums.map((x) => formatMoney(x.amount, x.currency)).join(" + ");
+}
+
 /**
  * Parse a Danish-typed number: "1.234.567,50" or "1234567.5" or "1 234 567".
  * Returns null for empty input and NaN for invalid input.

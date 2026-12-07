@@ -27,4 +27,10 @@ describe("contact suggestions", () => {
   it("ratio: an A customer two months late is two-thirds of an interval late", () => {
     expect(overdueRatio(row("x", "overdue", "2026-10-02", 3), today)).toBeCloseTo(60 / 91.32, 3);
   });
+
+  it("a visit planned after the class due date still counts from the class due date", () => {
+    const late = { ...row("late-plan", "overdue", "2027-01-15", 3), due_by_class_on: "2026-10-02" };
+    expect(overdueRatio(late, today)).toBeCloseTo(60 / 91.32, 3);
+    expect(rankSuggestions([late, row("c", "overdue", "2026-11-01", 12)], today)[0].id).toBe("late-plan");
+  });
 });

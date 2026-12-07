@@ -1,4 +1,5 @@
 import "server-only";
+import { sumByCurrency } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { addDaysIso, toDanishIsoDate } from "@/lib/format";
 import { rankSuggestions } from "@/domain/visits/suggestions";
@@ -24,7 +25,7 @@ export async function getDashboard(userId: string, scope: Scope, month: string) 
 
   let overview = supabase
     .from("organization_overview")
-    .select("id, name, city, customer_class, visit_state, next_visit_on, visit_interval_months, annual_potential_amount, annual_potential_currency, last_contact_on, last_contact_type, last_physical_visit_on, account_manager_id")
+    .select("id, name, city, customer_class, visit_state, next_visit_on, due_by_class_on, planned_after_due, visit_interval_months, annual_potential_amount, annual_potential_currency, last_contact_on, last_contact_type, last_physical_visit_on, account_manager_id")
     .eq("status", "active")
     .in("visit_state", ["overdue", "never_visited"]);
   if (mine) overview = overview.eq("account_manager_id", userId);
@@ -113,12 +114,6 @@ export async function getDashboard(userId: string, scope: Scope, month: string) 
       logs: cl.data ?? [],
     },
   };
-}
-
-function sumByCurrency(rows: { currency: string; amount: number | null }[]): { currency: string; amount: number }[] {
-  const map = new Map<string, number>();
-  for (const r of rows) map.set(r.currency, (map.get(r.currency) ?? 0) + (r.amount ?? 0));
-  return [...map.entries()].map(([currency, amount]) => ({ currency, amount })).sort((a, b) => (a.currency === "DKK" ? -1 : b.currency === "DKK" ? 1 : 0));
 }
 
 export type Dashboard = Awaited<ReturnType<typeof getDashboard>>;

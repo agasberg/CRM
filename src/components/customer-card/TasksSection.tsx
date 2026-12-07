@@ -1,5 +1,5 @@
 "use client";
-import { AlarmClock, AlertTriangle, Bell, Check, FileText, Mail, Phone, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { AlarmClock, AlertTriangle, Bell, Check, FileText, Mail, Phone, Plus, RotateCcw, Trash2, CalendarPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -85,16 +85,24 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
               {contactName(t.contact_id) && <> · {contactName(t.contact_id)}</>}
             </p>
           </div>
-          {canWrite && (
-            <div className="flex shrink-0 gap-1">
+          <div className="flex shrink-0 gap-1">
+            {!t.completed_at && (
+              <a href={`/api/kalender/opgave/${t.id}`} download aria-label={`Hent i kalender: ${t.note}`} title="Hent som kalenderfil"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-control text-navy hover:bg-navy-tint">
+                <CalendarPlus size={16} aria-hidden />
+              </a>
+            )}
+            {canWrite && (
+              <>
               {t.completed_at && (
                 <Button variant="ghost" className="min-h-10 px-2 text-sm" icon={<RotateCcw size={16} aria-hidden />} disabled={pending}
                   onClick={() => run(() => reopenTask(orgId, t.id), "Påmindelsen er genåbnet.")}>Genåbn</Button>
               )}
               <Button variant="ghost" className="min-h-10 px-2 text-overdue" disabled={pending} aria-label={`Slet påmindelsen ${t.note}`}
                 onClick={() => run(() => deleteTask(orgId, t.id), "Påmindelsen er slettet.")} icon={<Trash2 size={16} aria-hidden />} />
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
         {choosing === t.id && (
           <div className="ml-14 flex flex-wrap gap-2">

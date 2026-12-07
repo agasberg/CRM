@@ -81,7 +81,7 @@ const visitIcon: Record<VisitState, ReactNode> = {
 };
 
 /** Visit status: always icon + text, never colour alone. */
-export function VisitStateBadge({ state, planned }: { state: VisitState; planned?: boolean }) {
+export function VisitStateBadge({ state, planned, plannedLate }: { state: VisitState; planned?: boolean; plannedLate?: boolean }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       <Badge tone={visitTone[state]} icon={visitIcon[state]}>
@@ -90,6 +90,11 @@ export function VisitStateBadge({ state, planned }: { state: VisitState; planned
       {planned && (
         <Badge tone="navyTint" icon={<CalendarClock {...iconProps} />}>
           Planlagt
+        </Badge>
+      )}
+      {plannedLate && (
+        <Badge tone="soon" icon={<AlertTriangle {...iconProps} />}>
+          Planlagt for sent
         </Badge>
       )}
     </span>

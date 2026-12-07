@@ -29,7 +29,7 @@ function NextVisit({ row }: { row: OrganizationListRow }) {
     <div className="flex flex-col items-start gap-1">
       {row.next_visit_on && <span className="tabular">{formatDate(row.next_visit_on)}</span>}
       {row.visit_state && row.visit_state !== "none" && (
-        <VisitStateBadge state={row.visit_state as VisitState} planned={row.next_visit_source === "planned"} />
+        <VisitStateBadge state={row.visit_state as VisitState} planned={row.next_visit_source === "planned"} plannedLate={row.planned_after_due ?? false} />
       )}
       {row.visit_state === "none" && row.next_visit_source === "planned" && <VisitStateBadge state="ok" planned />}
     </div>
@@ -86,6 +86,7 @@ export function OrganizationList({
                   {row.name}
                 </Link>
                 {row.city && <div className="text-sm text-ink-muted">{row.city}</div>}
+                {row.found_in_timeline && <div className="text-sm text-ink-muted italic">Fundet i tidslinjen</div>}
               </Td>
               <Td>{row.customer_class && <ClassBadge value={row.customer_class} />}</Td>
               <Td>{row.status && <OrganizationStatusBadge value={row.status} />}</Td>
@@ -113,6 +114,7 @@ export function OrganizationList({
                 <div className="min-w-0">
                   <p className="font-semibold text-navy">{row.name}</p>
                   {row.city && <p className="text-sm text-ink-muted">{row.city}</p>}
+                  {row.found_in_timeline && <p className="text-sm text-ink-muted italic">Fundet i tidslinjen</p>}
                 </div>
                 {row.customer_class && <ClassBadge value={row.customer_class} />}
               </div>

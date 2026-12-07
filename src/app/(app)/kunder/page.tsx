@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { appConfig } from "@/config/app";
-import { ButtonLink } from "@/components/ui/Button";
+import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { EmptyState, Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
@@ -71,7 +71,10 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
         )
       ) : (
         <>
-          <div className="mb-2 flex justify-end">
+          <div className="mb-2 flex flex-wrap justify-end gap-2">
+            <a href={`/api/eksport/kunder${toQueryString({ ...params, side: 1 })}`} download className={buttonClasses("ghost")}>
+              <FileSpreadsheet size={18} aria-hidden /> Eksportér til Excel
+            </a>
             <ColumnPicker selected={columns} />
           </div>
           <OrganizationList rows={rows} params={params} columns={columns} />

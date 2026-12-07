@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Bell, Car, ChevronLeft, ChevronRight, History } from "lucide-react";
+import { Bell, CalendarArrowDown, Car, ChevronLeft, ChevronRight, History } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { KpiRow, KpiTile } from "@/components/ui/Kpi";
@@ -243,7 +243,12 @@ function Calendar({ d, month, selected, qs, customers }: {
 
       <div className="mt-6 mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base">{selected === d.today ? "I dag" : longDate(selected, false)}</h3>
-        {customers && <NewTaskButton key={selected} date={selected < d.today ? d.today : selected} customers={customers} />}
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/kalender/mine" download className={buttonClasses("ghost")} title="Dine planlagte besøg og åbne opgaver de næste 90 dage, til Outlook, Google eller iPhone">
+            <CalendarArrowDown size={18} aria-hidden /> Hent i min kalender
+          </a>
+          {customers && <NewTaskButton key={selected} date={selected < d.today ? d.today : selected} customers={customers} />}
+        </div>
       </div>
       {sel.visits.length + sel.tasks.length + sel.logs.length === 0 ? (
         <p className="text-ink-muted">Intet planlagt eller logget denne dag.</p>

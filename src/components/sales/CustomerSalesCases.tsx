@@ -15,8 +15,8 @@ import { MoveDialog, SalesCaseDialog } from "./SalesDialogs";
 type Option = { id: string; name: string };
 
 /** "Salgssager" on the customer card. */
-export function CustomerSalesCases({ orgId, cases, contacts, users, currentUserId, canWrite }: {
-  orgId: string; cases: SalesCaseRow[]; contacts: Option[]; users: Option[]; currentUserId: string; canWrite: boolean;
+export function CustomerSalesCases({ orgId, currency, cases, contacts, users, currentUserId, canWrite }: {
+  orgId: string; currency?: string | null; cases: SalesCaseRow[]; contacts: Option[]; users: Option[]; currentUserId: string; canWrite: boolean;
 }) {
   const router = useRouter();
   const today = toDanishIsoDate();
@@ -67,7 +67,7 @@ export function CustomerSalesCases({ orgId, cases, contacts, users, currentUserI
         </div>
       )}
       {edit && (
-        <SalesCaseDialog key={edit.key} existing={edit.sale} organizationId={orgId} contacts={contacts} users={users}
+        <SalesCaseDialog key={edit.key} existing={edit.sale} organizationId={orgId} defaultCurrency={currency} contacts={contacts} users={users}
           currentUserId={currentUserId} onClose={() => setEdit(null)} onSaved={done} />
       )}
       {move && <MoveDialog sale={move.sale} target={move.target} onClose={() => setMove(null)} onMoved={done} />}

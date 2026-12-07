@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { interactionTypeLabel } from "@/i18n/da";
 import { addDaysIso, formatDate } from "@/lib/format";
-import { daysBetween } from "@/domain/visits/suggestions";
+import { daysBetween, overdueSince } from "@/domain/visits/suggestions";
 import { planVisit } from "@/app/(app)/kunder/[id]/actions";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -19,6 +19,8 @@ type Row = {
   customer_class: Database["public"]["Enums"]["customer_class"] | null;
   visit_state: string | null;
   next_visit_on: string | null;
+  due_by_class_on?: string | null;
+  planned_after_due?: boolean | null;
   visit_interval_months: number | null;
   last_contact_on: string | null;
   last_contact_type: Database["public"]["Enums"]["interaction_type"] | null;
@@ -48,8 +50,11 @@ export function Suggestions({ rows, today, canWrite, limit = 12 }: { rows: Row[]
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                 <VisitStateBadge state={r.visit_state === "never_visited" ? "never_visited" : "overdue"} />
-                {r.visit_state === "overdue" && r.next_visit_on && (
-                  <span>{daysBetween(r.next_visit_on, today)} dage over tid (hver {r.visit_interval_months}. måned)</span>
+                {r.visit_state === "overdue" && overdueSince(r) && (
+                  <span>{daysBetween(overdueSince(r)!, today)} dage over tid (hver {r.visit_interval_months}. måned)</span>
+                )}
+                {r.planned_after_due && r.next_visit_on && (
+                  <span className="text-ink-muted">Planlagt {formatDate(r.next_visit_on)} – for sent</span>
                 )}
               </p>
               <p className="text-sm text-ink-muted">

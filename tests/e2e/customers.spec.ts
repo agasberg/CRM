@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { expect, test, type Page } from "@playwright/test";
 
 async function login(page: Page) {
@@ -34,7 +35,8 @@ test("create, edit and delete a customer", async ({ page }, info) => {
   await page.locator("#annual_potential_amount").fill("1.250.000");
   await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
   await expect(page.getByText("Kunden er gemt.")).toBeVisible();
-  await expect(page.getByText("1.250.000 kr.")).toBeVisible();
+  await page.locator("main").getByRole("tab", { name: "Stamdata" }).filter({ visible: true }).click();
+  await expect(page.getByText("1.250.000 kr.").filter({ visible: true })).toBeVisible();
 
   // Quick edit of "Vigtig info og aftaler" directly on the card
   await page.getByRole("region", { name: "Vigtig info og aftaler" }).getByRole("button", { name: "Rediger" }).click();
@@ -42,9 +44,26 @@ test("create, edit and delete a customer", async ({ page }, info) => {
   await page.getByRole("button", { name: "Gem", exact: true }).click();
   await expect(page.getByText("Aftale om fragtfri levering")).toBeVisible();
 
-  // Search finds it
+  // Meeting preparation page (print / PDF)
+  await page.locator("main").getByRole("link", { name: "Mødeforberedelse" }).filter({ visible: true }).click();
+  await expect(page.getByText(/^Mødeforberedelse ·/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vigtigt at vide" })).toBeVisible();
+  await expect(page.getByRole("article").getByText("Aftale om fragtfri levering")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Udskriv / gem som PDF" })).toBeVisible();
+
+  // Search finds it, and the Excel export contains exactly the filtered list
   await page.goto(`/kunder?q=${encodeURIComponent(name)}`);
   await expect(page.getByText("1 kunde")).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: /Eksportér til Excel/ }).filter({ visible: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^kunder-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(await download.path());
+  const sheet = wb.getWorksheet("Kunder")!;
+  expect(sheet.rowCount).toBe(2);
+  expect(sheet.getRow(2).getCell(1).value).toBe(name);
 
   // Delete
   await page.getByRole("link", { name }).first().click();

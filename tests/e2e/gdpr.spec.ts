@@ -21,6 +21,7 @@ test.describe("GDPR and administration", () => {
     expect(file.suggestedFilename()).toMatch(/^eksport-kunde-.*\.json$/);
 
     // Contact person → anonymise
+    await main.getByRole("tab", { name: /^Kontakter/ }).filter({ visible: true }).click();
     await main.getByRole("button", { name: "Ny kontaktperson" }).click();
     await page.getByRole("dialog").getByLabel("Navn").fill("Gitte Persondata");
     await page.getByRole("dialog").getByLabel("E-mail").fill("gitte@kunde.example");

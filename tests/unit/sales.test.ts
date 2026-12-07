@@ -42,8 +42,10 @@ describe("sales case rules", () => {
     expect(r).toMatchObject({ outcome: null, outcome_reason: null, closed_on: null, final_amount: null });
   });
 
-  it("v1 only allows DKK", () => {
-    expect(salesCaseSchema.safeParse({ ...base, stage: "lead", currency: "EUR" }).success).toBe(false);
+  it("accepts the supported currencies, defaults to DKK and rejects others", () => {
+    expect(salesCaseSchema.parse({ ...base, stage: "lead", currency: "EUR" }).currency).toBe("EUR");
+    expect(salesCaseSchema.parse({ ...base, stage: "lead", currency: "" }).currency).toBe("DKK");
+    expect(salesCaseSchema.safeParse({ ...base, stage: "lead", currency: "USD" }).success).toBe(false);
   });
 
   it("tells the move dialog which fields are needed", () => {

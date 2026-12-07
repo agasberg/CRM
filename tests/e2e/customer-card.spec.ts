@@ -12,6 +12,11 @@ async function loginAndCreateCustomer(page: Page, name: string) {
   await expect(page.getByText("Kunden er gemt.")).toBeVisible();
 }
 
+/** The customer card is split into tabs (Overblik, Kontakter, Salg, Stamdata, Dokumenter). */
+async function openTab(page: Page, name: string) {
+  await page.locator("main").getByRole("tab", { name: new RegExp(`^${name}`) }).filter({ visible: true }).click();
+}
+
 test("contacts, logging, e-mail files, documents and reminders on the customer card", async ({ page }, info) => {
   test.skip(info.project.name === "mobil", "Covered on desktop; the mobile Log button is checked separately");
   const name = `Kortkunde ${Date.now()}`;
@@ -19,6 +24,7 @@ test("contacts, logging, e-mail files, documents and reminders on the customer c
   const main = page.locator("main");
 
   // Contact person
+  await openTab(page, "Kontakter");
   await main.getByRole("button", { name: "Ny kontaktperson" }).click();
   const contactDialog = page.getByRole("dialog");
   await contactDialog.getByLabel("Navn").fill("Peter Jansen");
@@ -28,10 +34,12 @@ test("contacts, logging, e-mail files, documents and reminders on the customer c
   await expect(main.getByText("Kontaktpersonen er oprettet.")).toBeVisible();
 
   // Quick log: Log → Telefon → Gem (3 clicks)
+  await openTab(page, "Overblik");
   await main.getByRole("button", { name: "Log", exact: true }).first().click();
   const log = page.getByRole("dialog");
   await log.getByText("Telefon", { exact: true }).click();
-  await log.getByLabel("Referat / mødenoter").fill("Aftalte prøvelevering af fyr");
+  const token = `sporord${Date.now()}`;
+  await log.getByLabel("Referat / mødenoter").fill(`Aftalte prøvelevering af fyr ${token}`);
   await log.getByText("Peter Jansen").click();
   await log.getByRole("button", { name: "Gem" }).click();
   await expect(main.getByText("Aftalte prøvelevering af fyr")).toBeVisible();
@@ -44,6 +52,7 @@ test("contacts, logging, e-mail files, documents and reminders on the customer c
   await expect(main.getByText("Peter Jansen <peter.jansen@houtbouw-noord.example>")).toBeVisible();
 
   // Document upload (PDF) and a disguised file that must be rejected
+  await openTab(page, "Dokumenter");
   await main.getByLabel("Kategori").selectOption("agreement");
   await main.locator(`input[type=file][multiple]:not([accept=".msg,.eml"])`).last().setInputFiles([
     { name: "Rammeaftale 2027.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF") },
@@ -54,6 +63,7 @@ test("contacts, logging, e-mail files, documents and reminders on the customer c
   await expect(main.getByRole("button", { name: "Rammeaftale 2027.pdf", exact: true })).toBeVisible();
 
   // Reminder: create, then complete and log it
+  await openTab(page, "Overblik");
   await main.getByRole("button", { name: "Ny påmindelse" }).click();
   await main.getByLabel("Hvad skal du gøre?").fill("Ring om prøveleveringen");
   await main.getByRole("button", { name: "Gem påmindelse" }).click();
@@ -67,6 +77,17 @@ test("contacts, logging, e-mail files, documents and reminders on the customer c
   await page.getByRole("dialog").getByText("Fysisk besøg", { exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Gem" }).click();
   await expect(main.getByText("Beregnet ud fra", { exact: false }).or(main.getByText("Beregnet"))).toBeVisible();
+
+  // The customer list search also finds words in the timeline (minutes and notes)
+  await page.goto(`/kunder?q=${token}`);
+  await expect(page.getByText("1 kunde")).toBeVisible();
+  await expect(page.locator("main").getByText("Fundet i tidslinjen").filter({ visible: true }).first()).toBeVisible();
+
+  // Calendar file for the open reminder of a fresh task
+  const response = await page.request.get("/api/kalender/mine");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("text/calendar");
+  expect(await response.text()).toContain("BEGIN:VCALENDAR");
 });
 
 test("the Log button floats on phones", async ({ page }, info) => {

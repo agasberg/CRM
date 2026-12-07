@@ -12,7 +12,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { listUsers } from "@/lib/data/organizations";
 import { listSalesCases } from "@/lib/data/sales";
 import { createClient } from "@/lib/supabase/server";
-import { addDaysIso, formatMoney, toDanishIsoDate } from "@/lib/format";
+import { addDaysIso, formatMoneyTotals, toDanishIsoDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Pipeline" };
 
@@ -40,14 +40,14 @@ async function PipelineContent({ searchParams }: { searchParams: SearchParams })
   const [users, rows, orgs] = await Promise.all([
     listUsers(),
     listSalesCases({ owner, q, closedSince }),
-    supabase.from("organizations").select("id, name").order("name").limit(5000),
+    supabase.from("organizations").select("id, name, annual_potential_currency").order("name").limit(5000),
   ]);
 
   const leads = rows.filter((r) => r.stage === "lead");
   const opps = rows.filter((r) => r.stage === "opportunity");
   const closed = rows.filter((r) => r.stage === "closed");
   const won = closed.filter((r) => r.outcome === "won");
-  const sum = (xs: typeof rows, field: "amount" | "final_amount") => xs.reduce((s, r) => s + (r[field] ?? 0), 0);
+  const sum = (xs: typeof rows, field: "amount" | "final_amount") => formatMoneyTotals(xs.map((r) => ({ currency: r.currency, amount: r[field] })));
   const late = opps.filter((r) => r.expected_close_date && r.expected_close_date < today).length;
   const viewHref = (v: string) => {
     const p = new URLSearchParams();
@@ -79,10 +79,10 @@ async function PipelineContent({ searchParams }: { searchParams: SearchParams })
       <div className="flex flex-col gap-6">
         <KpiRow>
           <KpiTile label="Åbne leads" value={leads.length} />
-          <KpiTile label="Åbne salgsmuligheder" value={<span className="text-xl sm:text-2xl">{formatMoney(sum(opps, "amount"))}</span>}
+          <KpiTile label="Åbne salgsmuligheder" value={<span className="text-xl sm:text-2xl">{sum(opps, "amount")}</span>}
             note={<>{opps.length} sager{late > 0 && <span className="font-semibold text-overdue"> · {late} med overskredet lukkedato</span>}</>} />
           <KpiTile label={period === "30" ? "Vundet, 30 dage" : period === "aar" ? `Vundet i ${today.slice(0, 4)}` : "Vundet i alt"}
-            value={won.length} note={formatMoney(sum(won, "final_amount")) || "0 kr."} />
+            value={won.length} note={sum(won, "final_amount")} />
           <KpiTile label="Tabt / annulleret" value={`${closed.filter((r) => r.outcome === "lost").length} / ${closed.filter((r) => r.outcome === "cancelled").length}`} />
         </KpiRow>
 
@@ -108,7 +108,7 @@ async function PipelineContent({ searchParams }: { searchParams: SearchParams })
           rows={rows}
           view={view}
           users={users.map((u) => ({ id: u.id, name: u.full_name }))}
-          customers={(orgs.data ?? []).map((o) => ({ id: o.id, name: o.name }))}
+          customers={(orgs.data ?? []).map((o) => ({ id: o.id, name: o.name, currency: o.annual_potential_currency }))}
           currentUserId={user.id}
           canWrite={user.canWrite}
         />

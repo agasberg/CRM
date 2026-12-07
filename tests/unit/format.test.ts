@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDate, formatMoney, formatNumber, parseDanishNumber, toDanishIsoDate } from "@/lib/format";
+import { formatMoneyTotals } from "@/lib/format";
 
 describe("Danish formatting", () => {
   it("formats dates as dd.mm.yyyy", () => {
@@ -31,5 +32,14 @@ describe("Danish formatting", () => {
     expect(parseDanishNumber("-1.250,75")).toBe(-1250.75);
     expect(parseDanishNumber("")).toBeNull();
     expect(parseDanishNumber("abc")).toBeNaN();
+  });
+});
+
+describe("money totals", () => {
+  it("sums per currency and never mixes currencies", () => {
+    expect(formatMoneyTotals([
+      { currency: "EUR", amount: 1000 }, { currency: "DKK", amount: 250000 }, { currency: "DKK", amount: null }, { currency: "DKK", amount: 50000 },
+    ])).toBe("300.000 kr. + 1.000 EUR");
+    expect(formatMoneyTotals([])).toBe("0 kr.");
   });
 });

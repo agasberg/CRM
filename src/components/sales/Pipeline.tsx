@@ -9,18 +9,23 @@ import { Notice } from "@/components/ui/Notice";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { cn } from "@/components/ui/cn";
 import { salesOutcomeLabel, salesStageLabel } from "@/i18n/da";
-import { formatDate, formatMoney, toDanishIsoDate } from "@/lib/format";
+import { formatDate, formatMoney, formatMoneyTotals, toDanishIsoDate } from "@/lib/format";
 import type { SalesStage } from "@/domain/sales/schema";
 import type { SalesCaseRow } from "@/lib/data/sales";
 import { deleteSalesCase } from "@/app/(app)/pipeline/actions";
 import { MoveDialog, SalesCaseDialog } from "./SalesDialogs";
 
 type Option = { id: string; name: string };
+type CustomerOption = Option & { currency?: string | null };
 
 const outcomeTone = { won: "ok", lost: "overdue", cancelled: "neutral" } as const;
 
+/** Column total per currency (amounts in different currencies are never added together). */
 function total(rows: SalesCaseRow[], stage: SalesStage) {
-  return rows.reduce((s, r) => s + ((stage === "closed" ? (r.outcome === "won" ? r.final_amount : 0) : r.amount) ?? 0), 0);
+  return formatMoneyTotals(rows.map((r) => ({
+    currency: r.currency,
+    amount: stage === "closed" ? (r.outcome === "won" ? r.final_amount : null) : r.amount,
+  })));
 }
 
 /** One card on the board / one row in lists. */
@@ -38,12 +43,12 @@ export function SaleSummary({ s, today, showCustomer = true }: { s: SalesCaseRow
         {s.stage === "closed" && s.outcome ? (
           <>
             <Badge tone={outcomeTone[s.outcome]}>{salesOutcomeLabel[s.outcome]}</Badge>
-            {s.outcome === "won" && <span className="font-semibold tabular">{formatMoney(s.final_amount)}</span>}
+            {s.outcome === "won" && <span className="font-semibold tabular">{formatMoney(s.final_amount, s.currency)}</span>}
             <span className="text-ink-muted">{formatDate(s.closed_on)}</span>
           </>
         ) : (
           <>
-            {s.amount !== null && <span className="font-semibold tabular">{formatMoney(s.amount)}</span>}
+            {s.amount !== null && <span className="font-semibold tabular">{formatMoney(s.amount, s.currency)}</span>}
             {s.expected_close_date && (
               late ? <Badge tone="overdue" icon={<AlertTriangle size={14} aria-hidden />}>Lukkedato {formatDate(s.expected_close_date)} overskredet</Badge>
                 : <span className="text-ink-muted">Forventet lukket {formatDate(s.expected_close_date)}</span>
@@ -62,7 +67,7 @@ export function Pipeline({
   rows: SalesCaseRow[];
   view: "tavle" | "liste";
   users: Option[];
-  customers: Option[];
+  customers: CustomerOption[];
   currentUserId: string;
   canWrite: boolean;
 }) {
@@ -181,7 +186,7 @@ export function Pipeline({
                 <header className="flex items-baseline justify-between gap-2 px-1">
                   <h2 id={`col-${stage}`} className="text-lg">{salesStageLabel[stage]} <span className="text-ink-muted tabular">({items.length})</span></h2>
                   <span className="text-sm font-semibold tabular text-ink-muted">
-                    {stage === "closed" ? `Vundet ${formatMoney(total(items, stage))}` : stage === "opportunity" ? formatMoney(total(items, stage)) : ""}
+                    {stage === "closed" ? `Vundet ${total(items, stage)}` : stage === "opportunity" ? total(items, stage) : ""}
                   </span>
                 </header>
                 {items.length === 0 && <p className="px-1 text-sm text-ink-muted">{canWrite ? "Træk en sag hertil." : "Ingen sager."}</p>}
@@ -229,7 +234,7 @@ export function Pipeline({
                     {s.stage === "closed" && s.outcome ? <Badge tone={outcomeTone[s.outcome]}>{salesOutcomeLabel[s.outcome]}</Badge>
                       : <Badge tone={s.stage === "opportunity" ? "navy" : "navyTint"}>{salesStageLabel[s.stage]}</Badge>}
                   </Td>
-                  <Td className="text-right whitespace-nowrap tabular">{formatMoney(s.stage === "closed" ? s.final_amount : s.amount)}</Td>
+                  <Td className="text-right whitespace-nowrap tabular">{formatMoney(s.stage === "closed" ? s.final_amount : s.amount, s.currency)}</Td>
                   <Td className="whitespace-nowrap tabular">{formatDate(s.quote_date)}</Td>
                   <Td className={cn("whitespace-nowrap tabular", late && "font-semibold text-overdue")}>
                     {formatDate(s.expected_close_date)}{late && <span className="sr-only"> (overskredet)</span>}

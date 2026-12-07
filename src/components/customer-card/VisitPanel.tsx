@@ -31,6 +31,10 @@ export type VisitInfo = {
   exemptionNote: string | null;
   reviewOn: string | null;
   openOpportunities: number;
+  /** Date the class interval requires the next visit (ignoring planned visits). */
+  dueByClassOn: string | null;
+  /** A planned visit exists, but later than the class requires. */
+  plannedAfterDue: boolean;
 };
 
 /** The "Besøg" box on the customer card: next visit, planned visits, exemption. */
@@ -72,7 +76,13 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
           <dd className="mt-1 flex flex-col items-start gap-1">
             {info.nextVisitOn && <span className="text-lg font-semibold tabular">{formatDate(info.nextVisitOn)}</span>}
             {sourceText && <span className="text-sm text-ink-muted">{sourceText}</span>}
-            {info.state !== "none" && <VisitStateBadge state={info.state} />}
+            {info.state !== "none" && <VisitStateBadge state={info.state} plannedLate={info.plannedAfterDue} />}
+            {info.plannedAfterDue && info.dueByClassOn && (
+              <span className="text-sm text-soon">
+                Klasse {info.customerClass} kræver besøg senest {formatDate(info.dueByClassOn)}. Det planlagte besøg ligger efter
+                {info.dueByClassOn < today ? ", så kunden tæller som forfalden." : "."}
+              </span>
+            )}
             {info.state === "none" && !info.nextVisitOn && (
               <span className="text-ink-muted">Kun aktive kunder får automatiske besøg. Et besøg kan planlægges manuelt.</span>
             )}
@@ -104,8 +114,13 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
                       {p.planned_on < today && <span className="text-sm text-overdue"> (overskredet)</span>}
                       {p.note && <span className="block text-sm text-ink-muted">{p.note}</span>}
                     </span>
-                    {canWrite && (
-                      <span className="flex gap-1">
+                    <span className="flex flex-wrap gap-1">
+                      <a href={`/api/kalender/besoeg/${p.id}`} download title="Hent som kalenderfil (Outlook, Google, iPhone)"
+                        className="inline-flex min-h-10 items-center gap-1 rounded-control px-2 text-sm font-semibold text-navy hover:bg-navy-tint">
+                        <CalendarPlus size={16} aria-hidden /> Kalender<span className="sr-only">: besøg {formatDate(p.planned_on)}</span>
+                      </a>
+                      {canWrite && (
+                        <>
                         <Button variant="ghost" className="min-h-10 px-2 text-sm" icon={<Pencil size={16} aria-hidden />}
                           onClick={() => setEditing({ id: p.id, date: p.planned_on })}>Flyt</Button>
                         <Button variant="ghost" className="min-h-10 px-2 text-sm text-overdue" icon={<CalendarX size={16} aria-hidden />} disabled={pending}
@@ -114,8 +129,9 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
                             setNotice({ kind: res.ok ? "success" : "error", text: res.message ?? "" });
                             router.refresh();
                           })}>Aflys</Button>
-                      </span>
-                    )}
+                        </>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>

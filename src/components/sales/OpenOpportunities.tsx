@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { formatMoney } from "@/lib/format";
+import { formatMoneyTotals } from "@/lib/format";
 import type { SalesCaseRow } from "@/lib/data/sales";
 import { SaleSummary } from "./Pipeline";
 
 /** Front page list: open opportunities, overdue close dates first. */
 export function OpenOpportunities({ rows, today }: { rows: SalesCaseRow[]; today: string }) {
-  const total = rows.reduce((s, r) => s + (r.amount ?? 0), 0);
   const late = rows.filter((r) => r.expected_close_date && r.expected_close_date < today);
   const ordered = [...late, ...rows.filter((r) => !late.includes(r))];
   return (
     <>
-      <p className="tabular text-3xl font-bold text-navy">{formatMoney(total) || "0 kr."}</p>
+      <p className="tabular text-3xl font-bold text-navy">{formatMoneyTotals(rows)}</p>
       <p className="mb-2 text-sm text-ink-muted">
         {rows.length} salgsmuligheder{late.length > 0 && <span className="font-semibold text-overdue"> · {late.length} med overskredet lukkedato</span>}
       </p>

@@ -19,9 +19,12 @@ test.describe("pipeline", () => {
     await expect(page.getByText("Kunden er gemt.")).toBeVisible();
     const main = page.locator("main");
 
+    await main.getByRole("tab", { name: /^Salg/ }).filter({ visible: true }).click();
     await main.getByRole("button", { name: "Ny salgssag" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill("Prøvelevering fyr");
+    await expect(dialog.getByLabel("Valuta")).toHaveValue("DKK");
+    await dialog.getByLabel("Valuta").selectOption("EUR");
     await dialog.getByRole("button", { name: "Gem" }).click();
     await expect(main.getByText("Salgssagen er oprettet.")).toBeVisible();
 
@@ -32,12 +35,12 @@ test.describe("pipeline", () => {
     await move.getByRole("button", { name: "Flyt" }).click();
     await expect(move.getByText("Beløb er påkrævet for en salgsmulighed")).toBeVisible();
     await expect(move.getByText("Forventet lukkedato er påkrævet")).toBeVisible();
-    await move.getByLabel("Beløb (kr.)").fill("250.000");
+    await move.getByLabel("Beløb (EUR)").fill("250.000");
     await move.getByLabel("Dato for tilbud").fill("2026-11-20");
     await move.getByLabel("Forventet lukkedato").fill("2027-01-31");
     await move.getByRole("button", { name: "Flyt" }).click();
     await expect(main.getByText("Prøvelevering fyr: Flyttet til Salgsmulighed.")).toBeVisible();
-    await expect(main.getByText("250.000 kr.")).toBeVisible();
+    await expect(main.getByText("250.000 EUR").filter({ visible: true })).toBeVisible();
 
     // Lost needs a reason; won needs the final amount (pre-filled with the quote)
     await main.getByRole("button", { name: "Afslut" }).click();
@@ -46,7 +49,7 @@ test.describe("pipeline", () => {
     await close.getByRole("button", { name: "Afslut sag" }).click();
     await expect(close.getByText("Skriv en kort årsag")).toBeVisible();
     await close.getByText("Vundet", { exact: true }).click();
-    await expect(close.getByLabel("Endeligt beløb (kr.)")).toHaveValue("250.000");
+    await expect(close.getByLabel("Endeligt beløb (EUR)")).toHaveValue("250.000");
     await close.getByRole("button", { name: "Afslut sag" }).click();
     await expect(main.getByText("Prøvelevering fyr: Afsluttet som vundet.")).toBeVisible();
   });
@@ -79,7 +82,7 @@ test.describe("pipeline", () => {
     await page.mouse.move(to.x + 60, to.y + 60, { steps: 8 });
     await page.mouse.up();
     const move = page.getByRole("dialog");
-    await move.getByLabel("Beløb (kr.)").fill("90.000");
+    await move.getByLabel(/^Beløb \(/).fill("90.000");
     await move.getByLabel("Forventet lukkedato").fill("2027-02-28");
     await move.getByRole("button", { name: "Flyt" }).click();
     await expect(main.getByText(`${title}: Flyttet til Salgsmulighed.`)).toBeVisible();

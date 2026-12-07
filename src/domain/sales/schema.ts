@@ -13,6 +13,7 @@
  */
 import { z } from "zod";
 import { parseDanishNumber } from "@/lib/format";
+import { CURRENCIES } from "@/domain/organizations/schema";
 
 export const SALES_STAGES = ["lead", "opportunity", "closed"] as const;
 export const SALES_OUTCOMES = ["won", "lost", "cancelled"] as const;
@@ -59,7 +60,11 @@ export const salesCaseSchema = z
       .optional()
       .transform((v) => (v ? v : null)),
     amount,
-    currency: z.literal("DKK").default("DKK"),
+    currency: z
+      .union([z.enum(CURRENCIES, { message: "Vælg valuta" }), z.literal("")])
+      .nullable()
+      .optional()
+      .transform((v) => v || "DKK"),
     quote_date: date,
     expected_close_date: date,
     closed_on: date,

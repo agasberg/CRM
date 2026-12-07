@@ -18,3 +18,12 @@ describe("customer list optional columns", () => {
     expect(parseListParams({ sort: "salg24", retning: "desc" })).toMatchObject({ sort: "salg24", retning: "desc" });
   });
 });
+
+import { quoteFilterValue } from "@/domain/organizations/list-params";
+
+describe("PostgREST filter quoting", () => {
+  it("wraps in quotes and escapes quotes and backslashes so commas and parentheses are safe", () => {
+    expect(quoteFilterValue("%a,b(c)%")).toBe('"%a,b(c)%"');
+    expect(quoteFilterValue('say "hi" \\ there')).toBe('"say \\"hi\\" \\\\ there"');
+  });
+});
