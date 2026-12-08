@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { ArrowLeft, Download, ExternalLink, Pencil, Printer } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, MapPin, Pencil, Printer } from "lucide-react";
 import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { ClassBadge, OrganizationStatusBadge } from "@/components/ui/Badge";
 import { Card, SectionTitle } from "@/components/ui/Card";
@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrganizationButton";
 import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
 import { HistoryExportButton } from "@/components/organizations/HistoryExportButton";
+import { getCustomerLocation } from "@/lib/data/map";
 import { getCurrentUser } from "@/lib/auth";
 import { getGroupMembers, getOrganization, listUsers } from "@/lib/data/organizations";
 import { GroupSection } from "@/components/customer-card/GroupSection";
@@ -64,7 +65,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
   const l = messages.labels;
   const { date: formatDate, dateTime: formatDateTime, money: formatMoney, number: formatNumber } = fmt;
   if (!org?.id) notFound();
-  const [contacts, timeline, tasks, documents, maxMb, planned, salesCases] = await Promise.all([
+  const [contacts, timeline, tasks, documents, maxMb, planned, salesCases, location] = await Promise.all([
     getContacts(org.id),
     getTimeline(org.id, timelineLimit),
     getTasks(org.id),
@@ -72,6 +73,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
     getMaxFileSizeMb(),
     getPlannedVisits(org.id),
     getCustomerSalesCases(org.id),
+    getCustomerLocation(org.id),
   ]);
   const inGroup = Boolean(org.parent_organization_id) || (org.child_count ?? 0) > 0;
   const groupMembers = inGroup && org.group_root_id ? await getGroupMembers(org.group_root_id) : [];
@@ -114,6 +116,13 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
           {org.customer_class && <ClassBadge value={org.customer_class} />}
           {org.status && <OrganizationStatusBadge value={org.status} />}
           {org.city && <span className="text-ink-muted">{org.city}</span>}
+          {location?.location_state === "found" && (
+            <Link href={`/kort?kunde=${org.id}`} className="inline-flex items-center gap-1 font-medium text-navy underline"
+              title={location.location_precision === "area" ? messages.map.cardApproximate : undefined}>
+              <MapPin size={16} aria-hidden /> {messages.map.showOnMap}
+            </Link>
+          )}
+          {location?.location_state === "not_found" && <span className="text-sm text-ink-muted">{messages.map.cardNotFound}</span>}
           {org.account_manager_name && <span className="text-ink-muted">{t.manager(org.account_manager_name)}</span>}
           {org.main_phone && <a href={`tel:${org.main_phone}`} className="text-navy underline">{org.main_phone}</a>}
         </div>

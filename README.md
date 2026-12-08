@@ -54,6 +54,8 @@ Se [.env.example](.env.example). Kort fortalt:
 | `SUPABASE_SECRET_KEY` | **Ja, fuld adgang** | Kun scripts (opret bruger, backup). Aldrig i Vercel. |
 | `NEXT_PUBLIC_APP_NAME` | Nej | Navnet i appen |
 | `DATABASE_URL` | **Ja** | Kun tests og backup-scripts |
+| `GEOCODER_URL`, `GEOCODER_EMAIL` | Nej | Adressesøgning til kortet. Tom = OpenStreetMap (se `docs/fase-13.md`) |
+| `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION` | Nej | Kortbilleder. Tom = OpenStreetMap |
 
 Hemmeligheder ligger aldrig i koden. `.env.local` er udelukket fra git.
 
@@ -96,7 +98,7 @@ Log ind med den midlertidige adgangskode. Skift den og slå 2FA til under *Min k
 2. Lav en lang krypteringsnøgle (20+ tegn), og gem den i adgangskodemanageren **og** på papir.
 3. GitHub → repoen → *Settings → Secrets and variables → Actions*:
    - **Secrets:** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` og `BACKUP_ENCRYPTION_KEY`.
-   - **Variables:** `BACKUP_ENABLED` = `true`.
+   - **Variables:** `BACKUP_ENABLED` = `true`. Det slår også den natlige placering af kunder på kortet til. Sæt gerne variablen `GEOCODER_EMAIL` til en fælles IT-adresse.
 4. *Actions → Natlig backup og oprydning → Run workflow*, og tjek at kørslen bliver grøn.
 5. Lav en gendannelsestest som beskrevet i `docs/drift.md` afsnit 5.
 
@@ -116,6 +118,7 @@ src/lib/               Database-adgang, login, formatering
 src/theme/tokens.css   ALLE farver og designværdier
 src/i18n/da/  en/     ALLE tekster på dansk og engelsk, én fil pr. område (se docs/fase-12.md)
 src/config/app.ts      App-navn, logo, tidszone
+src/config/map.ts      Kortet: kortbilleder, startpunkt (se docs/fase-13.md)
 tests/                 unit/ · db/ (databaseregler og sikkerhed) · e2e/ (browser)
 scripts/               Opret bruger, demodata, ikoner
 docs/                  Dokumentation

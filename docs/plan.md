@@ -17,6 +17,7 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 10 | Flere brugere: invitationer, roller, deaktivering, overdragelse, glemt adgangskode | Leveret, se `docs/fase-10.md` og `docs/brugere.md` |
 | 11 | Excel-udtræk af historik (admin): interaktioner, salgssager, påmindelser, ændringslog | Leveret, se `docs/fase-11.md` |
 | 12 | Dansk og engelsk: hver bruger vælger selv, datoer og tal følger sproget | Leveret, se `docs/fase-12.md`. Fagord på engelsk afventer gennemlæsning |
+| 13 | Kunderne på et kort (OpenStreetMap): farve efter besøgsstatus, samme filtre som listen, rutevejledning | Leveret, se `docs/fase-13.md` |
 
 ## Aftalte ændringer
 

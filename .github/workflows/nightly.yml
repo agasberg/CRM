@@ -1,6 +1,7 @@
 # Nightly backup (database + files, encrypted, to S3-compatible storage at another provider)
 # followed by maintenance (empty the recycle bin, trim the change log).
-# Separately: sales figures from Business Central (job "business-central").
+# Separately: sales figures from Business Central (job "business-central") and map points for
+# customers that are not on the map yet (job "map", on when BACKUP_ENABLED is on; same secrets).
 #
 # OFF until set up: create the secrets below and the repository variables BACKUP_ENABLED = true
 # and BC_SYNC_ENABLED = true (GitHub → Settings → Secrets and variables → Actions).
@@ -74,3 +75,22 @@ jobs:
       - run: npm ci
       - name: Sales figures from Business Central
         run: npm run bc:sync
+
+  map:
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      GEOCODER_URL: ${{ vars.GEOCODER_URL }}
+      GEOCODER_EMAIL: ${{ vars.GEOCODER_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Place customers on the map
+        run: npm run geocode -- --max 600

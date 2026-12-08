@@ -86,6 +86,12 @@ isOneToOne: false
       foreignKeyName: "contacts_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
+      referencedRelation: "organization_map"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contacts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
       referencedRelation: "organization_overview"
       referencedColumns: ["id"]
     },{
@@ -137,6 +143,12 @@ isOneToOne: false
       columns: ["interaction_id"]
 isOneToOne: false
       referencedRelation: "interactions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_map"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_organization_id_fkey"
@@ -308,6 +320,12 @@ isOneToOne: false
       foreignKeyName: "interactions_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
+      referencedRelation: "organization_map"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interactions_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
       referencedRelation: "organization_overview"
       referencedColumns: ["id"]
     },{
@@ -333,6 +351,44 @@ isOneToOne: false
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"organization_locations": {
+                  Row: {
+                    "address_key": string,"latitude": number | null,"located_at": string,"longitude": number | null,"organization_id": string,"precision": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_key": string,"latitude"?: number | null,"located_at"?: string,"longitude"?: number | null,"organization_id": string,"precision"?: string | null,"status": string
+                  }
+                  Update: {
+                    "address_key"?: string,"latitude"?: number | null,"located_at"?: string,"longitude"?: number | null,"organization_id"?: string,"precision"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "organization_locations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: true
+      referencedRelation: "organization_map"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organization_locations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: true
+      referencedRelation: "organization_overview"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organization_locations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: true
+      referencedRelation: "organization_visit_status"
+      referencedColumns: ["organization_id"]
+    },{
+      foreignKeyName: "organization_locations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: true
+      referencedRelation: "organizations"
       referencedColumns: ["id"]
     }
                   ]
@@ -371,6 +427,12 @@ isOneToOne: false
       columns: ["import_batch_id"]
 isOneToOne: false
       referencedRelation: "import_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_parent_organization_id_fkey"
+      columns: ["parent_organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_map"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "organizations_parent_organization_id_fkey"
@@ -427,6 +489,12 @@ isOneToOne: false
       columns: ["deleted_by"]
 isOneToOne: false
       referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "planned_visits_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_map"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "planned_visits_organization_id_fkey"
@@ -489,6 +557,12 @@ isOneToOne: false
       columns: ["deleted_by"]
 isOneToOne: false
       referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_cases_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_map"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "sales_cases_organization_id_fkey"
@@ -608,6 +682,12 @@ isOneToOne: false
       foreignKeyName: "tasks_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
+      referencedRelation: "organization_map"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
       referencedRelation: "organization_overview"
       referencedColumns: ["id"]
     },{
@@ -665,7 +745,69 @@ isOneToOne: false
                 }
           }
           Views: {
-            "organization_overview": {
+            "organization_map": {
+                  Row: {
+                    "account_manager_id": string,"account_manager_name": string,"address_key": string | null,"annual_potential_amount": number | null,"annual_potential_currency": string,"annual_potential_m3": number | null,"bc_customer_no": string | null,"child_count": number | null,"city": string | null,"country": string,"created_at": string,"created_by": string | null,"current_suppliers": string | null,"customer_class": Database["public"]['Enums']["customer_class"],"customer_number": string | null,"customer_since": string | null,"customer_turnover_amount": number | null,"customer_turnover_currency": string,"deleted_at": string | null,"deleted_by": string | null,"due_by_class_on": string | null,"employee_count": number | null,"general_email": string | null,"group_root_id": string | null,"id": string,"import_batch_id": string | null,"industry": Database["public"]['Enums']["industry"] | null,"key_info": string | null,"last_contact_on": string | null,"last_contact_type": Database["public"]['Enums']["interaction_type"] | null,"last_physical_visit_on": string | null,"latitude": number | null,"lead_source": Database["public"]['Enums']["lead_source"] | null,"location_precision": string | null,"location_state": string | null,"longitude": number | null,"main_phone": string | null,"market": string | null,"name": string,"next_visit_on": string | null,"next_visit_source": string | null,"open_lead_count": number | null,"open_opportunity_count": number | null,"parent_name": string | null,"parent_organization_id": string | null,"planned_after_due": boolean | null,"planned_on": string | null,"planned_visit_id": string | null,"postal_code": string | null,"registration_number": string | null,"sales_12m_amount": number | null,"sales_12m_volume_m3": number | null,"sales_24m_amount": number | null,"sales_36m_amount": number | null,"sales_as_of": string | null,"sales_currency": string,"sales_source": Database["public"]['Enums']["sales_figures_source"] | null,"search_text": string | null,"status": Database["public"]['Enums']["organization_status"],"street": string | null,"timeline_text": string | null,"updated_at": string,"updated_by": string | null,"visit_exemption_note": string | null,"visit_exemption_reason": Database["public"]['Enums']["visit_exemption_reason"] | null,"visit_interval_months": number | null,"visit_policy": Database["public"]['Enums']["visit_policy"],"visit_priority": number | null,"visit_review_on": string | null,"visit_state": string | null,"website": string | null,"wood_species": (Database["public"]['Enums']["wood_species"])[]
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "organizations_account_manager_id_fkey"
+      columns: ["account_manager_id"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_deleted_by_fkey"
+      columns: ["deleted_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_import_batch_id_fkey"
+      columns: ["import_batch_id"]
+isOneToOne: false
+      referencedRelation: "import_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_parent_organization_id_fkey"
+      columns: ["parent_organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_map"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_parent_organization_id_fkey"
+      columns: ["parent_organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_overview"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_parent_organization_id_fkey"
+      columns: ["parent_organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_visit_status"
+      referencedColumns: ["organization_id"]
+    },{
+      foreignKeyName: "organizations_parent_organization_id_fkey"
+      columns: ["parent_organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"organization_overview": {
                   Row: {
                     "account_manager_id": string,"account_manager_name": string,"annual_potential_amount": number | null,"annual_potential_currency": string,"annual_potential_m3": number | null,"bc_customer_no": string | null,"child_count": number | null,"city": string | null,"country": string,"created_at": string,"created_by": string | null,"current_suppliers": string | null,"customer_class": Database["public"]['Enums']["customer_class"],"customer_number": string | null,"customer_since": string | null,"customer_turnover_amount": number | null,"customer_turnover_currency": string,"deleted_at": string | null,"deleted_by": string | null,"due_by_class_on": string | null,"employee_count": number | null,"general_email": string | null,"group_root_id": string | null,"id": string,"import_batch_id": string | null,"industry": Database["public"]['Enums']["industry"] | null,"key_info": string | null,"last_contact_on": string | null,"last_contact_type": Database["public"]['Enums']["interaction_type"] | null,"last_physical_visit_on": string | null,"lead_source": Database["public"]['Enums']["lead_source"] | null,"main_phone": string | null,"market": string | null,"name": string,"next_visit_on": string | null,"next_visit_source": string | null,"open_lead_count": number | null,"open_opportunity_count": number | null,"parent_name": string | null,"parent_organization_id": string | null,"planned_after_due": boolean | null,"planned_on": string | null,"planned_visit_id": string | null,"postal_code": string | null,"registration_number": string | null,"sales_12m_amount": number | null,"sales_12m_volume_m3": number | null,"sales_24m_amount": number | null,"sales_36m_amount": number | null,"sales_as_of": string | null,"sales_currency": string,"sales_source": Database["public"]['Enums']["sales_figures_source"] | null,"search_text": string | null,"status": Database["public"]['Enums']["organization_status"],"street": string | null,"timeline_text": string | null,"updated_at": string,"updated_by": string | null,"visit_exemption_note": string | null,"visit_exemption_reason": Database["public"]['Enums']["visit_exemption_reason"] | null,"visit_interval_months": number | null,"visit_policy": Database["public"]['Enums']["visit_policy"],"visit_priority": number | null,"visit_review_on": string | null,"visit_state": string | null,"website": string | null,"wood_species": (Database["public"]['Enums']["wood_species"])[]
                   }
@@ -694,6 +836,12 @@ isOneToOne: false
       columns: ["import_batch_id"]
 isOneToOne: false
       referencedRelation: "import_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizations_parent_organization_id_fkey"
+      columns: ["parent_organization_id"]
+isOneToOne: false
+      referencedRelation: "organization_map"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "organizations_parent_organization_id_fkey"

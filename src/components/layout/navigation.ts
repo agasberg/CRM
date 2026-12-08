@@ -1,4 +1,4 @@
-import { BarChart3, Building2, FileUp, History, Home, KanbanSquare, Palette, Settings, Trash2, UserCog, Users } from "lucide-react";
+import { BarChart3, Building2, FileUp, History, Home, KanbanSquare, MapPin, Palette, Settings, Trash2, UserCog, Users } from "lucide-react";
 
 /**
  * Main navigation. `key` is the name in the dictionaries (common.nav).
@@ -6,6 +6,7 @@ import { BarChart3, Building2, FileUp, History, Home, KanbanSquare, Palette, Set
 export const navItems = [
   { href: "/i-dag", key: "today", icon: Home },
   { href: "/kunder", key: "customers", icon: Building2 },
+  { href: "/kort", key: "map", icon: MapPin },
   { href: "/pipeline", key: "pipeline", icon: KanbanSquare },
   { href: "/rapporter", key: "reports", icon: BarChart3, desktopOnly: true },
   { href: "/import", key: "import", icon: FileUp, desktopOnly: true },

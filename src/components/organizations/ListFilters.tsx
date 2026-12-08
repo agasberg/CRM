@@ -16,6 +16,8 @@ type Props = {
   groups: { id: string; name: string }[];
   /** The logged-in user, for the "Mine kunder" shortcut. */
   meId: string;
+  /** Page the filters belong to: the list (default) or the map. */
+  basePath?: "/kunder" | "/kort";
 };
 
 /**
@@ -23,7 +25,7 @@ type Props = {
  * without JavaScript; with JavaScript, filters apply as soon as they change.
  * Shortcut: press "/" anywhere to jump to the search field.
  */
-export function ListFilters({ params, users, markets, groups, meId }: Props) {
+export function ListFilters({ params, users, markets, groups, meId, basePath = "/kunder" }: Props) {
   const messages = useMessages();
   const m = messages.customers.filters;
   const visitOptions = (Object.keys(visitFilters) as (keyof typeof visitFilters)[]).map((value) => ({ value, label: m.visit[value] }));
@@ -50,7 +52,7 @@ export function ListFilters({ params, users, markets, groups, meId }: Props) {
   const [showFilters, setShowFilters] = useState(activeSelects > 0);
 
   return (
-    <form ref={formRef} method="get" action="/kunder" role="search" className="mb-4 flex flex-col gap-3">
+    <form ref={formRef} method="get" action={basePath} role="search" className="mb-4 flex flex-col gap-3">
       <input type="hidden" name="sort" value={params.sort} />
       <input type="hidden" name="retning" value={params.retning} />
       <div className="relative">
@@ -80,12 +82,12 @@ export function ListFilters({ params, users, markets, groups, meId }: Props) {
           <SlidersHorizontal size={18} aria-hidden /> {m.filters}{activeSelects > 0 ? ` (${activeSelects})` : ""}
         </button>
         <button type="submit" className={buttonClasses("secondary")}>{m.search}</button>
-        <Link href={params.ansvarlig === meId ? "/kunder" : `/kunder?ansvarlig=${meId}`}
+        <Link href={params.ansvarlig === meId ? basePath : `${basePath}?ansvarlig=${meId}`}
           className={buttonClasses(params.ansvarlig === meId ? "primary" : "ghost")} aria-current={params.ansvarlig === meId ? "page" : undefined}>
           <UserRound size={18} aria-hidden /> {m.mine}
         </Link>
         {hasFilters && (
-          <Link href="/kunder" className={buttonClasses("ghost")}>
+          <Link href={basePath} className={buttonClasses("ghost")}>
             <X size={18} aria-hidden /> {m.reset}
           </Link>
         )}

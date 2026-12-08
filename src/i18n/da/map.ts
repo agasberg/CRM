@@ -1,0 +1,38 @@
+/** Kort: kunderne på et kort (fase 13). */
+export const map = {
+  eyebrow: "Kunder",
+  title: "Kort",
+  mapLabel: "Kort over kunderne. Hver prik er en kunde; farven viser besøgsstatus.",
+  showList: "Vis som liste",
+  showOnMap: "Vis på kort",
+  onMap: (n: string, one: boolean) => `${n} ${one ? "kunde" : "kunder"} på kortet`,
+  legendTitle: "Farve = besøgsstatus",
+  approximate: "Omtrentlig placering: kun postnummer/by blev fundet",
+  approximateShort: "omtrentlig",
+  nextVisit: "Næste besøg",
+  noNextVisit: "Ikke planlagt",
+  openCard: "Åbn kundekort",
+  directions: "Rutevejledning",
+  myLocation: "Vis min position",
+  locationDenied: "Din position kunne ikke findes. Tjek, at browseren må bruge din placering.",
+  noneOnMap: "Ingen kunder med en placering matcher filtrene.",
+  loading: "Indlæser kort …",
+  missingTitle: (n: string, one: boolean) => `${n} ${one ? "kunde er" : "kunder er"} ikke på kortet`,
+  missingHint: "Ret adressen på kundekortet, så kommer kunden på kortet.",
+  missingMore: (n: string) => `og ${n} flere`,
+  state: {
+    not_found: "Adressen blev ikke fundet",
+    no_address: "Ingen adresse",
+    pending: "Ikke slået op endnu",
+  },
+  pendingNote: (n: string, one: boolean) =>
+    `${n} ${one ? "kunde venter" : "kunder venter"} på at blive slået op. Det sker automatisk hver nat, eller med knappen her.`,
+  locateButton: "Find placeringer nu",
+  locating: "Finder placeringer … (ca. et sekund pr. kunde)",
+  locateDone: (found: string, notFound: string, remaining: string) =>
+    `${found} placeret, ${notFound} ikke fundet. ${remaining} venter stadig.`,
+  locateUnavailable: "Adressesøgningen svarer ikke lige nu. Prøv igen senere; den kører også automatisk hver nat.",
+  cardNotFound: "Adressen kunne ikke findes på kortet",
+  cardApproximate: "Vist omtrentligt på kortet",
+  attribution: "Kortdata",
+};

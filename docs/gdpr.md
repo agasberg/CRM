@@ -27,6 +27,7 @@ Der behandles **ingen følsomme oplysninger** (artikel 9) eller CPR-numre. Frite
 |---|---|---|---|---|
 | **Supabase Inc.** (USA) | Database, login, filer, Supabase' egen daglige backup | **Frankfurt, EU** (eu-central-1) | EU's standardkontraktbestemmelser (SCC) og EU-US Data Privacy Framework, hvis certificeret | Supabase *Data Processing Addendum*: accepteres i dashboardet (Organization → Legal) |
 | **Vercel Inc.** (USA) | Afvikling af hjemmesiden | Serverfunktioner i **Frankfurt** (fra1). Tekniske logs (IP, tidspunkt, adresse) kan behandles uden for EU | SCC / Data Privacy Framework | Vercel *DPA*: accepteres i dashboardet (Settings → Legal) |
+| **OpenStreetMap Foundation** (UK) | Adressesøgning til kortet (kun gade, postnr., by, land) og kortbilleder (brugerens IP-adresse) | UK/EU | UK har EU-tilstrækkelighedsafgørelse | Ingen DPA; bruges efter OSMF's brugsvilkår. Kan skiftes til en EU-udbyder med DPA (se `docs/fase-13.md`) |
 | **Backup-udbyder** (fx Hetzner Online GmbH, Tyskland) | Krypteret natlig backup | **EU** | Ingen overførsel, hvis udbyderen er europæisk | Udbyderens AVV/DPA |
 | **GitHub / Microsoft** (USA) | Kører den natlige backup | Backuppen dannes kortvarigt på en server hos GitHub (typisk i USA). Den krypteres, før den sendes videre og slettes, når kørslen slutter | SCC / Data Privacy Framework | GitHub *Data Protection Agreement* |
 | **SMTP-udbyder** (jeres e-mail, fx Microsoft 365) | Mails om nulstilling af adgangskode | Efter jeres aftale | Eksisterende aftale | Eksisterende aftale |

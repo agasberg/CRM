@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, requireWriter } from "@/lib/auth";
 import { listColumnsCookie, normalizeColumns } from "@/domain/organizations/list-columns";
 import { createClient } from "@/lib/supabase/server";
+import { locateAfterSave } from "@/lib/geo/after-save";
 import {
   flattenErrors,
   formDataToObject,
@@ -58,6 +59,7 @@ export async function createOrganization(_prev: FormState, formData: FormData): 
     .single();
   if (error) return { ...friendlyDbError(m, error), values };
 
+  locateAfterSave(supabase, data.id);
   revalidatePage("/kunder");
   redirect(`/kunder/${data.id}?gemt=1`);
 }
@@ -84,6 +86,7 @@ export async function updateOrganization(id: string, _prev: FormState, formData:
     .eq("id", id);
   if (error) return { ...friendlyDbError(m, error), values };
 
+  locateAfterSave(supabase, id);
   revalidatePage("/kunder");
   revalidatePage(`/kunder/${id}`);
   redirect(`/kunder/${id}?gemt=1`);

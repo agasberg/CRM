@@ -1,0 +1,38 @@
+import type { Messages } from "../messages";
+
+export const map: Messages["map"] = {
+  eyebrow: "Customers",
+  title: "Map",
+  mapLabel: "Map of the customers. Each dot is a customer; the colour shows the visit status.",
+  showList: "Show as list",
+  showOnMap: "Show on map",
+  onMap: (n, one) => `${n} ${one ? "customer" : "customers"} on the map`,
+  legendTitle: "Colour = visit status",
+  approximate: "Approximate location: only the postcode/city was found",
+  approximateShort: "approximate",
+  nextVisit: "Next visit",
+  noNextVisit: "Not planned",
+  openCard: "Open customer card",
+  directions: "Directions",
+  myLocation: "Show my location",
+  locationDenied: "Your location could not be found. Check that the browser may use your location.",
+  noneOnMap: "No customers with a location match the filters.",
+  loading: "Loading map …",
+  missingTitle: (n, one) => `${n} ${one ? "customer is" : "customers are"} not on the map`,
+  missingHint: "Correct the address on the customer card to put the customer on the map.",
+  missingMore: (n) => `and ${n} more`,
+  state: {
+    not_found: "Address not found",
+    no_address: "No address",
+    pending: "Not looked up yet",
+  },
+  pendingNote: (n, one) =>
+    `${n} ${one ? "customer is" : "customers are"} waiting to be looked up. This happens automatically every night, or with the button here.`,
+  locateButton: "Find locations now",
+  locating: "Finding locations … (about a second per customer)",
+  locateDone: (found, notFound, remaining) => `${found} placed, ${notFound} not found. ${remaining} still waiting.`,
+  locateUnavailable: "The address search is not answering right now. Try again later; it also runs automatically every night.",
+  cardNotFound: "The address could not be found on the map",
+  cardApproximate: "Shown approximately on the map",
+  attribution: "Map data",
+};

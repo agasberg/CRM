@@ -7,6 +7,7 @@ export const common: Messages["common"] = {
     logout: "Log out",
     today: "Today",
     customers: "Customers",
+    map: "Map",
     pipeline: "Pipeline",
     reports: "Reports",
     import: "Import",

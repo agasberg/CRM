@@ -1,4 +1,4 @@
-import { CheckSquare, FileSpreadsheet, Plus } from "lucide-react";
+import { CheckSquare, FileSpreadsheet, MapPin, Plus } from "lucide-react";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { appConfig } from "@/config/app";
@@ -88,6 +88,9 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
       ) : (
         <>
           <div className="mb-2 flex flex-wrap justify-end gap-2">
+            <ButtonLink href={`/kort${toQueryString({ ...params, side: 1, vaelg: false, sort: "navn", retning: "asc" })}`} variant="ghost" icon={<MapPin size={18} aria-hidden />}>
+              {messages.map.showOnMap}
+            </ButtonLink>
             <a href={`/api/eksport/kunder${toQueryString({ ...params, side: 1, vaelg: false })}`} download className={buttonClasses("ghost")}>
               <FileSpreadsheet size={18} aria-hidden /> {m.exportExcel}
             </a>

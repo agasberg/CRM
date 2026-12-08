@@ -8,6 +8,7 @@ import { customers } from "./customers";
 import { excel } from "./excel";
 import { importer } from "./importer";
 import { labels } from "./labels";
+import { map } from "./map";
 import { reports } from "./reports";
 import { sales } from "./sales";
 import { settings } from "./settings";
@@ -20,6 +21,7 @@ export const en: Messages = {
   common,
   auth,
   customers,
+  map,
   card,
   sales,
   today,

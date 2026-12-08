@@ -6,6 +6,7 @@ export const common = {
     logout: "Log ud",
     today: "I dag",
     customers: "Kunder",
+    map: "Kort",
     pipeline: "Pipeline",
     reports: "Rapporter",
     import: "Import",
