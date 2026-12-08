@@ -746,6 +746,11 @@ isOneToOne: false
 "create_import_batch":
 { Args: { "p_file_name": string,"p_options": Json,"p_sheet_names": (string)[] }; Returns: string
                            },
+"customer_history_audit":
+{ Args: { "p_from": string,"p_org_ids": (string)[],"p_to": string }; Returns: {
+              "action": string,"changes": Json,"occurred_at": string,"organization_id": string,"record_id": string,"table_name": string,"user_id": string
+            }[]
+                           },
 "delete_contact_permanently":
 { Args: { "p_contact_id": string }; Returns: undefined
                            },

@@ -15,6 +15,8 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 8 | Business Central og koncerner | Leveret, se `docs/fase-8.md` |
 | 9 | Gemte visninger, ret flere på én gang, rapport over besøg til tiden | Leveret, se `docs/fase-9.md` |
 | 10 | Flere brugere: invitationer, roller, deaktivering, overdragelse, glemt adgangskode | Leveret, se `docs/fase-10.md` og `docs/brugere.md` |
+| 11 | Excel-udtræk af historik (admin): interaktioner, salgssager, påmindelser, ændringslog | Leveret, se `docs/fase-11.md` |
+| 12 | Dansk og engelsk: hver bruger vælger selv, datoer og tal følger sproget | Aftalt, næste fase |
 
 ## Aftalte ændringer
 

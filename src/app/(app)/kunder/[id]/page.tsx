@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrganizationButton";
 import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
+import { HistoryExportButton } from "@/components/organizations/HistoryExportButton";
 import { getCurrentUser } from "@/lib/auth";
 import { getGroupMembers, getOrganization, listUsers } from "@/lib/data/organizations";
 import { GroupSection } from "@/components/customer-card/GroupSection";
@@ -85,6 +86,10 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
         actions={(
           <>
             <ButtonLink href={`/kunder/${org.id}/moede`} variant="ghost" icon={<Printer size={18} aria-hidden />}>Mødeforberedelse</ButtonLink>
+            {user.isAdmin && (
+              <HistoryExportButton label="Historik" params={{ kunde: org.id }}
+                description={`Interaktioner, salgssager, påmindelser og ændringer for ${org.name ?? "kunden"}.`} />
+            )}
             {user.canWrite && <QuickLogButton orgId={org.id} contacts={contactLite} plannedVisits={planned} />}
             {user.canWrite && (
               <>

@@ -217,3 +217,53 @@ test("visit report per class and account manager", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Besøg til tiden" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Besøg til tiden pr. kundeansvarlig og klasse" })).toBeVisible();
 });
+
+test("admins can export history to Excel from the card and the list", async ({ page }, info) => {
+  await login(page);
+  const name = `E2E Historik ${info.project.name} ${Date.now()}`;
+  await page.goto("/kunder/ny");
+  await page.getByLabel("Kundenavn").fill(name);
+  await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
+  await expect(page.getByText("Kunden er gemt.")).toBeVisible();
+
+  // One customer, from the card
+  await page.locator("main").getByRole("button", { name: "Historik" }).click();
+  const dialog = page.getByRole("dialog", { name: "Eksportér historik" });
+  await dialog.getByLabel("I år").check();
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Hent Excel-fil" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^historik-E2E-Historik-.+\.xlsx$/);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(await download.path());
+  expect(wb.worksheets.map((w) => w.name)).toEqual(["Om udtrækket", "Interaktioner", "Salgssager", "Påmindelser og besøg", "Ændringslog"]);
+  const log = wb.getWorksheet("Ændringslog")!;
+  expect(log.getRow(2).getCell(3).value).toBe(name);
+  expect(log.getRow(2).getCell(5).value).toBe("Oprettet");
+
+  // Choosing nothing gives a message instead of a file
+  await page.locator("main").getByRole("button", { name: "Historik" }).click();
+  for (const part of ["Interaktioner", "Salgssager", "Påmindelser", "Ændringslog"]) await dialog.getByLabel(new RegExp(`^${part}`)).uncheck();
+  await dialog.getByRole("button", { name: "Hent Excel-fil" }).click();
+  await expect(dialog.getByText("Vælg mindst én ting, der skal med.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Annullér" }).click();
+
+  // Everyone matching the list's search, only the change log
+  await page.goto(`/kunder?q=${encodeURIComponent(name)}`);
+  await page.getByRole("button", { name: "Eksportér historik" }).click();
+  for (const part of ["Interaktioner", "Salgssager", "Påmindelser"]) await dialog.getByLabel(new RegExp(`^${part}`)).uncheck();
+  const [listDownload] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Hent Excel-fil" }).click()]);
+  const wb2 = new ExcelJS.Workbook();
+  await wb2.xlsx.readFile(await listDownload.path());
+  expect(wb2.worksheets.map((w) => w.name)).toEqual(["Om udtrækket", "Ændringslog"]);
+  const infoText = wb2.getWorksheet("Om udtrækket")!.getSheetValues().flat().join(" ");
+  expect(infoText).toContain(`Søgning: "${name}"`);
+
+  // The export itself is in the change log
+  await page.goto("/aendringslog");
+  await expect(page.getByRole("cell", { name: "Eksporteret" }).first()).toBeVisible();
+
+  await page.goto(`/kunder?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name }).filter({ visible: true }).first().click();
+  await page.locator("main").getByRole("button", { name: "Slet" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
+  await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+});

@@ -8,6 +8,7 @@ import { EmptyState, Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { ColumnPicker } from "@/components/organizations/ColumnPicker";
+import { HistoryExportButton } from "@/components/organizations/HistoryExportButton";
 import { ListFilters } from "@/components/organizations/ListFilters";
 import { BulkEditBar } from "@/components/organizations/BulkEditBar";
 import { SavedViews } from "@/components/organizations/SavedViews";
@@ -85,6 +86,13 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
             <a href={`/api/eksport/kunder${toQueryString({ ...params, side: 1, vaelg: false })}`} download className={buttonClasses("ghost")}>
               <FileSpreadsheet size={18} aria-hidden /> Eksportér til Excel
             </a>
+            {user.isAdmin && (
+              <HistoryExportButton
+                label="Eksportér historik"
+                params={Object.fromEntries(new URLSearchParams(toQueryString({ ...params, side: 1, vaelg: false })))}
+                description={`Interaktioner, salgssager, påmindelser og ændringer for de ${formatNumber(total)} ${total === 1 ? "kunde" : "kunder"}, der matcher søgningen og filtrene (højst 5.000).`}
+              />
+            )}
             {user.canWrite && (
               <a href={`/kunder${toQueryString({ ...params, vaelg: !params.vaelg })}`} className={buttonClasses(selecting ? "primary" : "ghost")}>
                 <CheckSquare size={18} aria-hidden /> {selecting ? "Luk Ret flere" : "Ret flere på én gang"}
