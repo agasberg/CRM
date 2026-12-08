@@ -1,4 +1,6 @@
 import { formatNumber } from "@/lib/format";
+import type { Locale } from "@/i18n/locales";
+import { organizationNumberFields } from "./schema";
 
 type OrgLike = Record<string, unknown>;
 
@@ -10,21 +12,16 @@ const textFields = [
   "visit_policy", "visit_exemption_reason", "visit_exemption_note", "visit_review_on",
 ] as const;
 
-const numberFields = [
-  "employee_count", "annual_potential_amount", "annual_potential_m3", "customer_turnover_amount",
-  "sales_12m_amount", "sales_24m_amount", "sales_36m_amount", "sales_12m_volume_m3",
-] as const;
-
-/** Converts a database row into form values (numbers in Danish format, wood species as a list). */
-export function organizationToFormValues(org: OrgLike): Record<string, string | string[]> {
+/** Converts a database row into form values (numbers in the user's format, wood species as a list). */
+export function organizationToFormValues(org: OrgLike, locale: Locale = "da"): Record<string, string | string[]> {
   const out: Record<string, string | string[]> = {};
   for (const f of textFields) {
     const value = org[f];
     if (value !== null && value !== undefined) out[f] = String(value);
   }
-  for (const f of numberFields) {
+  for (const f of organizationNumberFields) {
     const value = org[f];
-    if (value !== null && value !== undefined) out[f] = formatNumber(value as number);
+    if (value !== null && value !== undefined) out[f] = formatNumber(value as number, locale);
   }
   if (Array.isArray(org.wood_species)) out.wood_species = org.wood_species.map(String);
   return out;

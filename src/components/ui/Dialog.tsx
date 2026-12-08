@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "./cn";
+import { useMessages } from "@/i18n/client";
 
 /**
  * Modal dialog built on the native <dialog> element:
@@ -21,6 +22,7 @@ export function Dialog({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const m = useMessages().common;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -44,7 +46,7 @@ export function Dialog({
         <div className="flex max-h-dvh flex-col sm:max-h-[90dvh]">
           <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
             <h2 id="dialog-title" className="text-xl">{title}</h2>
-            <button type="button" onClick={onClose} className="inline-flex h-11 w-11 items-center justify-center rounded-control hover:bg-navy-tint" aria-label="Luk">
+            <button type="button" onClick={onClose} className="inline-flex h-11 w-11 items-center justify-center rounded-control hover:bg-navy-tint" aria-label={m.close}>
               <X size={22} aria-hidden />
             </button>
           </div>

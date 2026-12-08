@@ -1,12 +1,9 @@
+"use client";
 import { AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, CircleSlash, Clock, MinusCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
-import {
-  customerClassLabel,
-  organizationStatusLabel,
-  visitStateLabel,
-  type VisitState,
-} from "@/i18n/da";
+import { useMessages } from "@/i18n/client";
+import type { VisitState } from "@/i18n/da/labels";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Tone = "overdue" | "soon" | "ok" | "neutral" | "navy" | "navyTint";
@@ -40,16 +37,17 @@ const classTone: Record<CustomerClass, Tone> = { A: "navy", B: "navyTint", C: "n
 
 /** Customer class A/B/C. The letter itself carries the meaning, so colour is extra. */
 export function ClassBadge({ value }: { value: CustomerClass }) {
+  const m = useMessages();
   return (
     <span
       className={cn(
         "inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold",
         tones[classTone[value]],
       )}
-      title={`Kundeklasse ${value}`}
+      title={m.common.classTitle(value)}
     >
-      <span className="sr-only">Kundeklasse </span>
-      {customerClassLabel[value]}
+      <span className="sr-only">{m.common.classSr}</span>
+      {m.labels.customerClass[value]}
     </span>
   );
 }
@@ -58,7 +56,8 @@ type OrgStatus = Database["public"]["Enums"]["organization_status"];
 const statusTone: Record<OrgStatus, Tone> = { active: "ok", prospect: "navyTint", inactive: "neutral" };
 
 export function OrganizationStatusBadge({ value }: { value: OrgStatus }) {
-  return <Badge tone={statusTone[value]}>{organizationStatusLabel[value]}</Badge>;
+  const m = useMessages();
+  return <Badge tone={statusTone[value]}>{m.labels.organizationStatus[value]}</Badge>;
 }
 
 const visitTone: Record<VisitState, Tone> = {
@@ -82,19 +81,20 @@ const visitIcon: Record<VisitState, ReactNode> = {
 
 /** Visit status: always icon + text, never colour alone. */
 export function VisitStateBadge({ state, planned, plannedLate }: { state: VisitState; planned?: boolean; plannedLate?: boolean }) {
+  const m = useMessages();
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       <Badge tone={visitTone[state]} icon={visitIcon[state]}>
-        {visitStateLabel[state]}
+        {m.labels.visitState[state]}
       </Badge>
       {planned && (
         <Badge tone="navyTint" icon={<CalendarClock {...iconProps} />}>
-          Planlagt
+          {m.common.planned}
         </Badge>
       )}
       {plannedLate && (
         <Badge tone="soon" icon={<AlertTriangle {...iconProps} />}>
-          Planlagt for sent
+          {m.common.plannedLate}
         </Badge>
       )}
     </span>

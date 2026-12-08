@@ -74,9 +74,13 @@ test("create, edit and delete a customer", async ({ page }, info) => {
 
 test("overdue and never-visited customers can be filtered", async ({ page }) => {
   await login(page);
+  // Never visited come first; the most overdue first when sorted the other way
+  // (the test data can hold more than one page of never-visited customers).
   await page.goto("/kunder?besoeg=forfalden&sort=besoeg");
   await expect(page.getByText("Aldrig besøgt", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await page.goto("/kunder?besoeg=forfalden&sort=besoeg&retning=desc");
   await expect(page.getByText("Forfalden", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("I orden", { exact: true }).filter({ visible: true })).toHaveCount(0);
 });
 
 test("sales columns can be turned on and off in the customer list", async ({ page }, info) => {

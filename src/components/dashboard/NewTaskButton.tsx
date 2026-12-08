@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
-import { taskTypeLabel, toOptions } from "@/i18n/da";
-import { createFrontPageTask } from "@/app/(app)/i-dag/actions";
+import { useMessages } from "@/i18n/client";
+import { toOptions } from "@/i18n/messages";
+import { createFrontPageTask } from "@/app/[lang]/(app)/i-dag/actions";
 import type { FieldErrors } from "@/domain/organizations/schema";
 
 type Customer = { id: string; name: string; mine: boolean };
@@ -20,6 +21,8 @@ const control =
  * either about a customer or just for yourself (then only you can see it).
  */
 export function NewTaskButton({ date, customers }: { date: string; customers: Customer[] }) {
+  const m = useMessages();
+  const t = m.today.newTask;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -38,7 +41,7 @@ export function NewTaskButton({ date, customers }: { date: string; customers: Cu
       }
       setErrors({});
       setOpen(false);
-      setMessage({ kind: "success", text: res.message ?? "Opgaven er oprettet." });
+      setMessage({ kind: "success", text: res.message ?? t.created });
       router.refresh();
     });
   }
@@ -46,44 +49,44 @@ export function NewTaskButton({ date, customers }: { date: string; customers: Cu
   return (
     <>
       <Button icon={<Plus size={18} aria-hidden />} onClick={() => { setOpen(true); setErrors({}); setMessage(null); }}>
-        Ny opgave
+        {t.button}
       </Button>
       {message && !open && <Notice kind={message.kind} className="mt-3 basis-full">{message.text}</Notice>}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Ny opgave">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t.button}>
         <form action={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
           {message?.kind === "error" && <Notice kind="error" className="sm:col-span-2">{message.text}</Notice>}
-          <Field id="nt-type" label="Hvad skal gøres?" error={errors.type}>
-            <Select id="nt-type" name="type" defaultValue="reminder" options={toOptions(taskTypeLabel)} />
+          <Field id="nt-type" label={t.what} error={errors.type}>
+            <Select id="nt-type" name="type" defaultValue="reminder" options={toOptions(m.labels.taskType)} />
           </Field>
-          <Field id="nt-org" label="Kunde (valgfri)" error={errors.organization_id}
-            hint="Uden kunde er det en påmindelse kun til dig selv.">
+          <Field id="nt-org" label={t.customer} error={errors.organization_id}
+            hint={t.customerHint}>
             <select id="nt-org" name="organization_id" defaultValue="" className={`${control} border-line`}
               aria-describedby="nt-org-hint">
-              <option value="">Ingen (kun til mig selv)</option>
+              <option value="">{t.noCustomer}</option>
               {mine.length > 0 && (
-                <optgroup label="Mine kunder">
+                <optgroup label={t.myCustomers}>
                   {mine.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </optgroup>
               )}
               {others.length > 0 && (
-                <optgroup label={mine.length > 0 ? "Andre kunder" : "Kunder"}>
+                <optgroup label={mine.length > 0 ? t.otherCustomers : t.customers}>
                   {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </optgroup>
               )}
             </select>
           </Field>
-          <Field id="nt-due" label="Dato" required error={errors.due_on}>
+          <Field id="nt-due" label={t.date} required error={errors.due_on}>
             <Input id="nt-due" name="due_on" type="date" defaultValue={date} error={errors.due_on} />
           </Field>
-          <Field id="nt-time" label="Klokkeslæt (valgfrit)" error={errors.due_time}>
+          <Field id="nt-time" label={t.time} error={errors.due_time}>
             <Input id="nt-time" name="due_time" type="time" error={errors.due_time} />
           </Field>
-          <Field id="nt-note" label="Beskrivelse" required error={errors.note} className="sm:col-span-2">
-            <Input id="nt-note" name="note" error={errors.note} placeholder="fx Lav tilbud på 120 m³ fyr" autoFocus />
+          <Field id="nt-note" label={t.description} required error={errors.note} className="sm:col-span-2">
+            <Input id="nt-note" name="note" error={errors.note} placeholder={t.placeholder} autoFocus />
           </Field>
           <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
-            <Button variant="ghost" onClick={() => setOpen(false)}>Annullér</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Gemmer …" : "Opret opgave"}</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>{m.common.cancel}</Button>
+            <Button type="submit" disabled={pending}>{pending ? m.common.saving : t.create}</Button>
           </div>
         </form>
       </Dialog>

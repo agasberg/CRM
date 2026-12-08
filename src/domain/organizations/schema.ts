@@ -5,7 +5,10 @@
  * even outside the app.
  */
 import { z } from "zod";
-import { parseDanishNumber } from "@/lib/format";
+import { parseDanishNumber, toSchemaNumber } from "@/lib/format";
+import type { Locale } from "@/i18n/locales";
+import type { Messages } from "@/i18n/messages";
+import { issueText, vm } from "@/domain/validation";
 
 export const CURRENCIES = ["DKK", "EUR", "SEK", "NOK", "GBP"] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -18,7 +21,7 @@ const optionalText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max, `Højst ${max} tegn`)
+    .max(max, vm("maxChars", max))
     .transform((v) => (v === "" ? null : v))
     .nullable()
     .optional()
@@ -55,13 +58,13 @@ const currency = z
   .nullable()
   .optional()
   .transform((v) => (v ? v.trim().toUpperCase() : "DKK"))
-  .refine((v): v is Currency => (CURRENCIES as readonly string[]).includes(v), "Vælg valuta");
+  .refine((v): v is Currency => (CURRENCIES as readonly string[]).includes(v), vm("chooseCurrency"));
 
 const isoDate = z
   .string()
   .nullable()
   .optional()
-  .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Ugyldig dato")
+  .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), vm("invalidDate"))
   .transform((v) => (v ? v : null));
 
 /**
@@ -89,10 +92,10 @@ export function normalizeWebsite(input: string): string {
  */
 export const organizationSchema = z
   .object({
-    name: z.string().trim().min(1, "Kundenavn skal udfyldes").max(200, "Højst 200 tegn"),
-    status: z.enum(["prospect", "active", "inactive"], { message: "Vælg status" }),
-    customer_class: z.enum(["A", "B", "C"], { message: "Vælg kundeklasse" }),
-    account_manager_id: z.uuid({ message: "Vælg kundeansvarlig" }),
+    name: z.string().trim().min(1, vm("customerNameRequired")).max(200, vm("maxChars", 200)),
+    status: z.enum(["prospect", "active", "inactive"], { message: vm("chooseStatus") }),
+    customer_class: z.enum(["A", "B", "C"], { message: vm("chooseClass") }),
+    account_manager_id: z.uuid({ message: vm("chooseManager") }),
 
     registration_number: z.string().nullable().optional().transform((v) => v ?? ""),
     customer_number: optionalText(50),
@@ -102,11 +105,11 @@ export const organizationSchema = z
       .nullable()
       .optional()
       .transform((v) => (v ?? "").trim().toUpperCase())
-      .refine((v) => v.length <= 20, "Højst 20 tegn")
+      .refine((v) => v.length <= 20, vm("maxChars", 20))
       .transform((v) => (v === "" ? null : v)),
     /** Parent company (koncern). */
     parent_organization_id: z
-      .union([z.uuid({ message: "Ugyldigt moderselskab" }), z.literal("")])
+      .union([z.uuid({ message: vm("invalidParent") }), z.literal("")])
       .nullable()
       .optional()
       .transform((v) => (v ? v : null)),
@@ -115,7 +118,7 @@ export const organizationSchema = z
       .nullable()
       .optional()
       .transform((v) => normalizeWebsite(v ?? ""))
-      .refine((v) => v === "" || (z.url().safeParse(v).success && v.length <= 300), "Ugyldig webadresse")
+      .refine((v) => v === "" || (z.url().safeParse(v).success && v.length <= 300), vm("invalidWebsite"))
       .transform((v) => (v === "" ? null : v)),
 
     street: optionalText(200),
@@ -125,7 +128,7 @@ export const organizationSchema = z
       .string()
       .trim()
       .toUpperCase()
-      .regex(/^[A-Z]{2}$/, "Vælg land")
+      .regex(/^[A-Z]{2}$/, vm("chooseCountry"))
       .default("DK"),
     market: optionalText(100),
 
@@ -135,32 +138,32 @@ export const organizationSchema = z
       .trim()
       .nullable()
       .optional()
-      .refine((v) => !v || z.email().safeParse(v).success, "Ugyldig e-mailadresse")
+      .refine((v) => !v || z.email().safeParse(v).success, vm("invalidEmail"))
       .transform((v) => (v ? v.toLowerCase() : null)),
 
     industry: optionalEnum(["window", "furniture", "diy", "stairs", "other"]),
     lead_source: optionalEnum(["trade_fair", "inbound", "outbound", "referral", "other"]),
-    employee_count: optionalNumber("Skal være et helt tal", { min: 0, integer: true }),
+    employee_count: optionalNumber(vm("wholeNumber"), { min: 0, integer: true }),
     wood_species: z
       .union([z.string(), z.array(z.string())])
       .nullable()
       .optional()
       .transform((v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : v === "" ? [] : [v]))
-      .refine((v) => v.every((w) => (WOOD_SPECIES as readonly string[]).includes(w)), "Ukendt træsort")
+      .refine((v) => v.every((w) => (WOOD_SPECIES as readonly string[]).includes(w)), vm("unknownWood"))
       .transform((v) => [...new Set(v)] as WoodSpecies[]),
 
-    annual_potential_amount: optionalNumber("Skal være et beløb, fx 250.000", { min: 0 }),
+    annual_potential_amount: optionalNumber(vm("amountEg", 250000), { min: 0 }),
     annual_potential_currency: currency,
-    annual_potential_m3: optionalNumber("Skal være et tal, fx 1.500", { min: 0 }),
-    customer_turnover_amount: optionalNumber("Skal være et beløb, fx 25.000.000", { min: 0 }),
+    annual_potential_m3: optionalNumber(vm("numberEg", 1500), { min: 0 }),
+    customer_turnover_amount: optionalNumber(vm("amountEg", 25000000), { min: 0 }),
     customer_turnover_currency: currency,
     current_suppliers: optionalText(2000),
     customer_since: isoDate,
 
-    sales_12m_amount: optionalNumber("Skal være et beløb"),
-    sales_24m_amount: optionalNumber("Skal være et beløb"),
-    sales_36m_amount: optionalNumber("Skal være et beløb"),
-    sales_12m_volume_m3: optionalNumber("Skal være et tal, fx 850", { min: 0 }),
+    sales_12m_amount: optionalNumber(vm("amount")),
+    sales_24m_amount: optionalNumber(vm("amount")),
+    sales_36m_amount: optionalNumber(vm("amount")),
+    sales_12m_volume_m3: optionalNumber(vm("numberEg", 850), { min: 0 }),
     sales_currency: currency,
     sales_as_of: isoDate,
 
@@ -177,16 +180,16 @@ export const organizationSchema = z
   })
   .transform((o, ctx) => {
     if (o.visit_policy === "none" && !o.visit_exemption_reason) {
-      ctx.addIssue({ code: "custom", path: ["visit_exemption_reason"], message: "Vælg en årsag" });
+      ctx.addIssue({ code: "custom", path: ["visit_exemption_reason"], message: vm("chooseReason") });
     }
     if (o.visit_policy === "follow_class") {
       o = { ...o, visit_exemption_reason: null, visit_exemption_note: null, visit_review_on: null };
     }
     const reg = o.registration_number ? normalizeRegistrationNumber(o.registration_number, o.country) : "";
     if (reg && reg.length > 30) {
-      ctx.addIssue({ code: "custom", path: ["registration_number"], message: "Højst 30 tegn" });
+      ctx.addIssue({ code: "custom", path: ["registration_number"], message: vm("maxChars", 30) });
     } else if (reg && o.country === "DK" && !/^\d{8}$/.test(reg)) {
-      ctx.addIssue({ code: "custom", path: ["registration_number"], message: "Danske CVR-numre er 8 cifre" });
+      ctx.addIssue({ code: "custom", path: ["registration_number"], message: vm("cvrDigits") });
     }
     return { ...o, registration_number: reg || null };
   });
@@ -209,6 +212,20 @@ export function salesFiguresKey(o: {
   return [n(o.sales_12m_amount), n(o.sales_24m_amount), n(o.sales_36m_amount), n(o.sales_12m_volume_m3), o.sales_currency, o.sales_as_of ?? ""].join("|");
 }
 
+/** Number fields on the customer form (typed in the user's own number format). */
+export const organizationNumberFields = [
+  "employee_count", "annual_potential_amount", "annual_potential_m3", "customer_turnover_amount",
+  "sales_12m_amount", "sales_24m_amount", "sales_36m_amount", "sales_12m_volume_m3",
+] as const;
+
+/** Rewrites the given number fields from the user's format to the format the schemas read. */
+export function withSchemaNumbers<T extends Record<string, unknown>>(values: T, locale: Locale, fields: readonly string[]): T {
+  if (locale === "da") return values;
+  const out: Record<string, unknown> = { ...values };
+  for (const f of fields) if (typeof out[f] === "string") out[f] = toSchemaNumber(out[f] as string, locale);
+  return out as T;
+}
+
 /**
  * Converts submitted form data into a plain object for the schema.
  * Fields that occur more than once (checkbox groups) become arrays.
@@ -225,12 +242,12 @@ export function formDataToObject(formData: FormData): Record<string, string | st
 
 export type FieldErrors = Partial<Record<string, string>>;
 
-/** First error message per field, in Danish. */
-export function flattenErrors(error: z.ZodError): FieldErrors {
+/** First error message per field, in the user's language. */
+export function flattenErrors(error: z.ZodError, m: Messages): FieldErrors {
   const out: FieldErrors = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "_form");
-    if (!out[key]) out[key] = issue.message;
+    if (!out[key]) out[key] = issueText(m, issue.message);
   }
   return out;
 }

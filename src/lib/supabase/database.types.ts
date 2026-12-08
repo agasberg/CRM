@@ -26,14 +26,14 @@ export type Database = {
           Tables: {
             "app_users": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"role": Database["public"]['Enums']["app_role"],"updated_at": string
+                    "created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"locale": string | null,"role": Database["public"]['Enums']["app_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"locale"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"locale"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -784,6 +784,9 @@ isOneToOne: false
                            },
 "save_interaction":
 { Args: { "p_complete_planned_visit_id"?: string,"p_contact_ids": (string)[],"p_id": string,"p_occurred_on": string,"p_organization_id": string,"p_subject": string,"p_summary": string,"p_type": Database["public"]['Enums']["interaction_type"] }; Returns: string
+                           },
+"set_my_locale":
+{ Args: { "p_locale": string }; Returns: undefined
                            },
 "soft_delete_record":
 { Args: { "p_id": string,"p_table": string }; Returns: undefined

@@ -1,0 +1,23 @@
+<!--
+  "Glemt adgangskode" e-mail, in Danish and English (Danish first).
+  On the hosted Supabase project, paste this into
+  Authentication -> Emails -> Reset password, with the subject
+  "Nulstil din adgangskode / Reset your password".
+-->
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; color: #1f2933; max-width: 560px;">
+  <h2 style="color: #00385d;">Nulstil din adgangskode</h2>
+  <p>Vi har modtaget en anmodning om at nulstille adgangskoden til din konto i CRM.</p>
+  <p>
+    <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: #00385d; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: bold;">Vælg ny adgangskode</a>
+  </p>
+  <p>Linket virker i 1 time og kan kun bruges én gang. Har du ikke bedt om det, kan du se bort fra denne e-mail.</p>
+
+  <hr style="border: none; border-top: 1px solid #d9d4cc; margin: 24px 0;" />
+
+  <h2 style="color: #00385d;" lang="en">Reset your password</h2>
+  <p lang="en">We received a request to reset the password for your CRM account.</p>
+  <p lang="en">
+    <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: #00385d; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: bold;">Choose a new password</a>
+  </p>
+  <p lang="en">The link works for 1 hour and can be used only once. If you did not ask for this, you can ignore this email.</p>
+</div>

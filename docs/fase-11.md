@@ -43,4 +43,4 @@ Automatiske tests: `npm test` (201 tests) og `npx playwright test`.
 ## Kendte begrænsninger
 - Mails (.msg/.eml) og dokumenter er ikke med som filer, kun som linjer i interaktionerne.
 - Ændringsloggen slettes efter det antal måneder, der står under Indstillinger (standard 24). Ældre ændringer kan derfor ikke hentes.
-- Kolonnenavne er på dansk. De bliver oversat i sprogfasen.
+- Kolonnenavnene følger brugerens sprog (dansk eller engelsk) fra fase 12.

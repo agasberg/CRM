@@ -246,6 +246,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# "Glemt adgangskode" e-mail in Danish and English. On the hosted project the
+# same text is pasted under Authentication -> Emails (see docs/fase-12.md).
+[auth.email.template.recovery]
+subject = "Nulstil din adgangskode / Reset your password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

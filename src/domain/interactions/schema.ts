@@ -1,12 +1,13 @@
 /** Validation for logging an interaction or a note on the timeline. */
 import { z } from "zod";
 import { isoDate, optionalText } from "@/domain/shared";
+import { vm } from "@/domain/validation";
 
 export const INTERACTION_TYPES = ["physical_visit", "virtual_meeting", "phone", "email", "other", "note"] as const;
 
 export const interactionSchema = z
   .object({
-    type: z.enum(INTERACTION_TYPES, { message: "Vælg type" }),
+    type: z.enum(INTERACTION_TYPES, { message: vm("chooseType") }),
     occurred_on: isoDate,
     subject: optionalText(300),
     summary: optionalText(50000),
@@ -25,7 +26,7 @@ export const interactionSchema = z
   })
   .superRefine((v, ctx) => {
     if (v.type === "note" && !v.summary) {
-      ctx.addIssue({ code: "custom", path: ["summary"], message: "Skriv noten" });
+      ctx.addIssue({ code: "custom", path: ["summary"], message: vm("writeNote") });
     }
   });
 

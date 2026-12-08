@@ -5,29 +5,31 @@ import { ClassBadge, VisitStateBadge } from "@/components/ui/Badge";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { groupTotals, groupTree } from "@/domain/organizations/groups";
 import type { GroupMember } from "@/lib/data/organizations";
-import type { VisitState } from "@/i18n/da";
-import { formatMoney, formatMoneyTotals, formatNumber } from "@/lib/format";
-
-const totalText = (list: { currency: string; amount: number }[]) => (list.length ? formatMoneyTotals(list) : "–");
+import type { VisitState } from "@/i18n/da/labels";
+import { getFormat, getMessages } from "@/i18n/server";
 
 /** "Koncern" tab on the customer card: the whole group with totals. */
-export function GroupSection({ members, rootId, currentId }: { members: GroupMember[]; rootId: string; currentId: string }) {
+export async function GroupSection({ members, rootId, currentId }: { members: GroupMember[]; rootId: string; currentId: string }) {
+  const [m, f] = await Promise.all([getMessages(), getFormat()]);
+  const g = m.card.group;
+  const { money: formatMoney, number: formatNumber } = f;
+  const totalText = (list: { currency: string; amount: number }[]) => (list.length ? f.moneyTotals(list) : "–");
   const tree = groupTree(members, rootId);
   const t = groupTotals(members);
   const tiles: [string, string][] = [
-    ["Selskaber", String(t.count)],
-    ["Salg 12 mdr.", totalText(t.sales12)],
-    ["Salg 24 mdr.", totalText(t.sales24)],
-    ["Salg 36 mdr.", totalText(t.sales36)],
-    ["Købt m³, 12 mdr.", t.m3 === null ? "–" : `${formatNumber(t.m3)} m³`],
-    ["Årligt potentiale", totalText(t.potential)],
-    ["Potentiale m³", t.potentialM3 === null ? "–" : `${formatNumber(t.potentialM3)} m³`],
-    ["Åbne salgsmuligheder", String(t.openOpportunities)],
+    [g.companies, String(t.count)],
+    [g.sales12, totalText(t.sales12)],
+    [g.sales24, totalText(t.sales24)],
+    [g.sales36, totalText(t.sales36)],
+    [g.boughtM3, t.m3 === null ? "–" : `${formatNumber(t.m3)} m³`],
+    [g.potential, totalText(t.potential)],
+    [g.potentialM3, t.potentialM3 === null ? "–" : `${formatNumber(t.potentialM3)} m³`],
+    [g.openOpportunities, String(t.openOpportunities)],
   ];
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <SectionTitle>Koncernen samlet</SectionTitle>
+        <SectionTitle>{g.total}</SectionTitle>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           {tiles.map(([label, value]) => (
             <div key={label}>
@@ -36,53 +38,53 @@ export function GroupSection({ members, rootId, currentId }: { members: GroupMem
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-sm text-ink-muted">Summen af alle selskaber i koncernen. Beløb i forskellige valutaer lægges ikke sammen.</p>
+        <p className="mt-3 text-sm text-ink-muted">{g.totalNote}</p>
       </Card>
 
       <Card>
-        <SectionTitle>Selskaber i koncernen</SectionTitle>
-        <Table caption="Selskaber i koncernen">
+        <SectionTitle>{g.members}</SectionTitle>
+        <Table caption={g.members}>
           <thead>
             <tr>
-              <Th>Selskab</Th>
-              <Th>Klasse</Th>
-              <Th className="hidden md:table-cell">Ansvarlig</Th>
-              <Th>Besøg</Th>
-              <Th className="text-right">Salg 12 mdr.</Th>
-              <Th className="hidden text-right lg:table-cell">Købt m³</Th>
+              <Th>{g.company}</Th>
+              <Th>{g.customerClass}</Th>
+              <Th className="hidden md:table-cell">{g.manager}</Th>
+              <Th>{g.visits}</Th>
+              <Th className="text-right">{g.sales12}</Th>
+              <Th className="hidden text-right lg:table-cell">{g.boughtM3Short}</Th>
             </tr>
           </thead>
           <tbody>
-            {tree.map(({ member: m, level }) => {
-              const current = m.id === currentId;
+            {tree.map(({ member: c, level }) => {
+              const current = c.id === currentId;
               return (
-                <Tr key={m.id} className={current ? "bg-navy-tint" : undefined}>
+                <Tr key={c.id} className={current ? "bg-navy-tint" : undefined}>
                   <Td>
                     <span className="flex items-start gap-1.5" style={{ paddingLeft: `${Math.min(level, 4) * 1.25}rem` }}>
                       {level === 0 ? <Building2 size={16} aria-hidden className="mt-1 shrink-0 text-ink-muted" />
                         : <CornerDownRight size={16} aria-hidden className="mt-1 shrink-0 text-ink-muted" />}
                       <span>
-                        {current ? <strong className="text-navy">{m.name}</strong>
-                          : <Link href={`/kunder/${m.id}`} className="font-semibold text-navy underline">{m.name}</Link>}
+                        {current ? <strong className="text-navy">{c.name}</strong>
+                          : <Link href={`/kunder/${c.id}`} className="font-semibold text-navy underline">{c.name}</Link>}
                         <span className="block text-sm text-ink-muted">
-                          {[level === 0 ? "Moderselskab" : "", current ? "denne kunde" : "", m.city ?? ""].filter(Boolean).join(" · ")}
+                          {[level === 0 ? g.parent : "", current ? g.thisCustomer : "", c.city ?? ""].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </span>
                   </Td>
-                  <Td>{m.customer_class && <ClassBadge value={m.customer_class} />}</Td>
-                  <Td className="hidden md:table-cell">{m.account_manager_name}</Td>
-                  <Td>{m.visit_state && m.visit_state !== "none" && <VisitStateBadge state={m.visit_state as VisitState} />}</Td>
-                  <Td className="text-right whitespace-nowrap">{formatMoney(m.sales_12m_amount, m.sales_currency ?? "DKK") || "–"}</Td>
+                  <Td>{c.customer_class && <ClassBadge value={c.customer_class} />}</Td>
+                  <Td className="hidden md:table-cell">{c.account_manager_name}</Td>
+                  <Td>{c.visit_state && c.visit_state !== "none" && <VisitStateBadge state={c.visit_state as VisitState} />}</Td>
+                  <Td className="text-right whitespace-nowrap">{formatMoney(c.sales_12m_amount, c.sales_currency ?? "DKK") || "–"}</Td>
                   <Td className="hidden text-right whitespace-nowrap lg:table-cell">
-                    {m.sales_12m_volume_m3 !== null ? `${formatNumber(m.sales_12m_volume_m3)} m³` : "–"}
+                    {c.sales_12m_volume_m3 !== null ? `${formatNumber(c.sales_12m_volume_m3)} m³` : "–"}
                   </Td>
                 </Tr>
               );
             })}
           </tbody>
         </Table>
-        <p className="mt-3 text-sm text-ink-muted">Et selskab flyttes til eller fra koncernen under Rediger → Moderselskab.</p>
+        <p className="mt-3 text-sm text-ink-muted">{g.moveNote}</p>
       </Card>
     </div>
   );

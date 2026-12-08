@@ -3,6 +3,8 @@
  * The browser's own file type is not trusted: after upload the server reads
  * the first bytes of the file and checks they match the extension.
  */
+import { formatNumber } from "@/lib/format";
+import type { Locale } from "@/i18n/locales";
 
 type Kind = "pdf" | "zip-office" | "ole" | "jpeg" | "png" | "gif" | "webp" | "heic" | "email-text" | "text";
 
@@ -86,8 +88,8 @@ export function contentMatchesExtension(fileName: string, head: Uint8Array): boo
   }
 }
 
-export function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number, locale: Locale = "da"): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+  return `${formatNumber(Math.round(bytes / 1024 / 102.4) / 10, locale)} MB`;
 }

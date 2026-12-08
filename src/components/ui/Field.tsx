@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./cn";
+import { RequiredMark } from "./RequiredMark";
 
 const control =
   "w-full min-h-11 rounded-control border bg-white px-3 py-2 text-base text-ink " +
@@ -30,7 +31,7 @@ export function Field({ id, label, required, hint, error, children, className }:
             {" "}*
           </span>
         )}
-        {required && <span className="sr-only"> (påkrævet)</span>}
+        {required && <RequiredMark />}
       </label>
       {children}
       {hint && !error && (

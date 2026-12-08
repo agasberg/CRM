@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { formDataToObject, normalizeRegistrationNumber, normalizeWebsite, organizationSchema, salesFiguresKey } from "@/domain/organizations/schema";
 import { escapeLike, parseListParams, toQueryString } from "@/domain/organizations/list-params";
 import { safeNextPath } from "@/lib/safe-redirect";
+import { issueText } from "@/domain/validation";
+import { da } from "@/i18n/da";
+import { en } from "@/i18n/en";
 
 const base = {
   name: "Test A/S",
@@ -23,7 +26,9 @@ describe("customer card validation", () => {
   it("requires a name", () => {
     const r = organizationSchema.safeParse({ ...base, name: "   " });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0].message).toBe("Kundenavn skal udfyldes");
+    expect(r.error?.issues[0].message).toBe("customerNameRequired");
+    expect(issueText(da, r.error!.issues[0].message)).toBe("Kundenavn skal udfyldes");
+    expect(issueText(en, r.error!.issues[0].message)).toBe("Customer name is required");
   });
 
   it("normalises registration numbers and only requires 8 digits for Danish customers", () => {

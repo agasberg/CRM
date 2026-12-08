@@ -16,9 +16,9 @@ import { readWorkbook, type Sheet } from "@/domain/import/read-file";
 import { buildRow, isEmptyRow, type BuiltRow, type ImportOptions, type SheetSettings, type User } from "@/domain/import/rows";
 import { cellText } from "@/domain/import/values";
 import { CURRENCIES, type Currency } from "@/domain/organizations/schema";
-import { countryLabel, customerClassLabel, organizationStatusLabel, toOptions } from "@/i18n/da";
-import { formatNumber } from "@/lib/format";
-import { checkDuplicates, finishImport, importChunk, startImport, type DuplicateCandidate } from "@/app/(app)/import/actions";
+import { useFormat, useMessages } from "@/i18n/client";
+import { toOptions } from "@/i18n/messages";
+import { checkDuplicates, finishImport, importChunk, startImport, type DuplicateCandidate } from "@/app/[lang]/(app)/import/actions";
 
 type Step = "upload" | "setup" | "preview" | "running" | "done";
 type Decision = "create" | "skip";
@@ -72,6 +72,9 @@ function downloadCsv(fileName: string, rows: string[][]) {
 }
 
 export function ImportWizard({ users, currentUserId }: { users: User[]; currentUserId: string }) {
+  const m = useMessages();
+  const t = m.importer.wizard;
+  const { number: formatNumber } = useFormat();
   const [step, setStep] = useState<Step>("upload");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -120,7 +123,7 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
     try {
       const read = await readWorkbook(file);
       const usable = read.filter((s) => s.headers.length > 0);
-      if (usable.length === 0) throw new Error("Filen indeholder ingen faneblade med kolonneoverskrifter.");
+      if (usable.length === 0) throw new Error(t.noSheets);
       setFileName(file.name);
       setSheets(usable);
       setSettings(usable.map((s) => ({
@@ -135,7 +138,7 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
       setMapping(Object.fromEntries(allHeaders.map((h, i) => [normalizeHeader(h), auto[i]])));
       setStep("setup");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Filen kunne ikke læses.");
+      setError(e instanceof Error ? m.importer.readErrors[e.message] ?? e.message : t.readFailed);
     } finally {
       setBusy(false);
     }
@@ -147,15 +150,15 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
   async function buildPreview() {
     setError(null);
     if (!mappedTargets.includes("name")) {
-      setError('Vælg hvilken kolonne der indeholder kundenavnet ("Kundenavn").');
+      setError(t.chooseName);
       return;
     }
     if (doubleMapped.length) {
-      setError(`Feltet "${targetFields[doubleMapped[0] as Exclude<TargetField, "ignore">].label}" er valgt for flere kolonner.`);
+      setError(t.doubleMapped(m.importer.fields[doubleMapped[0] as Exclude<TargetField, "ignore">]));
       return;
     }
     if (included.length === 0) {
-      setError("Vælg mindst ét faneblad.");
+      setError(t.chooseSheet);
       return;
     }
     setBusy(true);
@@ -167,10 +170,10 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
         const sheetMapping = sheet.headers.map((h) => mapping[normalizeHeader(h)] ?? "ignore");
         for (const r of sheet.rows) {
           if (isEmptyRow(r.cells)) continue;
-          built.push(buildRow(r.cells, sheetMapping, s, options, users, { index: index++, excelRow: r.excelRow }));
+          built.push(buildRow(r.cells, sheetMapping, s, options, users, { index: index++, excelRow: r.excelRow }, m));
         }
       }
-      if (built.length === 0) throw new Error("De valgte faneblade har ingen rækker med data.");
+      if (built.length === 0) throw new Error(t.noRows);
 
       const keys = built
         .filter((r) => r.values)
@@ -193,7 +196,7 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
       setFilter("all");
       setStep("preview");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Forhåndsvisningen kunne ikke laves.");
+      setError(e instanceof Error ? e.message : t.previewFailed);
     } finally {
       setBusy(false);
     }
@@ -229,9 +232,9 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
     const out: { sheet: string; row: number; name: string; reason: string }[] = [];
     for (const r of preview) {
       const name = r.values?.name ?? "";
-      if (r.errors.length) out.push({ sheet: r.sheet, row: r.excelRow, name, reason: `Fejl: ${r.errors.join("; ")}` });
-      else if (r.decision === "skip") out.push({ sheet: r.sheet, row: r.excelRow, name, reason: `Sprunget over: ${duplicateText(r)}` });
-      if (r.warnings.length) out.push({ sheet: r.sheet, row: r.excelRow, name, reason: `Bemærkning: ${r.warnings.join("; ")}` });
+      if (r.errors.length) out.push({ sheet: r.sheet, row: r.excelRow, name, reason: t.errorPrefix(r.errors.join("; ")) });
+      else if (r.decision === "skip") out.push({ sheet: r.sheet, row: r.excelRow, name, reason: t.skippedPrefix(duplicateText(r)) });
+      if (r.warnings.length) out.push({ sheet: r.sheet, row: r.excelRow, name, reason: t.notePrefix(r.warnings.join("; ")) });
     }
     return out;
   }
@@ -239,11 +242,11 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
   function duplicateText(r: PreviewRow): string {
     if (r.inFile) {
       const first = preview.find((x) => x.index === r.inFile!.first);
-      return `samme ${r.inFile.by === "registration" ? "CVR/reg.nr." : "navn"} som række ${first?.excelRow ?? "?"} i ${first?.sheet ?? "filen"}`;
+      return t.sameInFile(r.inFile.by === "registration", String(first?.excelRow ?? "?"), first?.sheet ?? t.theFile);
     }
-    const m = r.matches[0];
-    if (!m) return "valgt af brugeren";
-    return `${m.match === "registration" ? "samme CVR/reg.nr. som" : m.match === "name" ? "samme navn som" : "ligner"} "${m.organization_name}"`;
+    const match = r.matches[0];
+    if (!match) return t.chosenByUser;
+    return `${match.match === "registration" ? t.sameRegAs : match.match === "name" ? t.sameNameAs : t.looksLike} "${match.organization_name}"`;
   }
 
   async function runImport() {
@@ -261,7 +264,7 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
     for (let i = 0; i < toCreate.length; i += CHUNK) {
       const res = await importChunk(start.batchId, toCreate.slice(i, i + CHUNK).map((r) => r.values));
       if (!res.ok) {
-        setError(`${res.message} ${created} kunder blev importeret, før fejlen opstod. De kan rulles tilbage under "Tidligere importer".`);
+        setError(t.failedAfter(res.message, created));
         await finishImport(start.batchId, preview.length - created, reportRows());
         setResult({ created, skipped: preview.length - created });
         setStep("done");
@@ -288,15 +291,15 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
   }
 
   const targetOptions = [
-    { value: "ignore", label: "— Importeres ikke —" },
-    ...Object.entries(targetFields).map(([value, def]) => ({ value, label: def.label })),
+    { value: "ignore", label: t.notImported },
+    ...Object.keys(targetFields).map((value) => ({ value, label: m.importer.fields[value as Exclude<TargetField, "ignore">] })),
   ];
-  const stepNames: [Step, string][] = [["upload", "Vælg fil"], ["setup", "Kolonner og valg"], ["preview", "Kontrollér"], ["done", "Færdig"]];
+  const stepNames: [Step, string][] = [["upload", t.steps.upload], ["setup", t.steps.setup], ["preview", t.steps.preview], ["done", t.steps.done]];
   const stepIndex = step === "running" ? 2 : stepNames.findIndex(([s]) => s === step);
 
   return (
     <div className="flex flex-col gap-6">
-      <ol className="flex flex-wrap gap-2" aria-label="Trin">
+      <ol className="flex flex-wrap gap-2" aria-label={t.stepsLabel}>
         {stepNames.map(([s, label], i) => (
           <li key={s} aria-current={i === stepIndex ? "step" : undefined}
             className={cn("rounded-full px-3 py-1 text-sm font-semibold", i === stepIndex ? "bg-navy text-on-navy" : i < stepIndex ? "bg-ok-bg text-ok" : "bg-white text-ink-muted border border-line")}>
@@ -309,7 +312,7 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
 
       {step === "upload" && (
         <Card>
-          <SectionTitle>Vælg Excel- eller CSV-fil</SectionTitle>
+          <SectionTitle>{t.chooseFile}</SectionTitle>
           <label
             htmlFor="import-file"
             onDragOver={(e) => e.preventDefault()}
@@ -317,8 +320,8 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
             className="flex cursor-pointer flex-col items-center gap-3 rounded-card border-2 border-dashed border-line bg-cream/50 p-10 text-center hover:border-navy"
           >
             <FileSpreadsheet size={40} aria-hidden className="text-navy" />
-            <span className="text-lg font-semibold text-navy">{busy ? "Læser filen …" : "Træk filen hertil, eller klik for at vælge"}</span>
-            <span className="text-ink-muted">.xlsx eller .csv, højst 10 MB. Filen læses på din computer og sendes først, når du trykker Importér.</span>
+            <span className="text-lg font-semibold text-navy">{busy ? t.reading : t.dropHere}</span>
+            <span className="text-ink-muted">{t.fileHint}</span>
             <input ref={fileInput} id="import-file" type="file" accept=".xlsx,.csv,text/csv" className="sr-only" disabled={busy}
               onChange={(e) => void onFile(e.target.files?.[0])} />
           </label>
@@ -328,26 +331,26 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
       {step === "setup" && (
         <>
           <Card>
-            <SectionTitle>Faneblade i {fileName}</SectionTitle>
-            <p className="mb-4 text-ink-muted">Vælg hvilke faneblade der skal importeres. Marked, valuta og land bruges for alle rækker i fanebladet, hvis rækken ikke selv angiver dem.</p>
+            <SectionTitle>{t.sheetsIn(fileName)}</SectionTitle>
+            <p className="mb-4 text-ink-muted">{t.sheetsNote}</p>
             <div className="flex flex-col gap-4">
               {settings.map((s, i) => {
                 const rowCount = sheets[i].rows.filter((r) => !isEmptyRow(r.cells)).length;
                 const update = (patch: Partial<typeof s>) => setSettings((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
                 return (
                   <div key={s.name} className="grid grid-cols-1 items-end gap-3 rounded-control border border-line p-4 md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
-                    <Checkbox id={`sheet-${i}`} label={`${s.name} (${formatNumber(rowCount)} rækker)`} checked={s.include} disabled={rowCount === 0}
+                    <Checkbox id={`sheet-${i}`} label={t.sheetRows(s.name, formatNumber(rowCount))} checked={s.include} disabled={rowCount === 0}
                       onChange={(e) => update({ include: e.target.checked })} />
-                    <Field id={`market-${i}`} label="Marked">
+                    <Field id={`market-${i}`} label={t.market}>
                       <Input id={`market-${i}`} value={s.market} onChange={(e) => update({ market: e.target.value })} disabled={!s.include} />
                     </Field>
-                    <Field id={`currency-${i}`} label="Valuta for beløb">
+                    <Field id={`currency-${i}`} label={t.currency}>
                       <Select id={`currency-${i}`} value={s.currency} onChange={(e) => update({ currency: e.target.value as Currency })} disabled={!s.include}
                         options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
                     </Field>
-                    <Field id={`country-${i}`} label="Land hvis tomt">
+                    <Field id={`country-${i}`} label={t.countryIfEmpty}>
                       <Select id={`country-${i}`} value={s.defaultCountry} onChange={(e) => update({ defaultCountry: e.target.value })} disabled={!s.include}
-                        options={toOptions(countryLabel)} />
+                        options={toOptions(m.labels.country)} />
                     </Field>
                   </div>
                 );
@@ -356,20 +359,20 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
           </Card>
 
           <Card>
-            <SectionTitle>Kolonner</SectionTitle>
-            <p className="mb-4 text-ink-muted">Kolonnerne er koblet automatisk ud fra overskrifterne. Ret koblingen, hvis noget er forkert.</p>
-            <Table caption="Kobling af kolonner" className="max-h-none">
-              <thead><tr><Th>Kolonne i filen</Th><Th>Eksempler</Th><Th>Bliver til</Th></tr></thead>
+            <SectionTitle>{t.columns}</SectionTitle>
+            <p className="mb-4 text-ink-muted">{t.columnsNote}</p>
+            <Table caption={t.columnsCaption} className="max-h-none">
+              <thead><tr><Th>{t.column}</Th><Th>{t.examples}</Th><Th>{t.becomes}</Th></tr></thead>
               <tbody>
                 {headers.map(([key, { header, examples }]) => (
                   <Tr key={key}>
                     <Td className="font-semibold">{header}</Td>
-                    <Td className="max-w-xs text-sm text-ink-muted"><span className="line-clamp-2 break-words">{examples.join(" · ") || "(tom)"}</span></Td>
+                    <Td className="max-w-xs text-sm text-ink-muted"><span className="line-clamp-2 break-words">{examples.join(" · ") || t.empty}</span></Td>
                     <Td className="min-w-64">
-                      <label htmlFor={`map-${key}`} className="sr-only">Felt for kolonnen {header}</label>
+                      <label htmlFor={`map-${key}`} className="sr-only">{t.fieldFor(header)}</label>
                       <Select id={`map-${key}`} value={mapping[key] ?? "ignore"} options={targetOptions}
-                        error={mapping[key] !== "ignore" && doubleMapped.includes(mapping[key]) ? "Bruges også af en anden kolonne" : undefined}
-                        onChange={(e) => setMapping((m) => ({ ...m, [key]: e.target.value as TargetField }))} />
+                        error={mapping[key] !== "ignore" && doubleMapped.includes(mapping[key]) ? t.usedTwice : undefined}
+                        onChange={(e) => setMapping((prev) => ({ ...prev, [key]: e.target.value as TargetField }))} />
                     </Td>
                   </Tr>
                 ))}
@@ -378,34 +381,34 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
           </Card>
 
           <Card>
-            <SectionTitle>Valg for importen</SectionTitle>
+            <SectionTitle>{t.options}</SectionTitle>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Field id="opt-status" label="Status for kunder uden status i filen">
-                <Select id="opt-status" value={options.status} options={toOptions(organizationStatusLabel)}
+              <Field id="opt-status" label={t.statusIfNone}>
+                <Select id="opt-status" value={options.status} options={toOptions(m.labels.organizationStatus)}
                   onChange={(e) => setOptions({ ...options, status: e.target.value as ImportOptions["status"] })} />
               </Field>
-              <Field id="opt-class" label="Kundeklasse når feltet er tomt">
+              <Field id="opt-class" label={t.classIfEmpty}>
                 <Select id="opt-class" value={options.defaultClass}
-                  options={toOptions(customerClassLabel).map((o) => ({ ...o, label: `Klasse ${o.label}` }))}
+                  options={toOptions(m.labels.customerClass).map((o) => ({ ...o, label: t.classOption(o.label) }))}
                   onChange={(e) => setOptions({ ...options, defaultClass: e.target.value as ImportOptions["defaultClass"] })} />
               </Field>
-              <Field id="opt-manager" label="Kundeansvarlig når sælgeren mangler eller er ukendt">
+              <Field id="opt-manager" label={t.managerIfUnknown}>
                 <Select id="opt-manager" value={options.defaultAccountManagerId} options={users.map((u) => ({ value: u.id, label: u.full_name }))}
                   onChange={(e) => setOptions({ ...options, defaultAccountManagerId: e.target.value })} />
               </Field>
-              <Field id="opt-contact" label="Datoen for seneste besøg/kontakt tæller som"
-                hint="Kun et fysisk besøg nulstiller besøgsuret. Vælg 'Anden kontakt', hvis datoen også kan være et opkald eller en mail.">
+              <Field id="opt-contact" label={t.contactCounts}
+                hint={t.contactHint}>
                 <Select id="opt-contact" value={options.lastContactType}
-                  hint="Kun et fysisk besøg nulstiller besøgsuret. Vælg 'Anden kontakt', hvis datoen også kan være et opkald eller en mail."
-                  options={[{ value: "physical_visit", label: "Fysisk besøg" }, { value: "other", label: "Anden kontakt" }]}
+                  hint={t.contactHint}
+                  options={[{ value: "physical_visit", label: t.physicalVisit }, { value: "other", label: t.otherContact }]}
                   onChange={(e) => setOptions({ ...options, lastContactType: e.target.value as ImportOptions["lastContactType"] })} />
               </Field>
             </div>
           </Card>
 
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" onClick={buildPreview} disabled={busy}>{busy ? "Kontrollerer …" : "Kontrollér rækkerne"}</Button>
-            <Button size="lg" variant="ghost" onClick={reset}>Vælg en anden fil</Button>
+            <Button size="lg" onClick={buildPreview} disabled={busy}>{busy ? t.checking : t.check}</Button>
+            <Button size="lg" variant="ghost" onClick={reset}>{t.otherFile}</Button>
           </div>
         </>
       )}
@@ -414,10 +417,10 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
         <>
           <dl className="grid grid-cols-2 rounded-card border border-line bg-white sm:grid-cols-4">
             {[
-              ["Importeres", counts.create, "ok"],
-              ["Springes over", counts.skip, "neutral"],
-              ["Fejl", counts.error, counts.error ? "overdue" : "neutral"],
-              ["Med bemærkninger", counts.notes, counts.notes ? "soon" : "neutral"],
+              [t.toImport, counts.create, "ok"],
+              [t.toSkip, counts.skip, "neutral"],
+              [t.errors, counts.error, counts.error ? "overdue" : "neutral"],
+              [t.withNotes, counts.notes, counts.notes ? "soon" : "neutral"],
             ].map(([label, value, tone], i) => (
               <div key={String(label)} className={cn("flex flex-col gap-1 p-5", i < 3 && "sm:border-r", "border-dashed border-line")}>
                 <dt className="text-xs font-bold tracking-[0.12em] text-ink-muted uppercase">{label}</dt>
@@ -428,76 +431,75 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
 
           {counts.duplicate + counts.possible > 0 && (
             <Notice kind="info">
-              {counts.duplicate} rækker findes allerede og springes over som standard. {counts.possible > 0 && `${counts.possible} ligner eksisterende kunder og importeres som standard. `}
-              Du kan ændre valget for hver række.
+              {t.duplicatesNote(counts.duplicate, counts.possible)}
             </Notice>
           )}
 
-          <div role="tablist" aria-label="Filtrér rækker" className="flex flex-wrap gap-2">
-            {([["all", `Alle (${counts.total})`], ["notes", `Med bemærkninger (${counts.notes})`], ["duplicate", `Dubletter (${counts.duplicate + counts.possible})`], ["error", `Fejl (${counts.error})`]] as const).map(([key, label]) => (
+          <div role="tablist" aria-label={t.filterLabel} className="flex flex-wrap gap-2">
+            {([["all", t.all(counts.total)], ["notes", t.notesTab(counts.notes)], ["duplicate", t.duplicatesTab(counts.duplicate + counts.possible)], ["error", t.errorsTab(counts.error)]] as const).map(([key, label]) => (
               <button key={key} role="tab" type="button" aria-selected={filter === key} onClick={() => setFilter(key)}
                 className={buttonClasses(filter === key ? "primary" : "secondary")}>{label}</button>
             ))}
           </div>
 
-          <Table caption="Forhåndsvisning af importen">
-            <thead><tr><Th>Række</Th><Th>Kunde</Th><Th>Land</Th><Th>Klasse</Th><Th>Resultat</Th><Th>Bemærkninger</Th></tr></thead>
+          <Table caption={t.previewCaption}>
+            <thead><tr><Th>{t.row}</Th><Th>{t.customer}</Th><Th>{t.country}</Th><Th>{t.class}</Th><Th>{t.result}</Th><Th>{t.notes}</Th></tr></thead>
             <tbody>
               {visible.slice(0, 500).map((r) => {
                 const s = rowStatus(r);
                 return (
                   <Tr key={r.index}>
                     <Td className="text-sm whitespace-nowrap text-ink-muted">{r.sheet} · {r.excelRow}</Td>
-                    <Td className="font-semibold">{r.values?.name ?? <span className="text-ink-muted">(intet navn)</span>}</Td>
+                    <Td className="font-semibold">{r.values?.name ?? <span className="text-ink-muted">{t.noName}</span>}</Td>
                     <Td>{r.values?.country}</Td>
                     <Td>{r.values?.customer_class}</Td>
                     <Td className="min-w-48">
                       {s === "error" ? (
-                        <Badge tone="overdue" icon={<AlertTriangle size={15} aria-hidden />}>Fejl</Badge>
+                        <Badge tone="overdue" icon={<AlertTriangle size={15} aria-hidden />}>{t.error}</Badge>
                       ) : s === "new" ? (
-                        <Badge tone="ok" icon={<CheckCircle2 size={15} aria-hidden />}>Ny kunde</Badge>
+                        <Badge tone="ok" icon={<CheckCircle2 size={15} aria-hidden />}>{t.newCustomer}</Badge>
                       ) : (
                         <div className="flex flex-col items-start gap-2">
                           <Badge tone={s === "duplicate" ? "neutral" : "soon"} icon={<Copy size={15} aria-hidden />}>
-                            {s === "duplicate" ? "Dublet" : "Mulig dublet"}
+                            {s === "duplicate" ? t.duplicate : t.possibleDuplicate}
                           </Badge>
-                          <label htmlFor={`dec-${r.index}`} className="sr-only">Hvad skal der ske med {r.values?.name}</label>
+                          <label htmlFor={`dec-${r.index}`} className="sr-only">{t.whatToDo(r.values?.name ?? "")}</label>
                           <Select id={`dec-${r.index}`} value={r.decision} className="min-h-10 py-1 text-sm"
-                            options={[{ value: "skip", label: "Spring over" }, { value: "create", label: "Opret alligevel" }]}
+                            options={[{ value: "skip", label: t.skip }, { value: "create", label: t.createAnyway }]}
                             onChange={(e) => setDecision(r.index, e.target.value as Decision)} />
                         </div>
                       )}
                     </Td>
                     <Td className="max-w-md text-sm">
-                      {r.errors.map((t) => <p key={t} className="font-semibold text-overdue">{t}</p>)}
+                      {r.errors.map((x) => <p key={x} className="font-semibold text-overdue">{x}</p>)}
                       {s === "duplicate" || s === "possible" ? (
                         <p>
-                          {r.inFile ? duplicateText(r) : r.matches.map((m, i) => (
-                            <span key={m.organization_id}>
+                          {r.inFile ? duplicateText(r) : r.matches.map((match, i) => (
+                            <span key={match.organization_id}>
                               {i > 0 && ", "}
-                              {m.match === "registration" ? "Samme CVR/reg.nr. som " : m.match === "name" ? "Samme navn som " : "Ligner "}
-                              <Link href={`/kunder/${m.organization_id}`} target="_blank" className="text-navy underline">{m.organization_name}</Link>
+                              {match.match === "registration" ? t.sameRegAsCap : match.match === "name" ? t.sameNameAsCap : t.looksLikeCap}
+                              <Link href={`/kunder/${match.organization_id}`} target="_blank" className="text-navy underline">{match.organization_name}</Link>
                             </span>
                           ))}
                         </p>
                       ) : null}
-                      {r.warnings.map((t) => <p key={t} className="text-soon">{t}</p>)}
+                      {r.warnings.map((x) => <p key={x} className="text-soon">{x}</p>)}
                     </Td>
                   </Tr>
                 );
               })}
             </tbody>
           </Table>
-          {visible.length > 500 && <p className="text-ink-muted">Viser de første 500 af {formatNumber(visible.length)} rækker. Alle rækker importeres.</p>}
+          {visible.length > 500 && <p className="text-ink-muted">{t.first500(formatNumber(visible.length))}</p>}
 
           <div className="sticky bottom-16 z-10 flex flex-wrap gap-3 rounded-card border border-line bg-white p-4 lg:bottom-0">
             <Button size="lg" onClick={runImport} disabled={counts.create === 0} icon={<Upload size={18} aria-hidden />}>
-              Importér {formatNumber(counts.create)} {counts.create === 1 ? "kunde" : "kunder"}
+              {t.importN(formatNumber(counts.create), counts.create)}
             </Button>
-            <Button size="lg" variant="secondary" onClick={() => setStep("setup")}>Tilbage til kolonner</Button>
+            <Button size="lg" variant="secondary" onClick={() => setStep("setup")}>{t.backToColumns}</Button>
             <Button size="lg" variant="ghost" icon={<Download size={18} aria-hidden />}
-              onClick={() => downloadCsv("import-kontrol.csv", [["Faneblad", "Række", "Kunde", "Bemærkning"], ...reportRows().map((r) => [r.sheet, String(r.row), r.name, r.reason])])}>
-              Hent rapport
+              onClick={() => downloadCsv(t.reportFile, [t.reportHeaders, ...reportRows().map((r) => [r.sheet, String(r.row), r.name, r.reason])])}>
+              {t.report}
             </Button>
           </div>
         </>
@@ -505,31 +507,31 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
 
       {step === "running" && (
         <Card>
-          <SectionTitle>Importerer …</SectionTitle>
+          <SectionTitle>{t.importing}</SectionTitle>
           <div className="h-3 overflow-hidden rounded-full bg-neutral-bg" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}
-            aria-label="Fremdrift">
+            aria-label={t.progress}>
             <div className="h-full bg-navy transition-all" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
           </div>
-          <p className="mt-3 tabular text-ink-muted">{formatNumber(progress.done)} af {formatNumber(progress.total)} kunder</p>
+          <p className="mt-3 tabular text-ink-muted">{t.progressOf(formatNumber(progress.done), formatNumber(progress.total))}</p>
         </Card>
       )}
 
       {step === "done" && result && (
         <Card>
-          <SectionTitle>Importen er færdig</SectionTitle>
+          <SectionTitle>{t.finished}</SectionTitle>
           <div className="flex flex-col gap-4">
             <Notice kind={result.created > 0 ? "success" : "info"}>
-              {formatNumber(result.created)} kunder er importeret. {formatNumber(result.skipped)} rækker er sprunget over eller havde fejl.
+              {t.finishedNote(formatNumber(result.created), formatNumber(result.skipped))}
             </Notice>
             <div className="flex flex-wrap gap-3">
-              <Link href="/kunder" className={buttonClasses("primary")}>Se kunderne</Link>
+              <Link href="/kunder" className={buttonClasses("primary")}>{t.seeCustomers}</Link>
               <Button variant="secondary" icon={<Download size={18} aria-hidden />}
-                onClick={() => downloadCsv("import-rapport.csv", [["Faneblad", "Række", "Kunde", "Bemærkning"], ...reportRows().map((r) => [r.sheet, String(r.row), r.name, r.reason])])}>
-                Hent fejlrapport
+                onClick={() => downloadCsv(t.errorReportFile, [t.reportHeaders, ...reportRows().map((r) => [r.sheet, String(r.row), r.name, r.reason])])}>
+                {t.errorReport}
               </Button>
-              <Button variant="ghost" onClick={reset} icon={<CircleSlash size={18} aria-hidden />}>Ny import</Button>
+              <Button variant="ghost" onClick={reset} icon={<CircleSlash size={18} aria-hidden />}>{t.newImport}</Button>
             </div>
-            <p className="text-ink-muted">Fortryder du, kan importen rulles tilbage under &quot;Tidligere importer&quot; nedenfor.</p>
+            <p className="text-ink-muted">{t.undoNote}</p>
           </div>
         </Card>
       )}

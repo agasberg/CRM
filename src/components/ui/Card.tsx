@@ -19,7 +19,7 @@ export function SectionTitle({ children, actions, id }: { children: ReactNode; a
 }
 
 /** Highlighted "Vigtig info og aftaler" card with orange accent border. */
-export function KeyInfoCard({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function KeyInfoCard({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
     <section
       aria-labelledby="key-info-title"
@@ -27,7 +27,7 @@ export function KeyInfoCard({ children, actions }: { children: ReactNode; action
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="key-info-title" className="text-xs font-bold tracking-[0.12em] text-accent-text uppercase">
-          Vigtig info og aftaler
+          {title}
         </h2>
         {actions}
       </div>

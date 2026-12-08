@@ -2,6 +2,9 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { applyListFilters } from "@/lib/data/organizations";
 import type { ListParams } from "@/domain/organizations/list-params";
+import type { Messages } from "@/i18n/messages";
+import type { Locale } from "@/i18n/locales";
+import { formatNumber } from "@/lib/format";
 import type {
   AuditEntry, HistoryCustomer, HistoryData, HistoryInteraction, HistoryOptions, HistorySalesCase, HistoryTask,
 } from "@/domain/organizations/history-export";
@@ -33,7 +36,7 @@ export async function historyCustomers(sel: { id: string } | { list: ListParams 
 }
 
 /** Collect everything the admin asked for. Deleted records are left out (their deletion is in the change log). */
-export async function loadHistory(customers: HistoryCustomer[], opt: HistoryOptions): Promise<HistoryData> {
+export async function loadHistory(m: Messages, locale: Locale, customers: HistoryCustomer[], opt: HistoryOptions): Promise<HistoryData> {
   const supabase = await createClient();
   const ids = customers.map((c) => c.id);
   const groups = chunk(ids, idChunk);
@@ -41,7 +44,7 @@ export async function loadHistory(customers: HistoryCustomer[], opt: HistoryOpti
   const truncated: string[] = [];
   const cap = <T,>(rows: T[], what: string) => {
     if (rows.length <= max) return rows;
-    truncated.push(`${what}: kun de første ${max.toLocaleString("da-DK")} rækker er med. Vælg en kortere periode eller færre kunder.`);
+    truncated.push(m.excel.info.truncated(what, formatNumber(max, locale)));
     return rows.slice(0, max);
   };
   const want = (p: HistoryOptions["parts"][number]) => opt.parts.includes(p);
@@ -61,7 +64,7 @@ export async function loadHistory(customers: HistoryCustomer[], opt: HistoryOpti
       if (rows.length > max) break;
     }
     rows.sort((a, b) => (a.occurred_on < b.occurred_on ? -1 : a.occurred_on > b.occurred_on ? 1 : 0));
-    return cap(rows, "Interaktioner");
+    return cap(rows, m.excel.history.sheets.interactions);
   }
 
   // Open cases always; closed ones if they were created or closed in the period.
@@ -76,7 +79,7 @@ export async function loadHistory(customers: HistoryCustomer[], opt: HistoryOpti
       rows.push(...(data ?? []));
       if (rows.length > max) break;
     }
-    return cap(rows, "Salgssager");
+    return cap(rows, m.excel.history.sheets.salesCases);
   }
 
   // Reminders and planned visits dated in the period, plus everything still open.
@@ -102,7 +105,7 @@ export async function loadHistory(customers: HistoryCustomer[], opt: HistoryOpti
       if (rows.length > max) break;
     }
     rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    return cap(rows, "Påmindelser og besøg");
+    return cap(rows, m.excel.history.sheets.tasks);
   }
 
   // The change log is fetched through a database function (admin only), which also
@@ -116,7 +119,7 @@ export async function loadHistory(customers: HistoryCustomer[], opt: HistoryOpti
       if (rows.length > max) break;
     }
     rows.sort((a, b) => (a.occurred_at < b.occurred_at ? -1 : a.occurred_at > b.occurred_at ? 1 : 0));
-    return cap(rows, "Ændringslog");
+    return cap(rows, m.excel.history.sheets.audit);
   }
 
   const [i, s, t, a] = await Promise.all([

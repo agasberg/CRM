@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/Field";
 import { buttonClasses } from "@/components/ui/Button";
-import { customerClassLabel, organizationStatusLabel, toOptions } from "@/i18n/da";
+import { useMessages } from "@/i18n/client";
+import { toOptions } from "@/i18n/messages";
+import { visitFilters } from "@/domain/organizations/list-params";
 import type { ListParams } from "@/domain/organizations/list-params";
 
 type Props = {
@@ -16,20 +18,15 @@ type Props = {
   meId: string;
 };
 
-const visitOptions = [
-  { value: "forfalden", label: "Forfaldne (inkl. aldrig besøgt)" },
-  { value: "aldrig", label: "Aldrig besøgt" },
-  { value: "snart", label: "Snart" },
-  { value: "iorden", label: "I orden" },
-  { value: "ingen", label: "Ingen faste besøg" },
-];
-
 /**
  * Search and filters for the customer list. A normal GET form, so it works
  * without JavaScript; with JavaScript, filters apply as soon as they change.
  * Shortcut: press "/" anywhere to jump to the search field.
  */
 export function ListFilters({ params, users, markets, groups, meId }: Props) {
+  const messages = useMessages();
+  const m = messages.customers.filters;
+  const visitOptions = (Object.keys(visitFilters) as (keyof typeof visitFilters)[]).map((value) => ({ value, label: m.visit[value] }));
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -58,7 +55,7 @@ export function ListFilters({ params, users, markets, groups, meId }: Props) {
       <input type="hidden" name="retning" value={params.retning} />
       <div className="relative">
         <label htmlFor="q" className="sr-only">
-          Søg efter kunde, CVR, by eller kontaktperson
+          {m.searchLabel}
         </label>
         <Search size={20} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted" />
         <input
@@ -67,7 +64,7 @@ export function ListFilters({ params, users, markets, groups, meId }: Props) {
           name="q"
           type="search"
           defaultValue={params.q}
-          placeholder="Søg kunde, CVR, by, kontakt …"
+          placeholder={m.searchPlaceholder}
           aria-keyshortcuts="/"
           className="min-h-12 w-full rounded-control border border-line bg-white pr-3 pl-10 text-base hover:border-ink-muted"
         />
@@ -80,33 +77,33 @@ export function ListFilters({ params, users, markets, groups, meId }: Props) {
           aria-controls="list-filters"
           onClick={() => setShowFilters((v) => !v)}
         >
-          <SlidersHorizontal size={18} aria-hidden /> Filtre{activeSelects > 0 ? ` (${activeSelects})` : ""}
+          <SlidersHorizontal size={18} aria-hidden /> {m.filters}{activeSelects > 0 ? ` (${activeSelects})` : ""}
         </button>
-        <button type="submit" className={buttonClasses("secondary")}>Søg</button>
+        <button type="submit" className={buttonClasses("secondary")}>{m.search}</button>
         <Link href={params.ansvarlig === meId ? "/kunder" : `/kunder?ansvarlig=${meId}`}
           className={buttonClasses(params.ansvarlig === meId ? "primary" : "ghost")} aria-current={params.ansvarlig === meId ? "page" : undefined}>
-          <UserRound size={18} aria-hidden /> Mine kunder
+          <UserRound size={18} aria-hidden /> {m.mine}
         </Link>
         {hasFilters && (
           <Link href="/kunder" className={buttonClasses("ghost")}>
-            <X size={18} aria-hidden /> Nulstil filtre
+            <X size={18} aria-hidden /> {m.reset}
           </Link>
         )}
       </div>
       <div id="list-filters" className={`${showFilters ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid ${groups.length || params.koncern ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
-        <Select id="ansvarlig" aria-label="Kundeansvarlig" defaultValue={params.ansvarlig} onChange={submit}
-          placeholder="Alle ansvarlige" options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
-        <Select id="klasse" aria-label="Kundeklasse" defaultValue={params.klasse} onChange={submit}
-          placeholder="Alle klasser" options={toOptions(customerClassLabel).map((o) => ({ ...o, label: `Klasse ${o.label}` }))} />
-        <Select id="status" aria-label="Status" defaultValue={params.status} onChange={submit}
-          placeholder="Alle statusser" options={toOptions(organizationStatusLabel)} />
-        <Select id="marked" aria-label="Marked" defaultValue={params.marked} onChange={submit}
-          placeholder="Alle markeder" options={markets.map((m) => ({ value: m, label: m }))} />
-        <Select id="besoeg" aria-label="Besøgsstatus" defaultValue={params.besoeg} onChange={submit}
-          placeholder="Alle besøgsstatusser" options={visitOptions} />
+        <Select id="ansvarlig" aria-label={m.manager} defaultValue={params.ansvarlig} onChange={submit}
+          placeholder={m.allManagers} options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
+        <Select id="klasse" aria-label={m.customerClass} defaultValue={params.klasse} onChange={submit}
+          placeholder={m.allClasses} options={toOptions(messages.labels.customerClass).map((o) => ({ ...o, label: m.classOption(o.label) }))} />
+        <Select id="status" aria-label={m.status} defaultValue={params.status} onChange={submit}
+          placeholder={m.allStatuses} options={toOptions(messages.labels.organizationStatus)} />
+        <Select id="marked" aria-label={m.market} defaultValue={params.marked} onChange={submit}
+          placeholder={m.allMarkets} options={markets.map((m) => ({ value: m, label: m }))} />
+        <Select id="besoeg" aria-label={m.visitStatus} defaultValue={params.besoeg} onChange={submit}
+          placeholder={m.allVisitStatuses} options={visitOptions} />
         {(groups.length > 0 || params.koncern) && (
-          <Select id="koncern" aria-label="Koncern" defaultValue={params.koncern} onChange={submit}
-            placeholder="Alle koncerner" options={groups.map((g) => ({ value: g.id, label: g.name }))} />
+          <Select id="koncern" aria-label={m.group} defaultValue={params.koncern} onChange={submit}
+            placeholder={m.allGroups} options={groups.map((g) => ({ value: g.id, label: g.name }))} />
         )}
       </div>
     </form>

@@ -2,6 +2,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "./Button";
 import { Notice } from "./Notice";
+import { useMessages } from "@/i18n/client";
 
 /**
  * A button that asks "Er du sikker?" in a dialog before running an action.
@@ -24,6 +25,7 @@ export function ConfirmButton({
   variant?: ButtonVariant;
   onConfirm: () => Promise<{ message?: string } | void>;
 }) {
+  const m = useMessages().common;
   const ref = useRef<HTMLDialogElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function ConfirmButton({
         <div className="mb-4">{body}</div>
         {error && <Notice kind="error" className="mb-4">{error}</Notice>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={() => ref.current?.close()} autoFocus>Annullér</Button>
+          <Button variant="ghost" onClick={() => ref.current?.close()} autoFocus>{m.cancel}</Button>
           <Button
             variant={variant === "danger" ? "danger" : "primary"}
             disabled={pending}
@@ -53,7 +55,7 @@ export function ConfirmButton({
               })
             }
           >
-            {pending ? "Arbejder …" : confirmLabel}
+            {pending ? m.working : confirmLabel}
           </Button>
         </div>
       </dialog>

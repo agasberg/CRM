@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { autoMap, normalizeHeader } from "@/domain/import/fields";
+import { da } from "@/i18n/da";
 import { buildRow, matchUser, type ImportOptions, type SheetSettings } from "@/domain/import/rows";
 import { findInFileDuplicates, normalizeCompanyName } from "@/domain/import/duplicates";
 import {
@@ -144,7 +145,7 @@ describe("building a customer row", () => {
   const sheet: SheetSettings = { name: "Benelux", market: "Benelux", currency: "EUR", defaultCountry: "NL" };
   const options: ImportOptions = { status: "prospect", lastContactType: "physical_visit", defaultClass: "C", defaultAccountManagerId: users[0].id };
   const mapping = autoMap(realHeaders);
-  const row = (cells: unknown[]) => buildRow(cells as never[], mapping, sheet, options, users, { index: 0, excelRow: 2 });
+  const row = (cells: unknown[]) => buildRow(cells as never[], mapping, sheet, options, users, { index: 0, excelRow: 2 }, da);
 
   it("builds a complete row from the real sheet layout", () => {
     const r = row([

@@ -43,18 +43,18 @@ function splitHeader(name: string, all: { excelRow: number; cells: Cell[] }[]): 
 }
 
 export async function readWorkbook(file: File): Promise<Sheet[]> {
-  if (file.size > MAX_FILE_BYTES) throw new Error("Filen er større end 10 MB.");
+  if (file.size > MAX_FILE_BYTES) throw new Error("tooLarge");
   const lower = file.name.toLowerCase();
   if (lower.endsWith(".csv") || lower.endsWith(".txt")) return [await readCsv(file)];
   if (!lower.endsWith(".xlsx")) {
-    throw new Error("Kun .xlsx og .csv kan importeres. Gem filen som Excel-projektmappe (.xlsx) og prøv igen.");
+    throw new Error("wrongType");
   }
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(await file.arrayBuffer());
   } catch {
-    throw new Error("Filen kunne ikke læses. Er den beskadiget eller beskyttet med adgangskode?");
+    throw new Error("unreadable");
   }
   const sheets: Sheet[] = [];
   wb.eachSheet((ws) => {

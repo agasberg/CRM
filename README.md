@@ -75,6 +75,7 @@ Ca. 1–2 timer. Tag punkterne i rækkefølge, og sæt kryds i tjeklisten i `doc
 6. **Authentication → Policies / Password:** minimumslængde 10, krav om små og store bogstaver og tal.
 7. **Authentication → URL Configuration:** *Site URL* = jeres adresse (fx `https://crm.firma.dk`). Under *Redirect URLs* tilføjes `https://crm.firma.dk/**` (bruges af *Glemt adgangskode*).
 8. **Authentication → SMTP:** indtast firmaets SMTP (fx Microsoft 365). Det bruges til *Glemt adgangskode*. Uden SMTP sender Supabase kun få mails i timen.
+   **Authentication → Emails → Reset password:** emne `Nulstil din adgangskode / Reset your password`, og indsæt indholdet af `supabase/templates/recovery.html` (mailen er på dansk og engelsk).
 9. **Organization → Legal:** accepter databehandleraftalen (DPA).
 10. Notér fra *Project Settings → API*: *Project URL*, *publishable key* og *secret key*. Notér fra *Database → Connect*: connection string (*Session pooler*).
 
@@ -108,12 +109,12 @@ Herefter lægger Vercel automatisk ny kode i drift, hver gang der kommer kode p�
 
 ```
 supabase/migrations/   Databaseskema som nummererede SQL-filer (kan køres på enhver PostgreSQL)
-src/app/               Sider (adresserne er på dansk: /kunder, /konto …)
+src/app/[lang]/        Sider (adresserne er på dansk: /kunder, /konto … og er de samme på begge sprog)
 src/components/        Genbrugelige komponenter (ui/ = designsystemet)
 src/domain/            Forretningsregler og validering
 src/lib/               Database-adgang, login, formatering
 src/theme/tokens.css   ALLE farver og designværdier
-src/i18n/da.ts         Danske tekster for databaseværdier
+src/i18n/da/  en/     ALLE tekster på dansk og engelsk, én fil pr. område (se docs/fase-12.md)
 src/config/app.ts      App-navn, logo, tidszone
 tests/                 unit/ · db/ (databaseregler og sikkerhed) · e2e/ (browser)
 scripts/               Opret bruger, demodata, ikoner

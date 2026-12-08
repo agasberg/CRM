@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
-import { interactionTypeLabel, visitExemptionReasonLabel, type VisitState } from "@/i18n/da";
-import { addDaysIso, formatDate, toDanishIsoDate } from "@/lib/format";
-import { cancelPlannedVisit, planVisit } from "@/app/(app)/kunder/[id]/actions";
+import type { VisitState } from "@/i18n/da/labels";
+import { useFormat, useMessages } from "@/i18n/client";
+import { addDaysIso, toDanishIsoDate } from "@/lib/format";
+import { cancelPlannedVisit, planVisit } from "@/app/[lang]/(app)/kunder/[id]/actions";
 import type { PlannedVisit } from "@/lib/data/customer-card";
 import type { FieldErrors } from "@/domain/organizations/schema";
 import type { Database } from "@/lib/supabase/database.types";
@@ -39,6 +40,9 @@ export type VisitInfo = {
 
 /** The "Besøg" box on the customer card: next visit, planned visits, exemption. */
 export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; info: VisitInfo; planned: PlannedVisit[]; canWrite: boolean }) {
+  const m = useMessages();
+  const t = m.card.visits;
+  const { date: formatDate } = useFormat();
   const router = useRouter();
   const [editing, setEditing] = useState<{ id: string | null; date: string } | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -47,8 +51,8 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
   const today = toDanishIsoDate();
 
   const sourceText =
-    info.source === "planned" ? "Planlagt"
-    : info.source === "calculated" ? `Beregnet: seneste besøg + ${info.intervalMonths} mdr. (klasse ${info.customerClass})`
+    info.source === "planned" ? t.planned
+    : info.source === "calculated" ? t.calculated(info.intervalMonths, info.customerClass)
     : "";
 
   function save(formData: FormData) {
@@ -61,74 +65,73 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
       }
       setErrors({});
       setEditing(null);
-      setNotice({ kind: "success", text: res.message ?? "Gemt." });
+      setNotice({ kind: "success", text: res.message ?? t.saved });
       router.refresh();
     });
   }
 
   return (
     <Card>
-      <SectionTitle>Besøg</SectionTitle>
+      <SectionTitle>{t.title}</SectionTitle>
       {notice && <Notice kind={notice.kind} className="mb-3">{notice.text}</Notice>}
       <dl className="flex flex-col gap-4">
         <div>
-          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">Næste besøg</dt>
+          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">{t.next}</dt>
           <dd className="mt-1 flex flex-col items-start gap-1">
             {info.nextVisitOn && <span className="text-lg font-semibold tabular">{formatDate(info.nextVisitOn)}</span>}
             {sourceText && <span className="text-sm text-ink-muted">{sourceText}</span>}
             {info.state !== "none" && <VisitStateBadge state={info.state} plannedLate={info.plannedAfterDue} />}
             {info.plannedAfterDue && info.dueByClassOn && (
               <span className="text-sm text-soon">
-                Klasse {info.customerClass} kræver besøg senest {formatDate(info.dueByClassOn)}. Det planlagte besøg ligger efter
-                {info.dueByClassOn < today ? ", så kunden tæller som forfalden." : "."}
+                {t.plannedLate(info.customerClass, formatDate(info.dueByClassOn), info.dueByClassOn < today)}
               </span>
             )}
             {info.state === "none" && !info.nextVisitOn && (
-              <span className="text-ink-muted">Kun aktive kunder får automatiske besøg. Et besøg kan planlægges manuelt.</span>
+              <span className="text-ink-muted">{t.onlyActive}</span>
             )}
           </dd>
         </div>
 
         {info.policy === "none" && (
           <div className="rounded-control bg-neutral-bg p-3 text-sm">
-            <p className="font-semibold">Ingen faste besøg: {info.exemptionReason && visitExemptionReasonLabel[info.exemptionReason]}</p>
+            <p className="font-semibold">{t.noRegular(info.exemptionReason ? m.labels.visitExemptionReason[info.exemptionReason] : "")}</p>
             {info.exemptionNote && <p>{info.exemptionNote}</p>}
             {info.reviewOn && (
               <p className={info.reviewOn <= today ? "font-semibold text-overdue" : "text-ink-muted"}>
-                Genovervejes {formatDate(info.reviewOn)}{info.reviewOn <= today ? " – tid til at tage stilling" : ""}
+                {t.review(formatDate(info.reviewOn), info.reviewOn <= today)}
               </p>
             )}
-            <p className="text-ink-muted">Ændres under Rediger → Besøgsfrekvens.</p>
+            <p className="text-ink-muted">{t.changeHint}</p>
           </div>
         )}
 
         {planned.length > 0 && (
           <div>
-            <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">Planlagte besøg</dt>
+            <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">{t.plannedVisits}</dt>
             <dd>
               <ul className="mt-1 flex flex-col">
                 {planned.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-b-0">
                     <span>
                       <span className={`font-semibold tabular ${p.planned_on < today ? "text-overdue" : ""}`}>{formatDate(p.planned_on)}</span>
-                      {p.planned_on < today && <span className="text-sm text-overdue"> (overskredet)</span>}
+                      {p.planned_on < today && <span className="text-sm text-overdue">{t.exceeded}</span>}
                       {p.note && <span className="block text-sm text-ink-muted">{p.note}</span>}
                     </span>
                     <span className="flex flex-wrap gap-1">
-                      <a href={`/api/kalender/besoeg/${p.id}`} download title="Hent som kalenderfil (Outlook, Google, iPhone)"
+                      <a href={`/api/kalender/besoeg/${p.id}`} download title={t.calendarTitle}
                         className="inline-flex min-h-10 items-center gap-1 rounded-control px-2 text-sm font-semibold text-navy hover:bg-navy-tint">
-                        <CalendarPlus size={16} aria-hidden /> Kalender<span className="sr-only">: besøg {formatDate(p.planned_on)}</span>
+                        <CalendarPlus size={16} aria-hidden /> {t.calendar}<span className="sr-only">{t.calendarSr(formatDate(p.planned_on))}</span>
                       </a>
                       {canWrite && (
                         <>
                         <Button variant="ghost" className="min-h-10 px-2 text-sm" icon={<Pencil size={16} aria-hidden />}
-                          onClick={() => setEditing({ id: p.id, date: p.planned_on })}>Flyt</Button>
+                          onClick={() => setEditing({ id: p.id, date: p.planned_on })}>{t.move}</Button>
                         <Button variant="ghost" className="min-h-10 px-2 text-sm text-overdue" icon={<CalendarX size={16} aria-hidden />} disabled={pending}
                           onClick={() => start(async () => {
                             const res = await cancelPlannedVisit(orgId, p.id);
                             setNotice({ kind: res.ok ? "success" : "error", text: res.message ?? "" });
                             router.refresh();
-                          })}>Aflys</Button>
+                          })}>{t.cancel}</Button>
                         </>
                       )}
                     </span>
@@ -140,15 +143,15 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
         )}
 
         <div>
-          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">Seneste fysiske besøg</dt>
+          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">{t.lastPhysical}</dt>
           <dd>{info.lastPhysicalVisitOn ? formatDate(info.lastPhysicalVisitOn) : <span className="text-ink-muted">–</span>}</dd>
         </div>
         <div>
-          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">Seneste kontakt (alle typer)</dt>
-          <dd>{info.lastContactOn ? `${formatDate(info.lastContactOn)} · ${info.lastContactType ? interactionTypeLabel[info.lastContactType] : ""}` : <span className="text-ink-muted">–</span>}</dd>
+          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">{t.lastContact}</dt>
+          <dd>{info.lastContactOn ? `${formatDate(info.lastContactOn)} · ${info.lastContactType ? m.labels.interactionType[info.lastContactType] : ""}` : <span className="text-ink-muted">–</span>}</dd>
         </div>
         <div>
-          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">Åbne salgsmuligheder</dt>
+          <dt className="text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">{t.openOpportunities}</dt>
           <dd className="tabular">{info.openOpportunities}</dd>
         </div>
       </dl>
@@ -156,23 +159,23 @@ export function VisitPanel({ orgId, info, planned, canWrite }: { orgId: string; 
       {canWrite && (
         editing ? (
           <form action={save} className="mt-4 flex flex-col gap-3 rounded-control bg-cream p-4" noValidate>
-            <Field id="planned_on" label={editing.id ? "Ny dato" : "Dato for besøg"} error={errors.planned_on}>
+            <Field id="planned_on" label={editing.id ? t.newDate : t.visitDate} error={errors.planned_on}>
               <Input id="planned_on" type="date" defaultValue={editing.date} min={today} error={errors.planned_on} autoFocus />
             </Field>
             {!editing.id && (
-              <Field id="plan-note" label="Note (valgfri)">
-                <Input id="plan-note" name="note" placeholder="fx Gennemgang af rammeaftale" />
+              <Field id="plan-note" label={t.note}>
+                <Input id="plan-note" name="note" placeholder={t.notePlaceholder} />
               </Field>
             )}
             <div className="flex gap-2">
-              <Button type="submit" disabled={pending}>{editing.id ? "Flyt besøg" : "Planlæg"}</Button>
-              <Button variant="ghost" onClick={() => { setEditing(null); setErrors({}); }}>Annullér</Button>
+              <Button type="submit" disabled={pending}>{editing.id ? t.moveVisit : t.plan}</Button>
+              <Button variant="ghost" onClick={() => { setEditing(null); setErrors({}); }}>{m.common.cancel}</Button>
             </div>
           </form>
         ) : (
           <Button variant="secondary" className="mt-4" icon={<CalendarPlus size={18} aria-hidden />}
             onClick={() => setEditing({ id: null, date: info.nextVisitOn && info.nextVisitOn >= today ? info.nextVisitOn : addDaysIso(today, 7) })}>
-            Planlæg besøg
+            {t.planVisit}
           </Button>
         )
       )}

@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { cn } from "@/components/ui/cn";
-import { salesOutcomeLabel, salesStageLabel } from "@/i18n/da";
-import { formatDate, formatMoney, formatMoneyTotals, toDanishIsoDate } from "@/lib/format";
+import { toDanishIsoDate, type Formatters } from "@/lib/format";
+import { useFormat, useMessages } from "@/i18n/client";
 import type { SalesStage } from "@/domain/sales/schema";
 import type { SalesCaseRow } from "@/lib/data/sales";
-import { deleteSalesCase } from "@/app/(app)/pipeline/actions";
+import { deleteSalesCase } from "@/app/[lang]/(app)/pipeline/actions";
 import { MoveDialog, SalesCaseDialog } from "./SalesDialogs";
 
 type Option = { id: string; name: string };
@@ -21,8 +21,8 @@ type CustomerOption = Option & { currency?: string | null };
 const outcomeTone = { won: "ok", lost: "overdue", cancelled: "neutral" } as const;
 
 /** Column total per currency (amounts in different currencies are never added together). */
-function total(rows: SalesCaseRow[], stage: SalesStage) {
-  return formatMoneyTotals(rows.map((r) => ({
+function total(f: Formatters, rows: SalesCaseRow[], stage: SalesStage) {
+  return f.moneyTotals(rows.map((r) => ({
     currency: r.currency,
     amount: stage === "closed" ? (r.outcome === "won" ? r.final_amount : null) : r.amount,
   })));
@@ -30,6 +30,8 @@ function total(rows: SalesCaseRow[], stage: SalesStage) {
 
 /** One card on the board / one row in lists. */
 export function SaleSummary({ s, today, showCustomer = true }: { s: SalesCaseRow; today: string; showCustomer?: boolean }) {
+  const m = useMessages();
+  const { date: formatDate, money: formatMoney } = useFormat();
   const late = s.stage === "opportunity" && s.expected_close_date && s.expected_close_date < today;
   return (
     <div className="min-w-0">
@@ -42,7 +44,7 @@ export function SaleSummary({ s, today, showCustomer = true }: { s: SalesCaseRow
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         {s.stage === "closed" && s.outcome ? (
           <>
-            <Badge tone={outcomeTone[s.outcome]}>{salesOutcomeLabel[s.outcome]}</Badge>
+            <Badge tone={outcomeTone[s.outcome]}>{m.labels.salesOutcome[s.outcome]}</Badge>
             {s.outcome === "won" && <span className="font-semibold tabular">{formatMoney(s.final_amount, s.currency)}</span>}
             <span className="text-ink-muted">{formatDate(s.closed_on)}</span>
           </>
@@ -50,8 +52,8 @@ export function SaleSummary({ s, today, showCustomer = true }: { s: SalesCaseRow
           <>
             {s.amount !== null && <span className="font-semibold tabular">{formatMoney(s.amount, s.currency)}</span>}
             {s.expected_close_date && (
-              late ? <Badge tone="overdue" icon={<AlertTriangle size={14} aria-hidden />}>Lukkedato {formatDate(s.expected_close_date)} overskredet</Badge>
-                : <span className="text-ink-muted">Forventet lukket {formatDate(s.expected_close_date)}</span>
+              late ? <Badge tone="overdue" icon={<AlertTriangle size={14} aria-hidden />}>{m.sales.lateBadge(formatDate(s.expected_close_date))}</Badge>
+                : <span className="text-ink-muted">{m.sales.expectedClose(formatDate(s.expected_close_date))}</span>
             )}
           </>
         )}
@@ -71,6 +73,11 @@ export function Pipeline({
   currentUserId: string;
   canWrite: boolean;
 }) {
+  const messages = useMessages();
+  const t = messages.sales;
+  const l = messages.labels;
+  const f = useFormat();
+  const { date: formatDate, money: formatMoney } = f;
   const router = useRouter();
   const today = toDanishIsoDate();
   const [move, setMove] = useState<{ sale: SalesCaseRow; target: SalesStage } | null>(null);
@@ -117,16 +124,16 @@ export function Pipeline({
 
   const moveMenu = (s: SalesCaseRow) => canWrite && (
     <label className="block min-w-0 flex-1">
-      <span className="sr-only">Flyt {s.title}</span>
+      <span className="sr-only">{t.moveLabel(s.title)}</span>
       <select
         value=""
         onClick={(e) => e.stopPropagation()}
         onChange={(e) => { if (e.target.value) requestMove(s, e.target.value as SalesStage); }}
         className="min-h-10 w-full rounded-control border border-line bg-white px-2 text-sm text-navy"
       >
-        <option value="">Flyt til …</option>
-        {(["lead", "opportunity", "closed"] as const).filter((t) => t !== s.stage || t === "closed").map((t) => (
-          <option key={t} value={t}>{t === "closed" ? (s.stage === "closed" ? "Ret udfald" : "Afslut") : salesStageLabel[t]}</option>
+        <option value="">{t.moveTo}</option>
+        {(["lead", "opportunity", "closed"] as const).filter((k) => k !== s.stage || k === "closed").map((k) => (
+          <option key={k} value={k}>{k === "closed" ? (s.stage === "closed" ? t.changeOutcome : t.close) : l.salesStage[k]}</option>
         ))}
       </select>
     </label>
@@ -135,11 +142,11 @@ export function Pipeline({
   const actions = (s: SalesCaseRow, compact = false) => canWrite && (
     <div className="flex shrink-0 gap-1">
       <Button variant="ghost" className="min-h-9 px-2 text-sm" icon={<Pencil size={15} aria-hidden />} onClick={() => setEdit({ key: Date.now(), sale: s })}
-        aria-label={compact ? `Rediger ${s.title}` : undefined}>
-        {!compact && <>Rediger<span className="sr-only"> {s.title}</span></>}
+        aria-label={compact ? t.editNamed(s.title) : undefined}>
+        {!compact && <>{messages.common.edit}<span className="sr-only"> {s.title}</span></>}
       </Button>
       <Button variant="ghost" className="min-h-9 px-2 text-sm text-overdue" icon={<Trash2 size={15} aria-hidden />} disabled={pending}
-        aria-label={`Slet ${s.title}`}
+        aria-label={t.deleteNamed(s.title)}
         onClick={() => start(async () => {
           const res = await deleteSalesCase(s.id, s.organization_id);
           setNotice({ kind: res.ok ? "success" : "error", text: res.message ?? "" });
@@ -166,7 +173,7 @@ export function Pipeline({
       {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}
       {canWrite && (
         <div>
-          <Button icon={<Plus size={18} aria-hidden />} onClick={() => setEdit({ key: Date.now(), sale: null })}>Ny salgssag</Button>
+          <Button icon={<Plus size={18} aria-hidden />} onClick={() => setEdit({ key: Date.now(), sale: null })}>{t.newCase}</Button>
         </div>
       )}
 
@@ -184,12 +191,12 @@ export function Pipeline({
                 className={cn("flex min-h-48 flex-col gap-3 rounded-card border bg-white/60 p-3", dragOver === stage ? "border-navy bg-navy-tint" : "border-line")}
               >
                 <header className="flex items-baseline justify-between gap-2 px-1">
-                  <h2 id={`col-${stage}`} className="text-lg">{salesStageLabel[stage]} <span className="text-ink-muted tabular">({items.length})</span></h2>
+                  <h2 id={`col-${stage}`} className="text-lg">{l.salesStage[stage]} <span className="text-ink-muted tabular">({items.length})</span></h2>
                   <span className="text-sm font-semibold tabular text-ink-muted">
-                    {stage === "closed" ? `Vundet ${total(items, stage)}` : stage === "opportunity" ? total(items, stage) : ""}
+                    {stage === "closed" ? t.wonTotal(total(f, items, stage)) : stage === "opportunity" ? total(f, items, stage) : ""}
                   </span>
                 </header>
-                {items.length === 0 && <p className="px-1 text-sm text-ink-muted">{canWrite ? "Træk en sag hertil." : "Ingen sager."}</p>}
+                {items.length === 0 && <p className="px-1 text-sm text-ink-muted">{canWrite ? t.dropHere : t.noCases}</p>}
                 <ul className="flex flex-col gap-2">
                   {items.map((s) => (
                     <li
@@ -209,18 +216,18 @@ export function Pipeline({
           })}
         </div>
       ) : (
-        <Table caption="Salgssager">
+        <Table caption={t.table.caption}>
           <thead>
             <tr>
-              {sortTh("title", "Salgssag")}
-              {sortTh("customer", "Kunde")}
-              {sortTh("stage", "Fase")}
-              {sortTh("amount", "Beløb", "text-right")}
-              {sortTh("quote_date", "Tilbud")}
-              {sortTh("expected_close_date", "Forv. lukket")}
-              {sortTh("closed_on", "Afsluttet")}
-              {sortTh("owner", "Ejer")}
-              <Th><span className="sr-only">Handlinger</span></Th>
+              {sortTh("title", t.table.title)}
+              {sortTh("customer", t.table.customer)}
+              {sortTh("stage", t.table.stage)}
+              {sortTh("amount", t.table.amount, "text-right")}
+              {sortTh("quote_date", t.table.quote)}
+              {sortTh("expected_close_date", t.table.expected)}
+              {sortTh("closed_on", t.table.closed)}
+              {sortTh("owner", t.table.owner)}
+              <Th><span className="sr-only">{t.table.actions}</span></Th>
             </tr>
           </thead>
           <tbody>
@@ -231,13 +238,13 @@ export function Pipeline({
                   <Td className="font-semibold text-navy">{s.title}</Td>
                   <Td><Link href={`/kunder/${s.organization_id}`} className="underline">{s.organizations?.name}</Link></Td>
                   <Td>
-                    {s.stage === "closed" && s.outcome ? <Badge tone={outcomeTone[s.outcome]}>{salesOutcomeLabel[s.outcome]}</Badge>
-                      : <Badge tone={s.stage === "opportunity" ? "navy" : "navyTint"}>{salesStageLabel[s.stage]}</Badge>}
+                    {s.stage === "closed" && s.outcome ? <Badge tone={outcomeTone[s.outcome]}>{l.salesOutcome[s.outcome]}</Badge>
+                      : <Badge tone={s.stage === "opportunity" ? "navy" : "navyTint"}>{l.salesStage[s.stage]}</Badge>}
                   </Td>
                   <Td className="text-right whitespace-nowrap tabular">{formatMoney(s.stage === "closed" ? s.final_amount : s.amount, s.currency)}</Td>
                   <Td className="whitespace-nowrap tabular">{formatDate(s.quote_date)}</Td>
                   <Td className={cn("whitespace-nowrap tabular", late && "font-semibold text-overdue")}>
-                    {formatDate(s.expected_close_date)}{late && <span className="sr-only"> (overskredet)</span>}
+                    {formatDate(s.expected_close_date)}{late && <span className="sr-only">{t.exceeded}</span>}
                   </Td>
                   <Td className="whitespace-nowrap tabular">{formatDate(s.closed_on)}</Td>
                   <Td>{userName(s.owner_id)}</Td>

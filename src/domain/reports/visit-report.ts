@@ -55,6 +55,8 @@ export function visitReport(
   rows: ReportRow[],
   visits: { owner_id: string; occurred_on: string }[] = [],
   today = new Date().toISOString().slice(0, 10),
+  noOwnerName = "Ingen ansvarlig",
+  locale = "da",
 ) {
   const total = empty();
   const byClass = { A: empty(), B: empty(), C: empty() };
@@ -64,7 +66,7 @@ export function visitReport(
     add(total, r.visit_state);
     if (r.customer_class) add(byClass[r.customer_class], r.visit_state);
     const key = r.account_manager_id ?? "";
-    if (!owners.has(key)) owners.set(key, { id: r.account_manager_id, name: r.account_manager_name ?? "Ingen ansvarlig", total: empty(), byClass: { A: empty(), B: empty(), C: empty() } });
+    if (!owners.has(key)) owners.set(key, { id: r.account_manager_id, name: r.account_manager_name ?? noOwnerName, total: empty(), byClass: { A: empty(), B: empty(), C: empty() } });
     const o = owners.get(key)!;
     add(o.total, r.visit_state);
     if (r.customer_class) add(o.byClass[r.customer_class], r.visit_state);
@@ -85,7 +87,7 @@ export function visitReport(
       physicalVisits90d: count(o.id, from90),
       physicalVisits12m: count(o.id, from12m),
     }))
-    .sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : a.name.localeCompare(b.name, "da")));
+    .sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : a.name.localeCompare(b.name, locale)));
 
   return {
     total: finish(total),

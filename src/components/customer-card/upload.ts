@@ -1,6 +1,7 @@
 "use client";
 import { createClient } from "@/lib/supabase/browser";
-import { finalizeUpload, prepareUpload } from "@/app/(app)/kunder/[id]/actions";
+import { finalizeUpload, prepareUpload } from "@/app/[lang]/(app)/kunder/[id]/actions";
+import type { Messages } from "@/i18n/messages";
 
 type Category = "agreement" | "quote" | "email" | "other";
 
@@ -13,6 +14,7 @@ export async function uploadFiles(
   orgId: string,
   files: File[],
   opts: { category: Category; interactionId?: string | null },
+  t: Messages["card"]["documents"],
 ): Promise<{ ok: boolean; message: string }[]> {
   const supabase = createClient();
   const results: { ok: boolean; message: string }[] = [];
@@ -24,18 +26,18 @@ export async function uploadFiles(
       interactionId: opts.interactionId ?? null,
     });
     if (!prep.ok || !prep.path || !prep.token || !prep.documentId) {
-      results.push({ ok: false, message: prep.message ?? `${file.name} kunne ikke uploades.` });
+      results.push({ ok: false, message: prep.message ?? t.uploadFailed(file.name) });
       continue;
     }
     const { error } = await supabase.storage.from("documents").uploadToSignedUrl(prep.path, prep.token, file, {
       contentType: file.type || "application/octet-stream",
     });
     if (error) {
-      results.push({ ok: false, message: `${file.name} kunne ikke uploades. Prøv igen.` });
+      results.push({ ok: false, message: t.uploadRetry(file.name) });
       continue;
     }
     const done = await finalizeUpload(orgId, prep.documentId);
-    results.push({ ok: done.ok, message: done.ok ? (done.emailNote ?? `${file.name} er gemt.`) : (done.message ?? `${file.name} blev afvist.`) });
+    results.push({ ok: done.ok, message: done.ok ? (done.emailNote ?? t.saved(file.name)) : (done.message ?? t.rejected(file.name)) });
   }
   return results;
 }

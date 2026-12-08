@@ -6,6 +6,8 @@
 import { z } from "zod";
 import { organizationSchema, type Currency, type OrganizationInput } from "@/domain/organizations/schema";
 import type { TargetField } from "./fields";
+import { issueText } from "@/domain/validation";
+import type { Messages } from "@/i18n/messages";
 import {
   cellText,
   parseAmount,
@@ -84,7 +86,9 @@ export function buildRow(
   options: ImportOptions,
   users: User[],
   position: { index: number; excelRow: number },
+  m: Messages,
 ): BuiltRow {
+  const t = m.importer.rows;
   const errors: string[] = [];
   const warnings: string[] = [];
   const get = (field: TargetField): Cell => {
@@ -96,7 +100,7 @@ export function buildRow(
   // Country first: the address and registration number depend on it.
   let country = parseCountry(get("country"));
   if (country === undefined) {
-    warnings.push(`Ukendt land "${text("country")}" – ${sheet.defaultCountry} er brugt`);
+    warnings.push(t.unknownCountry(text("country"), sheet.defaultCountry));
     country = null;
   }
   const countryCode = country ?? sheet.defaultCountry;
@@ -109,55 +113,55 @@ export function buildRow(
     street = street ?? a.street;
     postal = postal ?? a.postal_code;
     city = city ?? a.city;
-    if (!a.split) warnings.push("Adressen kunne ikke deles op – hele adressen står i Gade");
+    if (!a.split) warnings.push(t.addressNotSplit);
   }
 
   const cls = parseClass(get("customer_class"));
-  if (cls === undefined) warnings.push(`Ukendt kundeklasse "${text("customer_class")}" – ${options.defaultClass} er brugt`);
-  else if (cls === null && mapping.includes("customer_class")) warnings.push(`Ingen kundeklasse – ${options.defaultClass} er brugt`);
+  if (cls === undefined) warnings.push(t.unknownClass(text("customer_class"), options.defaultClass));
+  else if (cls === null && mapping.includes("customer_class")) warnings.push(t.noClass(options.defaultClass));
 
   const status = parseStatus(get("status"));
-  if (status === undefined) warnings.push(`Ukendt status "${text("status")}" – den valgte standard er brugt`);
+  if (status === undefined) warnings.push(t.unknownStatus(text("status")));
 
   let managerId = options.defaultAccountManagerId;
   const managerName = text("account_manager");
   if (managerName) {
     const u = matchUser(managerName, users);
     if (u) managerId = u.id;
-    else warnings.push(`Sælgeren "${managerName}" findes ikke som bruger – standard-ansvarlig er brugt`);
+    else warnings.push(t.unknownSeller(managerName));
   }
 
   const money = (field: TargetField, label: string): { value: number | null; currency: Currency | null } => {
     const a = parseAmount(get(field));
     if (a === undefined) {
-      warnings.push(`${label}: "${text(field)}" kunne ikke læses som et tal og er udeladt`);
+      warnings.push(t.notNumber(label, text(field)));
       return { value: null, currency: null };
     }
     return a ? a : { value: null, currency: null };
   };
-  const potential = money("annual_potential_amount", "Potentiale");
-  const turnover = money("customer_turnover_amount", "Omsætning");
-  const m3 = money("annual_potential_m3", "Potentiale i m³");
-  const employees = money("employee_count", "Antal ansatte");
-  const s12 = money("sales_12m_amount", "Salg 12 mdr.");
-  const s24 = money("sales_24m_amount", "Salg 24 mdr.");
-  const s36 = money("sales_36m_amount", "Salg 36 mdr.");
-  const v12 = money("sales_12m_volume_m3", "Købt m³ 12 mdr.");
+  const potential = money("annual_potential_amount", t.potential);
+  const turnover = money("customer_turnover_amount", t.turnover);
+  const m3 = money("annual_potential_m3", t.potentialM3);
+  const employees = money("employee_count", t.employees);
+  const s12 = money("sales_12m_amount", t.sales12);
+  const s24 = money("sales_24m_amount", t.sales24);
+  const s36 = money("sales_36m_amount", t.sales36);
+  const v12 = money("sales_12m_volume_m3", t.volume12);
 
   const wood = parseWoodSpecies(get("wood_species"));
-  if (wood.unknown.length) warnings.push(`Træsorter der ikke er på listen (Fyr, Gran), er udeladt: ${wood.unknown.join(", ")}`);
+  if (wood.unknown.length) warnings.push(t.unknownWood(wood.unknown.join(", ")));
 
   const date = (field: TargetField, label: string) => {
     const d = parseDate(get(field));
     if (d === undefined) {
-      warnings.push(`${label}: "${text(field)}" er ikke en gyldig dato og er udeladt`);
+      warnings.push(t.notDate(label, text(field)));
       return null;
     }
     return d;
   };
-  const lastContact = date("last_contact_on", "Seneste besøg/kontakt");
+  const lastContact = date("last_contact_on", t.lastContact);
   if (lastContact && lastContact > new Date().toISOString().slice(0, 10)) {
-    warnings.push("Seneste besøg/kontakt ligger i fremtiden");
+    warnings.push(t.futureContact);
   }
 
   const raw = {
@@ -185,7 +189,7 @@ export function buildRow(
     customer_turnover_amount: turnover.value,
     customer_turnover_currency: turnover.currency ?? sheet.currency,
     current_suppliers: text("current_suppliers"),
-    customer_since: date("customer_since", "Kunde siden") ?? "",
+    customer_since: date("customer_since", t.customerSince) ?? "",
     sales_12m_amount: s12.value,
     sales_24m_amount: s24.value,
     sales_36m_amount: s36.value,
@@ -195,7 +199,7 @@ export function buildRow(
     key_info: text("key_info"),
   };
 
-  if (!raw.name) errors.push("Kundenavn mangler");
+  if (!raw.name) errors.push(t.nameMissing);
 
   const parsed = organizationSchema.safeParse(raw);
   let values: ImportRowValues | null = null;
@@ -213,13 +217,13 @@ export function buildRow(
     for (const issue of parsed.error.issues) {
       const key = String(issue.path[0]);
       if (["name", "status", "customer_class", "account_manager_id"].includes(key)) {
-        if (key !== "name") errors.push(`${key}: ${issue.message}`);
+        if (key !== "name") errors.push(`${key}: ${issueText(m, issue.message)}`);
         continue;
       }
-      dropped.push(`${fieldLabel(key)} (${issue.message.toLowerCase()})`);
+      dropped.push(`${t.field[key] ?? key} (${issueText(m, issue.message).toLowerCase()})`);
       retry[key] = Array.isArray(retry[key]) ? [] : typeof retry[key] === "number" ? null : "";
     }
-    if (dropped.length) warnings.push(`Udeladt: ${dropped.join("; ")}`);
+    if (dropped.length) warnings.push(t.dropped(dropped.join("; ")));
     if (errors.length === 0) {
       const again = organizationSchema.safeParse(retry);
       if (again.success) {
@@ -230,33 +234,13 @@ export function buildRow(
           comment: text("comment") || null,
         };
       } else {
-        errors.push(...again.error.issues.map((i) => i.message));
+        errors.push(...again.error.issues.map((i) => issueText(m, i.message)));
       }
     }
   }
 
   return { index: position.index, sheet: sheet.name, excelRow: position.excelRow, values: errors.length ? null : values, errors, warnings };
 }
-
-const labels: Record<string, string> = {
-  registration_number: "CVR/reg.nr.",
-  website: "website",
-  general_email: "e-mail",
-  employee_count: "antal ansatte",
-  annual_potential_amount: "potentiale",
-  annual_potential_m3: "potentiale i m³",
-  customer_turnover_amount: "omsætning",
-  customer_since: "kunde siden",
-  street: "gade",
-  postal_code: "postnr.",
-  city: "by",
-  main_phone: "telefon",
-  customer_number: "kundenummer",
-  current_suppliers: "leverandører",
-  key_info: "vigtig info",
-  market: "marked",
-};
-const fieldLabel = (k: string) => labels[k] ?? k;
 
 /** True when a spreadsheet row has no content at all. */
 export function isEmptyRow(cells: Cell[]): boolean {

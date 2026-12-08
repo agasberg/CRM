@@ -40,6 +40,11 @@ Listen viser også, hvornår brugeren sidst var logget ind, om 2-trinsbekræftel
 
 Personen kan derefter ikke se noget i systemet. Slet ikke brugeren: historikken viser, hvem der gjorde hvad. En deaktiveret bruger kan aktiveres igen.
 
+## Sprog
+Hver bruger vælger selv dansk eller engelsk under **Min konto → Sprog** eller på login-siden. Valget gemmes på brugeren og følger dem på alle enheder. Første gang bruges browserens sprog. Kundedata (navne, noter osv.) vises, som de er skrevet.
+
+Invitationsmailen, som du sender fra dit eget mailprogram, er på dit sprog. Mailen til *Glemt adgangskode* er på både dansk og engelsk.
+
 ## Glemt adgangskode
 Brugeren klikker **Glemt adgangskode?** på login-siden og får en mail med et link. Linket fører til en side, hvor de vælger en ny adgangskode.
 

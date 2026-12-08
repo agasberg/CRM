@@ -1,0 +1,34 @@
+import type { Messages } from "../messages";
+import { account } from "./account";
+import { audit } from "./audit";
+import { auth } from "./auth";
+import { card } from "./card";
+import { common } from "./common";
+import { customers } from "./customers";
+import { excel } from "./excel";
+import { importer } from "./importer";
+import { labels } from "./labels";
+import { reports } from "./reports";
+import { sales } from "./sales";
+import { settings } from "./settings";
+import { today } from "./today";
+import { users } from "./users";
+import { validation } from "./validation";
+
+export const en: Messages = {
+  labels,
+  common,
+  auth,
+  customers,
+  card,
+  sales,
+  today,
+  settings,
+  account,
+  users,
+  reports,
+  importer,
+  excel,
+  audit,
+  validation,
+};

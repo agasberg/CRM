@@ -1,19 +1,20 @@
 /** Validation for reminders ("påmindelser"). */
 import { z } from "zod";
 import { isoDate } from "@/domain/shared";
+import { vm } from "@/domain/validation";
 
 export const TASK_TYPES = ["reminder", "call", "email", "quote", "other"] as const;
 
 export const taskSchema = z.object({
-  type: z.enum(TASK_TYPES, { message: "Vælg type" }),
+  type: z.enum(TASK_TYPES, { message: vm("chooseType") }),
   due_on: isoDate,
   due_time: z
     .string()
     .nullable()
     .optional()
-    .refine((v) => !v || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), "Ugyldigt klokkeslæt")
+    .refine((v) => !v || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), vm("invalidTime"))
     .transform((v) => (v ? v : null)),
-  note: z.string().trim().min(1, "Skriv hvad du skal gøre").max(2000, "Højst 2000 tegn"),
+  note: z.string().trim().min(1, vm("writeTask")).max(2000, vm("maxChars", 2000)),
   contact_id: z
     .union([z.uuid(), z.literal("")])
     .nullable()
@@ -29,7 +30,7 @@ export type TaskInput = z.infer<typeof taskSchema>;
  */
 export const frontPageTaskSchema = taskSchema.extend({
   organization_id: z
-    .union([z.uuid({ message: "Ukendt kunde" }), z.literal("")])
+    .union([z.uuid({ message: vm("unknownCustomer") }), z.literal("")])
     .nullable()
     .optional()
     .transform((v) => (v ? v : null)),

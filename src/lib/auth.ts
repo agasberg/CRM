@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { getRequestMessages } from "@/i18n/server";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -53,12 +54,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
 /** Use at the top of Server Actions that change data. */
 export async function requireWriter(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user.canWrite) throw new Error("Du har kun læseadgang.");
+  if (!user.canWrite) throw new Error((await getRequestMessages()).common.errors.readOnly);
   return user;
 }
 
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user.isAdmin) throw new Error("Kun for administratorer.");
+  if (!user.isAdmin) throw new Error((await getRequestMessages()).common.errors.adminOnly);
   return user;
 }

@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { da } from "@/i18n/da";
 import { describe, expect, it } from "vitest";
 import { buildCustomerWorkbook, exportHeaders, type ExportRow } from "@/domain/organizations/excel-export";
 
@@ -15,12 +16,12 @@ describe("customer list Excel export", () => {
       planned_after_due: true, open_opportunity_count: 2, annual_potential_amount: 900000, annual_potential_currency: "EUR",
       sales_12m_amount: 125000.5, sales_currency: "DKK", sales_12m_volume_m3: 310, next_visit_on: "2027-01-15",
     }];
-    const buf = await buildCustomerWorkbook(rows, "Klasse A", "07.12.2026 14:00");
+    const buf = await buildCustomerWorkbook(da, rows, "Klasse A", "07.12.2026 14:00");
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf as unknown as ArrayBuffer);
     const ws = wb.getWorksheet("Kunder")!;
-    expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual(exportHeaders);
-    const cell = (h: string) => ws.getRow(2).getCell(exportHeaders.indexOf(h) + 1).value;
+    expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual(exportHeaders(da));
+    const cell = (h: string) => ws.getRow(2).getCell(exportHeaders(da).indexOf(h) + 1).value;
     expect(cell("Navn")).toBe("=HYPERLINK(\"x\")"); // stored as text
     expect(ws.getRow(2).getCell(1).formula).toBeUndefined();
     expect(cell("Klasse")).toBe("A");

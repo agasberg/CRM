@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
-import { interactionTypeLabel, taskTypeLabel, toOptions } from "@/i18n/da";
-import { formatDate, toDanishIsoDate } from "@/lib/format";
+import { toDanishIsoDate } from "@/lib/format";
+import { useFormat, useMessages } from "@/i18n/client";
+import { toOptions } from "@/i18n/messages";
 import { taskToInteraction } from "@/domain/tasks/schema";
-import { completeTask, deleteTask, reopenTask, saveTask } from "@/app/(app)/kunder/[id]/actions";
+import { completeTask, deleteTask, reopenTask, saveTask } from "@/app/[lang]/(app)/kunder/[id]/actions";
 import type { Task } from "@/lib/data/customer-card";
 import type { FieldErrors } from "@/domain/organizations/schema";
 import type { ContactLite } from "./types";
@@ -25,6 +26,9 @@ const typeIcon: Record<Task["type"], ReactNode> = {
 
 /** Reminders on one customer: create, complete (optionally log), reopen, delete. */
 export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: string; tasks: Task[]; contacts: ContactLite[]; canWrite: boolean }) {
+  const m = useMessages();
+  const s = m.card.tasks;
+  const { date: formatDate } = useFormat();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -40,7 +44,7 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
   const run = (fn: () => Promise<{ ok: boolean; message?: string }>, success?: string) =>
     start(async () => {
       const res = await fn();
-      setNotice(res.ok ? { kind: "success", text: res.message ?? success ?? "Gemt." } : { kind: "error", text: res.message ?? "Det lykkedes ikke." });
+      setNotice(res.ok ? { kind: "success", text: res.message ?? success ?? s.saved } : { kind: "error", text: res.message ?? s.failed });
       setChoosing(null);
       router.refresh();
     });
@@ -54,21 +58,21 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
       }
       setErrors({});
       setCreating(false);
-      setNotice({ kind: "success", text: res.message ?? "Påmindelsen er gemt." });
+      setNotice({ kind: "success", text: res.message ?? s.saved });
       router.refresh();
     });
   }
 
   const row = (t: Task) => {
     const late = !t.completed_at && t.due_on < today;
-    const when = t.due_on === today ? "I dag" : formatDate(t.due_on);
+    const when = t.due_on === today ? s.today : formatDate(t.due_on);
     return (
       <li key={t.id} className="flex flex-col gap-2 border-b border-line py-3 last:border-b-0">
         <div className="flex items-start gap-3">
           {canWrite && !t.completed_at ? (
             <button type="button" onClick={() => setChoosing(choosing === t.id ? null : t.id)} aria-expanded={choosing === t.id}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border-2 border-line text-ok hover:border-ok hover:bg-ok-bg"
-              aria-label={`Markér som udført: ${t.note}`}>
+              aria-label={s.markDone(t.note)}>
               <Check size={20} aria-hidden className="opacity-40" />
             </button>
           ) : (
@@ -78,16 +82,16 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
           )}
           <div className="min-w-0 flex-1">
             <p className={`font-semibold break-words ${t.completed_at ? "text-ink-muted line-through" : ""}`}>
-              {taskTypeLabel[t.type]}: {t.note}
+              {m.labels.taskType[t.type]}: {t.note}
             </p>
             <p className="text-sm text-ink-muted">
-              {late ? <Badge tone="overdue" icon={<AlertTriangle size={14} aria-hidden />}>Forfalden {formatDate(t.due_on)}</Badge> : <>{when}{t.due_time ? ` kl. ${t.due_time.slice(0, 5)}` : ""}</>}
+              {late ? <Badge tone="overdue" icon={<AlertTriangle size={14} aria-hidden />}>{s.overdue(formatDate(t.due_on))}</Badge> : <>{when}{t.due_time ? s.at(t.due_time.slice(0, 5)) : ""}</>}
               {contactName(t.contact_id) && <> · {contactName(t.contact_id)}</>}
             </p>
           </div>
           <div className="flex shrink-0 gap-1">
             {!t.completed_at && (
-              <a href={`/api/kalender/opgave/${t.id}`} download aria-label={`Hent i kalender: ${t.note}`} title="Hent som kalenderfil"
+              <a href={`/api/kalender/opgave/${t.id}`} download aria-label={s.calendar(t.note)} title={s.calendarTitle}
                 className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-control text-navy hover:bg-navy-tint">
                 <CalendarPlus size={16} aria-hidden />
               </a>
@@ -96,10 +100,10 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
               <>
               {t.completed_at && (
                 <Button variant="ghost" className="min-h-10 px-2 text-sm" icon={<RotateCcw size={16} aria-hidden />} disabled={pending}
-                  onClick={() => run(() => reopenTask(orgId, t.id), "Påmindelsen er genåbnet.")}>Genåbn</Button>
+                  onClick={() => run(() => reopenTask(orgId, t.id), s.reopened)}>{s.reopen}</Button>
               )}
-              <Button variant="ghost" className="min-h-10 px-2 text-overdue" disabled={pending} aria-label={`Slet påmindelsen ${t.note}`}
-                onClick={() => run(() => deleteTask(orgId, t.id), "Påmindelsen er slettet.")} icon={<Trash2 size={16} aria-hidden />} />
+              <Button variant="ghost" className="min-h-10 px-2 text-overdue" disabled={pending} aria-label={s.deleteLabel(t.note)}
+                onClick={() => run(() => deleteTask(orgId, t.id), s.deleted)} icon={<Trash2 size={16} aria-hidden />} />
               </>
             )}
           </div>
@@ -107,9 +111,9 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
         {choosing === t.id && (
           <div className="ml-14 flex flex-wrap gap-2">
             <Button disabled={pending} onClick={() => run(() => completeTask(orgId, t.id, true))}>
-              Udført og log som {interactionTypeLabel[taskToInteraction[t.type]]}
+              {s.doneAndLog(m.labels.interactionType[taskToInteraction[t.type]])}
             </Button>
-            <Button variant="secondary" disabled={pending} onClick={() => run(() => completeTask(orgId, t.id, false))}>Kun udført</Button>
+            <Button variant="secondary" disabled={pending} onClick={() => run(() => completeTask(orgId, t.id, false))}>{s.doneOnly}</Button>
           </div>
         )}
       </li>
@@ -119,42 +123,42 @@ export function TasksSection({ orgId, tasks, contacts, canWrite }: { orgId: stri
   return (
     <Card>
       <SectionTitle actions={canWrite && !creating && (
-        <Button variant="secondary" icon={<Plus size={18} aria-hidden />} onClick={() => setCreating(true)}>Ny påmindelse</Button>
+        <Button variant="secondary" icon={<Plus size={18} aria-hidden />} onClick={() => setCreating(true)}>{s.new}</Button>
       )}>
-        Påmindelser
+        {s.title}
       </SectionTitle>
       {notice && <Notice kind={notice.kind} className="mb-3">{notice.text}</Notice>}
 
       {creating && (
         <form action={create} className="mb-4 grid grid-cols-1 gap-3 rounded-control bg-cream p-4 sm:grid-cols-2" noValidate>
-          <Field id="task-type" label="Type" error={errors.type}>
-            <Select id="task-type" name="type" defaultValue="call" options={toOptions(taskTypeLabel)} />
+          <Field id="task-type" label={s.type} error={errors.type}>
+            <Select id="task-type" name="type" defaultValue="call" options={toOptions(m.labels.taskType)} />
           </Field>
-          <Field id="task-due" label="Dato" error={errors.due_on}>
+          <Field id="task-due" label={s.date} error={errors.due_on}>
             <Input id="task-due" name="due_on" type="date" defaultValue={today} error={errors.due_on} />
           </Field>
-          <Field id="task-time" label="Klokkeslæt (valgfrit)" error={errors.due_time}>
+          <Field id="task-time" label={s.time} error={errors.due_time}>
             <Input id="task-time" name="due_time" type="time" error={errors.due_time} />
           </Field>
-          <Field id="task-contact" label="Kontaktperson (valgfri)">
-            <Select id="task-contact" name="contact_id" defaultValue="" placeholder="Ingen"
+          <Field id="task-contact" label={s.contact}>
+            <Select id="task-contact" name="contact_id" defaultValue="" placeholder={s.noContact}
               options={contacts.filter((c) => !c.has_left).map((c) => ({ value: c.id, label: c.full_name }))} />
           </Field>
-          <Field id="task-note" label="Hvad skal du gøre?" error={errors.note} className="sm:col-span-2">
-            <Input id="task-note" name="note" error={errors.note} placeholder="fx Ring om tilbuddet på fyr" autoFocus />
+          <Field id="task-note" label={s.what} error={errors.note} className="sm:col-span-2">
+            <Input id="task-note" name="note" error={errors.note} placeholder={s.whatPlaceholder} autoFocus />
           </Field>
           <div className="flex gap-2 sm:col-span-2">
-            <Button type="submit" disabled={pending}>Gem påmindelse</Button>
-            <Button variant="ghost" onClick={() => { setCreating(false); setErrors({}); }}>Annullér</Button>
+            <Button type="submit" disabled={pending}>{s.save}</Button>
+            <Button variant="ghost" onClick={() => { setCreating(false); setErrors({}); }}>{m.common.cancel}</Button>
           </div>
         </form>
       )}
 
-      {open.length === 0 && !creating ? <p className="text-ink-muted">Ingen åbne påmindelser.</p> : <ul>{open.map(row)}</ul>}
+      {open.length === 0 && !creating ? <p className="text-ink-muted">{s.noneOpen}</p> : <ul>{open.map(row)}</ul>}
       {done.length > 0 && (
         <div className="mt-2">
           <button type="button" className="min-h-11 text-sm font-semibold text-navy underline" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-            {showDone ? "Skjul" : "Vis"} udførte (seneste 30 dage)
+            {s.toggleDone(showDone)}
           </button>
           {showDone && <ul>{done.map(row)}</ul>}
         </div>

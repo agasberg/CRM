@@ -4,9 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice } from "@/components/ui/Notice";
-import { interactionTypeLabel } from "@/i18n/da";
-import { formatDate } from "@/lib/format";
-import { anonymizeContact, contactFootprint, deleteContactPermanently } from "@/app/(app)/kunder/[id]/actions";
+import { useFormat, useMessages } from "@/i18n/client";
+import { anonymizeContact, contactFootprint, deleteContactPermanently } from "@/app/[lang]/(app)/kunder/[id]/actions";
 import type { Contact } from "@/lib/data/customer-card";
 
 type Footprint = Awaited<ReturnType<typeof contactFootprint>>;
@@ -19,46 +18,49 @@ type Footprint = Awaited<ReturnType<typeof contactFootprint>>;
 export function ContactPrivacyDialog({ orgId, contact, isAdmin, onClose, onDone }: {
   orgId: string; contact: Contact; isAdmin: boolean; onClose: () => void; onDone: (message: string) => void;
 }) {
+  const m = useMessages();
+  const t = m.card.privacy;
+  const { date: formatDate } = useFormat();
   const [footprint, setFootprint] = useState<Footprint | null>(null);
   const [confirm, setConfirm] = useState<"anonymize" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   useEffect(() => {
-    contactFootprint(contact.id).then(setFootprint).catch(() => setError("Kunne ikke hente oversigten."));
-  }, [contact.id]);
+    contactFootprint(contact.id).then(setFootprint).catch(() => setError(t.loadFailed));
+  }, [contact.id, t.loadFailed]);
 
   const run = (fn: () => Promise<{ ok: boolean; message?: string }>) =>
     start(async () => {
       const res = await fn();
-      if (res.ok) onDone(res.message ?? "Udført.");
-      else setError(res.message ?? "Det lykkedes ikke.");
+      if (res.ok) onDone(res.message ?? t.done);
+      else setError(res.message ?? t.failed);
     });
 
   return (
-    <Dialog open onClose={onClose} title={`Persondata: ${contact.full_name}`} wide>
+    <Dialog open onClose={onClose} title={t.title(contact.full_name)} wide>
       <div className="flex flex-col gap-5">
         {error && <Notice kind="error">{error}</Notice>}
         <section>
-          <h3 className="mb-1 text-base">Eksportér</h3>
-          <p className="mb-2 text-ink-muted">Alle oplysninger om personen samt de interaktioner, påmindelser og salgssager, personen er koblet til (JSON-fil).</p>
+          <h3 className="mb-1 text-base">{t.export}</h3>
+          <p className="mb-2 text-ink-muted">{t.exportText}</p>
           <a href={`/api/eksport/kontakt/${contact.id}`} className={buttonClasses("secondary")} download>
-            <Download size={18} aria-hidden /> Hent eksport
+            <Download size={18} aria-hidden /> {t.download}
           </a>
         </section>
 
         <section>
-          <h3 className="mb-1 text-base">Koblet til personen</h3>
-          {!footprint ? <p className="text-ink-muted">Henter …</p> : (
+          <h3 className="mb-1 text-base">{t.linked}</h3>
+          {!footprint ? <p className="text-ink-muted">{m.common.loading}</p> : (
             <>
               <p className="text-ink-muted">
-                {footprint.interactions.length} interaktioner · {footprint.tasks} påmindelser · {footprint.salesCases} salgssager.
-                {footprint.interactions.length > 0 && " Referater og e-mails kan nævne personen ved navn. Gennemgå dem på tidslinjen, og ret eller slet tekst efter behov."}
+                {t.counts(footprint.interactions.length, footprint.tasks, footprint.salesCases)}
+                {footprint.interactions.length > 0 && t.reviewText}
               </p>
               {footprint.interactions.length > 0 && (
                 <ul className="mt-2 max-h-40 overflow-auto rounded-control border border-line p-2 text-sm">
                   {footprint.interactions.map((i) => (
-                    <li key={i.id}>{formatDate(i.occurred_on)} · {interactionTypeLabel[i.type as keyof typeof interactionTypeLabel] ?? i.type}{i.subject ? ` · ${i.subject}` : ""}</li>
+                    <li key={i.id}>{formatDate(i.occurred_on)} · {m.labels.interactionType[i.type as keyof typeof m.labels.interactionType] ?? i.type}{i.subject ? ` · ${i.subject}` : ""}</li>
                   ))}
                 </ul>
               )}
@@ -68,34 +70,34 @@ export function ContactPrivacyDialog({ orgId, contact, isAdmin, onClose, onDone 
 
         {!contact.anonymized_at && (
           <section>
-            <h3 className="mb-1 text-base">Anonymisér</h3>
+            <h3 className="mb-1 text-base">{t.anonymize}</h3>
             <p className="mb-2 text-ink-muted">
-              Navn, e-mail, telefon, titel, afdeling og noter fjernes, også fra ændringsloggen. Tidslinjen bevares med &quot;Anonymiseret kontakt&quot;. Kan ikke fortrydes.
+              {t.anonymizeText}
             </p>
             {confirm === "anonymize" ? (
               <div className="flex flex-wrap gap-2">
-                <Button variant="danger" disabled={pending} onClick={() => run(() => anonymizeContact(orgId, contact.id))}>Ja, anonymisér {contact.full_name}</Button>
-                <Button variant="ghost" onClick={() => setConfirm(null)}>Annullér</Button>
+                <Button variant="danger" disabled={pending} onClick={() => run(() => anonymizeContact(orgId, contact.id))}>{t.anonymizeConfirm(contact.full_name)}</Button>
+                <Button variant="ghost" onClick={() => setConfirm(null)}>{m.common.cancel}</Button>
               </div>
             ) : (
-              <Button variant="secondary" icon={<EyeOff size={18} aria-hidden />} onClick={() => setConfirm("anonymize")}>Anonymisér</Button>
+              <Button variant="secondary" icon={<EyeOff size={18} aria-hidden />} onClick={() => setConfirm("anonymize")}>{t.anonymize}</Button>
             )}
           </section>
         )}
 
         {isAdmin && (
           <section>
-            <h3 className="mb-1 text-base">Slet permanent</h3>
+            <h3 className="mb-1 text-base">{t.deletePermanent}</h3>
             <p className="mb-2 text-ink-muted">
-              Personen slettes helt, og koblingerne til interaktioner, påmindelser og salgssager fjernes. Interaktionerne bliver stående på kunden. Kan ikke fortrydes.
+              {t.deleteText}
             </p>
             {confirm === "delete" ? (
               <div className="flex flex-wrap gap-2">
-                <Button variant="danger" disabled={pending} onClick={() => run(() => deleteContactPermanently(orgId, contact.id))}>Ja, slet {contact.full_name} permanent</Button>
-                <Button variant="ghost" onClick={() => setConfirm(null)}>Annullér</Button>
+                <Button variant="danger" disabled={pending} onClick={() => run(() => deleteContactPermanently(orgId, contact.id))}>{t.deleteConfirm(contact.full_name)}</Button>
+                <Button variant="ghost" onClick={() => setConfirm(null)}>{m.common.cancel}</Button>
               </div>
             ) : (
-              <Button variant="danger" icon={<Trash2 size={18} aria-hidden />} onClick={() => setConfirm("delete")}>Slet permanent</Button>
+              <Button variant="danger" icon={<Trash2 size={18} aria-hidden />} onClick={() => setConfirm("delete")}>{t.deletePermanent}</Button>
             )}
           </section>
         )}

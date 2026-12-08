@@ -1,16 +1,12 @@
 /**
  * Optional columns in the customer list. Each user chooses which ones to show,
  * and the choice is remembered in a cookie in their browser.
- * To add a new optional column: add it here, then render it in OrganizationList.
+ * To add a new optional column: add it here and its texts under customers.columns
+ * in the dictionaries, then render it in OrganizationList.
  */
-export const optionalColumns = {
-  salg12: { label: "Salg 12 mdr.", menuLabel: "Vores salg, seneste 12 måneder" },
-  salg24: { label: "Salg 24 mdr.", menuLabel: "Vores salg, seneste 24 måneder" },
-  salg36: { label: "Salg 36 mdr.", menuLabel: "Vores salg, seneste 36 måneder" },
-  m3_12: { label: "Købt m³ 12 mdr.", menuLabel: "Købt m³, seneste 12 måneder" },
-} as const;
+export const optionalColumns = ["salg12", "salg24", "salg36", "m3_12"] as const;
 
-export type OptionalColumn = keyof typeof optionalColumns;
+export type OptionalColumn = (typeof optionalColumns)[number];
 
 export const listColumnsCookie = "kunder_kolonner";
 
@@ -26,5 +22,5 @@ export function parseColumns(value: string | undefined | null): OptionalColumn[]
 /** Keeps known names only, without duplicates, in the fixed order of optionalColumns. */
 export function normalizeColumns(names: unknown[]): OptionalColumn[] {
   const wanted = new Set(names.filter((n): n is string => typeof n === "string").map((n) => n.trim()));
-  return (Object.keys(optionalColumns) as OptionalColumn[]).filter((c) => wanted.has(c));
+  return optionalColumns.filter((c) => wanted.has(c));
 }

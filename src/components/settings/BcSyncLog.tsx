@@ -2,95 +2,89 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { Database } from "@/lib/supabase/database.types";
-import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
+import { getFormat, getMessages } from "@/i18n/server";
 
 type Run = Database["public"]["Tables"]["erp_sync_runs"]["Row"];
 type Unmatched = { number: string; name: string; sales_12m_amount: number; currency: string };
 type Warning = { customerNumber: string; document: string; message: string };
 
-const statusBadge: Record<Run["status"], { tone: "ok" | "soon" | "overdue" | "neutral"; label: string }> = {
-  succeeded: { tone: "ok", label: "Gennemført" },
-  partial: { tone: "soon", label: "Delvist" },
-  failed: { tone: "overdue", label: "Fejlet" },
-  running: { tone: "neutral", label: "Kører" },
+const statusTone: Record<Run["status"], "ok" | "soon" | "overdue" | "neutral"> = {
+  succeeded: "ok",
+  partial: "soon",
+  failed: "overdue",
+  running: "neutral",
 };
-const modeLabel: Record<string, string> = { live: "Nat / manuel", dry_run: "Prøvekørsel", file: "Fra fil" };
 
 /**
  * Indstillinger → Business Central: the latest nightly runs, BC customers with
  * sales that are not linked to a CRM customer, and warnings from the last run.
  */
-export function BcSyncLog({ runs }: { runs: Run[] }) {
+export async function BcSyncLog({ runs }: { runs: Run[] }) {
+  const [m, f] = await Promise.all([getMessages(), getFormat()]);
+  const t = m.settings.bc;
   const last = runs[0];
   const unmatched = (last?.unmatched ?? []) as Unmatched[];
   const warnings = (last?.warnings ?? []) as Warning[];
   return (
     <section aria-labelledby="bc-heading" className="mt-10 flex max-w-5xl flex-col gap-6">
       <h2 id="bc-heading" className="text-2xl font-semibold text-navy">Business Central</h2>
-      <p className="max-w-3xl text-ink-muted">
-        Hver nat hentes salg (12, 24 og 36 måneder) og købte m³ (12 måneder) fra Business Central for alle kunder
-        med et BC-kundenummer. En kunde uden BC-kundenummer kobles automatisk, hvis dens kundenummer i CRM
-        svarer til et kundenummer i Business Central. Opsætningen er beskrevet i docs/business-central.md.
-      </p>
+      <p className="max-w-3xl text-ink-muted">{t.intro}</p>
 
       {!last ? (
         <Card>
-          <p>Synkroniseringen har ikke kørt endnu.</p>
+          <p>{t.neverRun}</p>
         </Card>
       ) : (
         <>
           <Card>
-            <SectionTitle>Seneste kørsler</SectionTitle>
-            <Table caption="Seneste kørsler med Business Central">
+            <SectionTitle>{t.runs}</SectionTitle>
+            <Table caption={t.runsCaption}>
               <thead>
                 <tr>
-                  <Th>Startet</Th>
-                  <Th>Status</Th>
-                  <Th className="hidden sm:table-cell">Type</Th>
-                  <Th className="text-right">Koblet</Th>
-                  <Th className="text-right">Opdateret</Th>
-                  <Th className="hidden text-right md:table-cell">Bilag læst</Th>
+                  <Th>{t.started}</Th>
+                  <Th>{t.status}</Th>
+                  <Th className="hidden sm:table-cell">{t.type}</Th>
+                  <Th className="text-right">{t.matched}</Th>
+                  <Th className="text-right">{t.updated}</Th>
+                  <Th className="hidden text-right md:table-cell">{t.documents}</Th>
                 </tr>
               </thead>
               <tbody>
                 {runs.map((r) => (
                   <Tr key={r.id}>
-                    <Td className="whitespace-nowrap">{formatDateTime(r.started_at)}</Td>
+                    <Td className="whitespace-nowrap">{f.dateTime(r.started_at)}</Td>
                     <Td>
-                      <Badge tone={statusBadge[r.status].tone}>{statusBadge[r.status].label}</Badge>
+                      <Badge tone={statusTone[r.status]}>{t.statusLabel[r.status]}</Badge>
                       {r.error && <div className="mt-1 max-w-md text-sm text-overdue">{r.error}</div>}
                     </Td>
-                    <Td className="hidden sm:table-cell">{modeLabel[r.mode] ?? r.mode}</Td>
-                    <Td className="text-right tabular">{formatNumber(r.customers_matched)}</Td>
-                    <Td className="text-right tabular">{formatNumber(r.customers_updated)}</Td>
-                    <Td className="hidden text-right tabular md:table-cell">{formatNumber(r.documents_read)}</Td>
+                    <Td className="hidden sm:table-cell">{t.modeLabel[r.mode] ?? r.mode}</Td>
+                    <Td className="text-right tabular">{f.number(r.customers_matched)}</Td>
+                    <Td className="text-right tabular">{f.number(r.customers_updated)}</Td>
+                    <Td className="hidden text-right tabular md:table-cell">{f.number(r.documents_read)}</Td>
                   </Tr>
                 ))}
               </tbody>
             </Table>
-            {last.period_end && <p className="mt-3 text-sm text-ink-muted">Seneste tal gælder til og med {formatDate(last.period_end)}.</p>}
+            {last.period_end && <p className="mt-3 text-sm text-ink-muted">{t.periodEnd(f.date(last.period_end))}</p>}
           </Card>
 
           <Card>
-            <SectionTitle>Kunder i Business Central uden kobling ({unmatched.length})</SectionTitle>
+            <SectionTitle>{t.unmatched(unmatched.length)}</SectionTitle>
             {unmatched.length === 0 ? (
-              <p className="text-ink-muted">Alle kunder med salg i Business Central er koblet til en kunde i CRM.</p>
+              <p className="text-ink-muted">{t.allMatched}</p>
             ) : (
               <>
-                <p className="mb-3 text-ink-muted">
-                  Disse kunder har købt noget de sidste 36 måneder, men findes ikke i CRM med samme nummer.
-                  Skriv BC-kundenummeret på den rigtige kunde (Rediger → BC-kundenummer), så kommer tallene med i nat.
-                </p>
-                <Table caption="Kunder i Business Central uden kobling">
+                <p className="mb-3 text-ink-muted">{t.unmatchedNote}</p>
+                <Table caption={t.unmatchedCaption}>
                   <thead>
-                    <tr><Th>BC-nr.</Th><Th>Navn i Business Central</Th><Th className="text-right">Salg 12 mdr.</Th></tr>
+                    <tr><Th>{t.number}</Th><Th>{t.nameInBc}</Th><Th className="text-right">{t.sales12}</Th></tr>
                   </thead>
                   <tbody>
                     {unmatched.map((u) => (
                       <Tr key={u.number}>
                         <Td className="tabular">{u.number}</Td>
                         <Td>{u.name}</Td>
-                        <Td className="text-right whitespace-nowrap tabular">{formatMoney(u.sales_12m_amount, u.currency)}</Td>
+                        <Td className="text-right whitespace-nowrap tabular">{f.money(u.sales_12m_amount, u.currency)}</Td>
                       </Tr>
                     ))}
                   </tbody>
@@ -101,12 +95,12 @@ export function BcSyncLog({ runs }: { runs: Run[] }) {
 
           {warnings.length > 0 && (
             <Card>
-              <SectionTitle>Advarsler fra seneste kørsel ({warnings.length})</SectionTitle>
+              <SectionTitle>{t.warnings(warnings.length)}</SectionTitle>
               <ul className="flex list-disc flex-col gap-1 pl-5">
                 {warnings.map((w, i) => (
                   <li key={i}>
-                    {w.customerNumber && <span className="font-semibold">Kunde {w.customerNumber}</span>}
-                    {w.document && <> · bilag {w.document}</>}: {w.message}
+                    {w.customerNumber && <span className="font-semibold">{t.customer(w.customerNumber)}</span>}
+                    {w.document && t.document(w.document)}: {w.message}
                   </li>
                 ))}
               </ul>
