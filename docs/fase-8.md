@@ -46,7 +46,7 @@ Koncernstruktur og kobling til Business Central. Systemet kører stadig kun loka
    - Se salget på kunderne og loggen under *Indstillinger → Business Central*.
    - Kør samme kommando igen. Nu står der "Opdateret: 0".
 
-Automatiske tests: `npm test` (184 unit- og databasetests) og `npx playwright test` (22 browsertests på computer og mobil).
+Automatiske tests: `npm test` (184 unit- og databasetests) og `npx playwright test` (32 browsertests på computer og mobil).
 
 ## Kendte begrænsninger
 
