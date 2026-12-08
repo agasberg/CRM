@@ -86,6 +86,7 @@ export function OrganizationList({
                   {row.name}
                 </Link>
                 {row.city && <div className="text-sm text-ink-muted">{row.city}</div>}
+                <GroupNote row={row} />
                 {row.found_in_timeline && <div className="text-sm text-ink-muted italic">Fundet i tidslinjen</div>}
               </Td>
               <Td>{row.customer_class && <ClassBadge value={row.customer_class} />}</Td>
@@ -114,6 +115,7 @@ export function OrganizationList({
                 <div className="min-w-0">
                   <p className="font-semibold text-navy">{row.name}</p>
                   {row.city && <p className="text-sm text-ink-muted">{row.city}</p>}
+                  <GroupNote row={row} />
                   {row.found_in_timeline && <p className="text-sm text-ink-muted italic">Fundet i tidslinjen</p>}
                 </div>
                 {row.customer_class && <ClassBadge value={row.customer_class} />}
@@ -138,4 +140,14 @@ export function OrganizationList({
       </ul>
     </>
   );
+}
+
+/** "Koncern: Holding A/S" under a subsidiary, "Moderselskab · 3 datterselskaber" under a top company. */
+function GroupNote({ row }: { row: OrganizationListRow }) {
+  if (row.parent_organization_id && row.parent_name) {
+    return <div className="text-sm text-ink-muted">Koncern: {row.parent_name}</div>;
+  }
+  const n = row.child_count ?? 0;
+  if (n > 0) return <div className="text-sm text-ink-muted">Moderselskab · {n} {n === 1 ? "datterselskab" : "datterselskaber"}</div>;
+  return null;
 }

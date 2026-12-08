@@ -7,7 +7,7 @@ import { exportColumns, type ExportRow } from "@/domain/organizations/excel-expo
 
 /** Columns the customer list needs (keeps the response small). */
 const listColumns =
-  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, planned_after_due, due_by_class_on, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency";
+  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, planned_after_due, due_by_class_on, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency, parent_organization_id, parent_name, child_count";
 
 export async function listOrganizations(params: ListParams) {
   const supabase = await createClient();
@@ -46,6 +46,7 @@ export function applyListFilters<Q extends { or: any; eq: any; in: any; order: a
   if (params.status) q = q.eq("status", params.status as "prospect" | "active" | "inactive");
   if (params.marked) q = q.eq("market", params.marked);
   if (params.besoeg) q = q.in("visit_state", [...visitFilters[params.besoeg]]);
+  if (params.koncern) q = q.eq("group_root_id", params.koncern);
 
   const ascending = params.retning === "asc";
   q = q.order(sortColumns[params.sort], { ascending, nullsFirst: false });
@@ -58,6 +59,7 @@ type ListRow = Pick<
   | "id" | "name" | "city" | "status" | "customer_class" | "market" | "account_manager_id" | "account_manager_name"
   | "last_physical_visit_on" | "next_visit_on" | "next_visit_source" | "visit_state" | "planned_after_due" | "due_by_class_on"
   | "open_opportunity_count" | "sales_12m_amount" | "sales_24m_amount" | "sales_36m_amount" | "sales_12m_volume_m3" | "sales_currency"
+  | "parent_organization_id" | "parent_name" | "child_count"
 >;
 
 export type OrganizationListRow = Awaited<ReturnType<typeof listOrganizations>>["rows"][number];
@@ -84,6 +86,14 @@ export async function listUsers() {
 }
 
 /** Distinct markets already used, for suggestions and the market filter. */
+/** Groups of companies (top companies with at least one subsidiary), for the list filter. */
+export async function listGroups(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("organization_overview").select("id, name")
+    .is("parent_organization_id", null).gt("child_count", 0).order("name").limit(1000);
+  return (data ?? []).filter((r): r is { id: string; name: string } => !!r.id && !!r.name);
+}
+
 export async function listMarkets(): Promise<string[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("organizations").select("market").not("market", "is", null).limit(5000);
@@ -121,3 +131,46 @@ export async function listOrganizationsForExport(params: ListParams, max = 20000
   }
   return out;
 }
+
+/**
+ * Customers that can be chosen as parent company. Leaves out the customer itself
+ * and its own subsidiaries (that would make a loop; the database refuses it too).
+ */
+export async function listParentChoices(selfId: string | null): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("organizations").select("id, name, parent_organization_id").is("deleted_at", null).order("name").limit(5000);
+  if (error) throw new Error(`Kunne ikke hente kunder: ${error.message}`);
+  const rows = data ?? [];
+  if (!selfId) return rows.map(({ id, name }) => ({ id, name }));
+  const below = new Set<string>([selfId]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const r of rows) if (r.parent_organization_id && below.has(r.parent_organization_id) && !below.has(r.id)) { below.add(r.id); grew = true; }
+  }
+  return rows.filter((r) => !below.has(r.id)).map(({ id, name }) => ({ id, name }));
+}
+
+/** All customers in a group (koncern), from the top company down. */
+export async function getGroupMembers(rootId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("organization_overview")
+    .select(
+      "id, name, city, country, status, customer_class, parent_organization_id, account_manager_name, visit_state, next_visit_on, " +
+        "sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency, " +
+        "annual_potential_amount, annual_potential_currency, annual_potential_m3, open_opportunity_count",
+    )
+    .eq("group_root_id", rootId)
+    .is("deleted_at", null)
+    .order("name")
+    .limit(1000);
+  if (error) throw new Error(`Kunne ikke hente koncernen: ${error.message}`);
+  return (data ?? []) as unknown as GroupMember[];
+}
+
+export type GroupMember = Pick<
+  Database["public"]["Views"]["organization_overview"]["Row"],
+  | "id" | "name" | "city" | "country" | "status" | "customer_class" | "parent_organization_id" | "account_manager_name"
+  | "visit_state" | "next_visit_on" | "sales_12m_amount" | "sales_24m_amount" | "sales_36m_amount" | "sales_12m_volume_m3"
+  | "sales_currency" | "annual_potential_amount" | "annual_potential_currency" | "annual_potential_m3" | "open_opportunity_count"
+>;

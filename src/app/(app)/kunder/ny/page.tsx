@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { OrganizationForm } from "@/components/organizations/OrganizationForm";
 import { requireWriter } from "@/lib/auth";
-import { listMarkets, listUsers } from "@/lib/data/organizations";
+import { listMarkets, listParentChoices, listUsers } from "@/lib/data/organizations";
 import { createOrganization } from "../actions";
 
 export const metadata: Metadata = { title: "Ny kunde" };
@@ -21,13 +21,14 @@ export default function NewCustomerPage() {
 }
 
 async function NewCustomerForm() {
-  const [user, users, markets] = await Promise.all([requireWriter(), listUsers(), listMarkets()]);
+  const [user, users, markets, parents] = await Promise.all([requireWriter(), listUsers(), listMarkets(), listParentChoices(null)]);
   return (
     <OrganizationForm
       action={createOrganization}
       initial={{ status: "prospect", customer_class: "C", country: "DK", account_manager_id: user.id }}
       users={users.filter((u) => u.is_active)}
       markets={markets}
+      parents={parents}
       cancelHref="/kunder"
       submitLabel="Opret kunde"
     />

@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/format";
 type OrgLike = Record<string, unknown>;
 
 const textFields = [
-  "name", "status", "customer_class", "account_manager_id", "registration_number", "customer_number", "website",
+  "name", "status", "customer_class", "account_manager_id", "registration_number", "customer_number", "bc_customer_no", "parent_organization_id", "website",
   "street", "postal_code", "city", "country", "market", "main_phone", "general_email", "industry",
   "lead_source", "current_suppliers", "customer_since", "key_info", "annual_potential_currency",
   "customer_turnover_currency", "sales_currency", "sales_as_of",

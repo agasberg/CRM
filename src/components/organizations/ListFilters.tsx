@@ -11,6 +11,7 @@ type Props = {
   params: ListParams;
   users: { id: string; full_name: string }[];
   markets: string[];
+  groups: { id: string; name: string }[];
 };
 
 const visitOptions = [
@@ -26,7 +27,7 @@ const visitOptions = [
  * without JavaScript; with JavaScript, filters apply as soon as they change.
  * Shortcut: press "/" anywhere to jump to the search field.
  */
-export function ListFilters({ params, users, markets }: Props) {
+export function ListFilters({ params, users, markets, groups }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -44,8 +45,8 @@ export function ListFilters({ params, users, markets }: Props) {
   }, []);
 
   const submit = () => formRef.current?.requestSubmit();
-  const hasFilters = params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg;
-  const activeSelects = [params.ansvarlig, params.klasse, params.status, params.marked, params.besoeg].filter(Boolean).length;
+  const hasFilters = params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern;
+  const activeSelects = [params.ansvarlig, params.klasse, params.status, params.marked, params.besoeg, params.koncern].filter(Boolean).length;
   // On phones the filters are folded away behind a button to leave room for the list.
   const [showFilters, setShowFilters] = useState(activeSelects > 0);
 
@@ -86,7 +87,7 @@ export function ListFilters({ params, users, markets }: Props) {
           </Link>
         )}
       </div>
-      <div id="list-filters" className={`${showFilters ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-5`}>
+      <div id="list-filters" className={`${showFilters ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid ${groups.length || params.koncern ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         <Select id="ansvarlig" aria-label="Kundeansvarlig" defaultValue={params.ansvarlig} onChange={submit}
           placeholder="Alle ansvarlige" options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
         <Select id="klasse" aria-label="Kundeklasse" defaultValue={params.klasse} onChange={submit}
@@ -97,6 +98,10 @@ export function ListFilters({ params, users, markets }: Props) {
           placeholder="Alle markeder" options={markets.map((m) => ({ value: m, label: m }))} />
         <Select id="besoeg" aria-label="Besøgsstatus" defaultValue={params.besoeg} onChange={submit}
           placeholder="Alle besøgsstatusser" options={visitOptions} />
+        {(groups.length > 0 || params.koncern) && (
+          <Select id="koncern" aria-label="Koncern" defaultValue={params.koncern} onChange={submit}
+            placeholder="Alle koncerner" options={groups.map((g) => ({ value: g.id, label: g.name }))} />
+        )}
       </div>
     </form>
   );

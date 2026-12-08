@@ -87,6 +87,7 @@ async function MeetingPrep({ params }: { params: Params }) {
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
         <Fact label="Kundeansvarlig">{org.account_manager_name}</Fact>
         <Fact label="Kundenummer">{org.customer_number}</Fact>
+        {org.parent_name && <Fact label="Del af koncern">{org.parent_name}</Fact>}
         <Fact label="Telefon">{org.main_phone}</Fact>
         <Fact label="E-mail">{org.general_email}</Fact>
         <Fact label="Salg 12 mdr.">{formatMoney(org.sales_12m_amount, currency)}</Fact>

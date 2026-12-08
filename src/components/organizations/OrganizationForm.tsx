@@ -25,6 +25,8 @@ type Props = {
   initial: Values;
   users: { id: string; full_name: string }[];
   markets: string[];
+  /** Customers that can be chosen as parent company (koncern). */
+  parents: { id: string; name: string }[];
   cancelHref: string;
   submitLabel: string;
 };
@@ -32,7 +34,7 @@ type Props = {
 const currencyOptions = toOptions(currencyLabel);
 
 /** Create / edit form for the customer card. Only 4 fields are required. */
-export function OrganizationForm({ action, initial, users, markets, cancelHref, submitLabel }: Props) {
+export function OrganizationForm({ action, initial, users, markets, parents, cancelHref, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const v = state.values ?? initial;
   const e = state.errors ?? {};
@@ -132,6 +134,13 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {text("registration_number", "CVR / reg.nr.", { hint: "Danske kunder: 8 cifre. Udenlandske: fx KvK eller KBO-nummer." })}
           {text("customer_number", "Internt kundenummer")}
+          {text("bc_customer_no", "BC-kundenummer", { hint: "Kundens nummer i Business Central. Så opdateres salgstallene automatisk hver nat.", autoComplete: "off" })}
+          <Field id="parent_organization_id" label="Moderselskab (koncern)" error={e.parent_organization_id}
+            hint="Vælg, hvis kunden er datterselskab i en koncern.">
+            <Select id="parent_organization_id" defaultValue={str("parent_organization_id")} placeholder="Ingen – selvstændig kunde"
+              error={e.parent_organization_id} hint="Vælg, hvis kunden er datterselskab i en koncern."
+              options={parents.map((p) => ({ value: p.id, label: p.name }))} />
+          </Field>
           {text("website", "Website", { inputMode: "url", placeholder: "firma.dk" })}
           {text("main_phone", "Hovedtelefon", { type: "tel", autoComplete: "tel" })}
           {text("general_email", "Generel e-mail", { type: "email" })}
@@ -188,7 +197,9 @@ export function OrganizationForm({ action, initial, users, markets, cancelHref, 
 
       <Card>
         <SectionTitle>Vores salg til kunden</SectionTitle>
-        <p className="mb-4 text-ink-muted">Rullende tal. På sigt hentes de automatisk fra ERP-systemet.</p>
+        <p className="mb-4 text-ink-muted">
+          Rullende tal. Har kunden et BC-kundenummer, hentes tallene automatisk fra Business Central hver nat og overskriver det, der står her.
+        </p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {text("sales_12m_amount", "Seneste 12 måneder", { inputMode: "decimal" })}
           {text("sales_24m_amount", "Seneste 24 måneder", { inputMode: "decimal" })}

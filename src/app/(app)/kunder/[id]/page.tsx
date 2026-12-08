@@ -12,7 +12,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrganizationButton";
 import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
 import { getCurrentUser } from "@/lib/auth";
-import { getOrganization, listUsers } from "@/lib/data/organizations";
+import { getGroupMembers, getOrganization, listUsers } from "@/lib/data/organizations";
+import { GroupSection } from "@/components/customer-card/GroupSection";
 import { getContacts, getDocuments, getMaxFileSizeMb, getPlannedVisits, getTasks, getTimeline } from "@/lib/data/customer-card";
 import { VisitPanel } from "@/components/customer-card/VisitPanel";
 import { Tabs } from "@/components/ui/Tabs";
@@ -64,6 +65,8 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
     getPlannedVisits(org.id),
     getCustomerSalesCases(org.id),
   ]);
+  const inGroup = Boolean(org.parent_organization_id) || (org.child_count ?? 0) > 0;
+  const groupMembers = inGroup && org.group_root_id ? await getGroupMembers(org.group_root_id) : [];
   const contactLite = contacts.map((c) => ({ id: c.id, full_name: c.full_name, title: c.title, has_left: c.has_left, email: c.email }));
   const nameOf = (userId: string | null) => users.find((u) => u.id === userId)?.full_name ?? "";
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(" "), org.country !== "DK" ? countryName(org.country) : ""]
@@ -102,6 +105,14 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
           {org.account_manager_name && <span className="text-ink-muted">· Ansvarlig: {org.account_manager_name}</span>}
           {org.main_phone && <a href={`tel:${org.main_phone}`} className="text-navy underline">{org.main_phone}</a>}
         </div>
+        {org.parent_organization_id && org.parent_name && (
+          <p className="mt-2 text-ink-muted">
+            Del af koncern: <Link href={`/kunder/${org.parent_organization_id}`} className="font-semibold text-navy underline">{org.parent_name}</Link>
+          </p>
+        )}
+        {!org.parent_organization_id && (org.child_count ?? 0) > 0 && (
+          <p className="mt-2 text-ink-muted">Moderselskab med {org.child_count} {org.child_count === 1 ? "datterselskab" : "datterselskaber"}</p>
+        )}
       </PageHeader>
 
       {sp.gemt === "1" && <Notice kind="success" className="mb-4">Kunden er gemt.</Notice>}
@@ -190,7 +201,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                     {(org.sales_as_of || org.sales_source) && (
                       <p className="mt-3 text-sm text-ink-muted">
                         {org.sales_as_of && <>Opdateret pr. {formatDate(org.sales_as_of)}</>}
-                        {org.sales_source && <> ({salesSourceLabel[org.sales_source]})</>}
+                        {org.sales_source && <> ({org.sales_source === "erp" ? "fra Business Central" : salesSourceLabel[org.sales_source]})</>}
                       </p>
                     )}
                   </Card>
@@ -206,6 +217,12 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                 </div>
               ),
             },
+            ...(inGroup && org.group_root_id ? [{
+              id: "koncern",
+              label: "Koncern",
+              count: groupMembers.length,
+              content: <GroupSection members={groupMembers} rootId={org.group_root_id} currentId={org.id} />,
+            }] : []),
             {
               id: "stamdata",
               label: "Stamdata",
@@ -217,6 +234,12 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                       <Detail label="Kundeansvarlig">{org.account_manager_name}</Detail>
                       <Detail label="CVR / reg.nr.">{org.registration_number}</Detail>
                       <Detail label="Kundenummer">{org.customer_number}</Detail>
+                      <Detail label="BC-kundenummer">{org.bc_customer_no}</Detail>
+                      <Detail label="Moderselskab">
+                        {org.parent_organization_id && org.parent_name && (
+                          <Link href={`/kunder/${org.parent_organization_id}`} className="text-navy underline">{org.parent_name}</Link>
+                        )}
+                      </Detail>
                       <Detail label="Adresse">{address}</Detail>
                       <Detail label="Marked / region">{org.market}</Detail>
                       <Detail label="Website">

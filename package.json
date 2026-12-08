@@ -20,7 +20,8 @@
     "user:create": "tsx scripts/create-user.mts",
     "backup": "tsx scripts/backup.mts",
     "restore": "tsx scripts/restore.mts",
-    "maintenance": "tsx scripts/maintenance.mts"
+    "maintenance": "tsx scripts/maintenance.mts",
+    "bc:sync": "tsx scripts/bc-sync.mts"
   },
   "dependencies": {
     "@fontsource/work-sans": "^5.3.0",

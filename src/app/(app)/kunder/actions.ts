@@ -25,6 +25,12 @@ function friendlyDbError(error: { code?: string; message: string }): FormState {
   if (error.code === "23505" && error.message.includes("organizations_registration_unique")) {
     return { errors: { registration_number: "Der findes allerede en kunde med dette CVR/reg.nr. i samme land." } };
   }
+  if (error.code === "23505" && error.message.includes("organizations_bc_customer_no_key")) {
+    return { errors: { bc_customer_no: "En anden kunde har allerede dette BC-kundenummer." } };
+  }
+  if (error.code === "23514" && /parent|moderselskab/.test(error.message)) {
+    return { errors: { parent_organization_id: "Kunden kan ikke være moderselskab for sig selv, heller ikke via et datterselskab." } };
+  }
   if (error.code === "42501") return { message: "Du har ikke rettigheder til at gemme." };
   return { message: "Kunne ikke gemme. Prøv igen, eller kontakt support." };
 }

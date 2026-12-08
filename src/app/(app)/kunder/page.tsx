@@ -12,7 +12,7 @@ import { ListFilters } from "@/components/organizations/ListFilters";
 import { OrganizationList } from "@/components/organizations/OrganizationList";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { getCurrentUser } from "@/lib/auth";
-import { listMarkets, listOrganizations, listUsers } from "@/lib/data/organizations";
+import { listGroups, listMarkets, listOrganizations, listUsers } from "@/lib/data/organizations";
 import { parseListParams, toQueryString } from "@/domain/organizations/list-params";
 import { formatNumber } from "@/lib/format";
 import { listColumnsCookie, parseColumns } from "@/domain/organizations/list-columns";
@@ -32,15 +32,16 @@ export default function CustomersPage({ searchParams }: { searchParams: SearchPa
 async function CustomersContent({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const params = parseListParams(raw);
-  const [user, { rows, total }, users, markets, cookieStore] = await Promise.all([
+  const [user, { rows, total }, users, markets, groups, cookieStore] = await Promise.all([
     getCurrentUser(),
     listOrganizations(params),
     listUsers(),
     listMarkets(),
+    listGroups(),
     cookies(),
   ]);
   const columns = parseColumns(cookieStore.get(listColumnsCookie)?.value);
-  const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg);
+  const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern);
 
   return (
     <>
@@ -56,7 +57,7 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
 
       {raw.slettet === "1" && <Notice kind="success" className="mb-4">Kunden er slettet.</Notice>}
 
-      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} />
+      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} />
 
       {rows.length === 0 ? (
         filtered ? (

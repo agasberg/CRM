@@ -9,7 +9,7 @@ import type { Database } from "@/lib/supabase/database.types";
 type Overview = Database["public"]["Views"]["organization_overview"]["Row"];
 
 export const exportColumns = [
-  "name", "customer_number", "registration_number", "customer_class", "status", "account_manager_name",
+  "name", "customer_number", "bc_customer_no", "parent_name", "registration_number", "customer_class", "status", "account_manager_name",
   "street", "postal_code", "city", "country", "market", "industry", "main_phone", "general_email", "website",
   "last_physical_visit_on", "next_visit_on", "visit_state", "planned_after_due", "last_contact_on",
   "open_opportunity_count", "annual_potential_amount", "annual_potential_currency", "annual_potential_m3",
@@ -26,6 +26,8 @@ const num = (v: number | string | null) => (v === null || v === "" ? null : Numb
 const columns: Col[] = [
   { header: "Navn", width: 34, value: (r) => r.name },
   { header: "Kundenummer", width: 14, value: (r) => r.customer_number },
+  { header: "BC-kundenummer", width: 14, value: (r) => r.bc_customer_no },
+  { header: "Moderselskab", width: 28, value: (r) => r.parent_name },
   { header: "CVR / reg.nr.", width: 14, value: (r) => r.registration_number },
   { header: "Klasse", width: 8, value: (r) => (r.customer_class ? customerClassLabel[r.customer_class] : null) },
   { header: "Status", width: 12, value: (r) => (r.status ? organizationStatusLabel[r.status] : null) },

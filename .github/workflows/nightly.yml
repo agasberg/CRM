@@ -1,8 +1,10 @@
 # Nightly backup (database + files, encrypted, to S3-compatible storage at another provider)
 # followed by maintenance (empty the recycle bin, trim the change log).
+# Separately: sales figures from Business Central (job "business-central").
 #
-# OFF until set up: create the secrets below and the repository variable BACKUP_ENABLED = true
-# (GitHub → Settings → Secrets and variables → Actions). Guide: docs/drift.md.
+# OFF until set up: create the secrets below and the repository variables BACKUP_ENABLED = true
+# and BC_SYNC_ENABLED = true (GitHub → Settings → Secrets and variables → Actions).
+# Guides: docs/drift.md and docs/business-central.md.
 # GitHub e-mails the repository owner if a run fails.
 name: Natlig backup og oprydning
 
@@ -47,3 +49,28 @@ jobs:
         run: npm run backup
       - name: Maintenance (only after a successful backup)
         run: npm run maintenance
+
+  business-central:
+    if: vars.BC_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      BC_TENANT_ID: ${{ secrets.BC_TENANT_ID }}
+      BC_CLIENT_ID: ${{ secrets.BC_CLIENT_ID }}
+      BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
+      BC_ENVIRONMENT: ${{ vars.BC_ENVIRONMENT || 'Production' }}
+      BC_COMPANY_ID: ${{ vars.BC_COMPANY_ID }}
+      BC_COMPANY_NAME: ${{ vars.BC_COMPANY_NAME }}
+      BC_LOCAL_CURRENCY: ${{ vars.BC_LOCAL_CURRENCY || 'DKK' }}
+      BC_M3_UNITS: ${{ vars.BC_M3_UNITS || 'M3' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Sales figures from Business Central
+        run: npm run bc:sync

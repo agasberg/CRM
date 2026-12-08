@@ -1,0 +1,18 @@
+{
+  "customers": [
+    { "number": "10000", "displayName": "Kunde koblet via BC-kundenummer", "currencyCode": null },
+    { "number": "10100", "displayName": "Kunde koblet via internt kundenummer", "currencyCode": "EUR" },
+    { "number": "19999", "displayName": "Kunde kun i Business Central", "currencyCode": null }
+  ],
+  "documents": [
+    { "kind": "invoice", "number": "103001", "customerNumber": "10000", "date": "2026-11-20", "currencyCode": "", "amountExcludingTax": 250000,
+      "lines": [{ "lineType": "Item", "quantity": 610, "unitOfMeasureCode": "M3" }] },
+    { "kind": "credit_memo", "number": "104001", "customerNumber": "10000", "date": "2026-11-25", "currencyCode": "", "amountExcludingTax": 12500,
+      "lines": [{ "lineType": "Item", "quantity": 30, "unitOfMeasureCode": "M3" }] },
+    { "kind": "invoice", "number": "101500", "customerNumber": "10000", "date": "2025-03-01", "currencyCode": "", "amountExcludingTax": 180000 },
+    { "kind": "invoice", "number": "103002", "customerNumber": "10100", "date": "2026-09-02", "currencyCode": "EUR", "amountExcludingTax": 41000,
+      "lines": [{ "lineType": "Item", "quantity": 95.5, "unitOfMeasureCode": "M3" }] },
+    { "kind": "invoice", "number": "103003", "customerNumber": "10100", "date": "2026-10-02", "currencyCode": "", "amountExcludingTax": 5000 },
+    { "kind": "invoice", "number": "103004", "customerNumber": "19999", "date": "2026-10-10", "currencyCode": "", "amountExcludingTax": 7300 }
+  ]
+}

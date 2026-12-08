@@ -37,6 +37,8 @@ export type ListParams = {
   status: string;
   marked: string;
   besoeg: VisitFilterKey | "";
+  /** Top company of a group: show the whole group. */
+  koncern: string;
   sort: SortKey;
   retning: "asc" | "desc";
   side: number;
@@ -61,6 +63,7 @@ export function parseListParams(raw: RawParams): ListParams {
     status: ["prospect", "active", "inactive"].includes(status) ? status : "",
     marked: one(raw.marked).slice(0, 100),
     besoeg: besoeg in visitFilters ? (besoeg as VisitFilterKey) : "",
+    koncern: /^[0-9a-f-]{36}$/i.test(one(raw.koncern)) ? one(raw.koncern) : "",
     sort: sort in sortColumns ? (sort as SortKey) : "navn",
     retning: one(raw.retning) === "desc" ? "desc" : "asc",
     side: Number.isFinite(page) && page > 0 ? page : 1,

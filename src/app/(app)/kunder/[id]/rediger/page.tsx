@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { OrganizationForm } from "@/components/organizations/OrganizationForm";
 import { requireWriter } from "@/lib/auth";
-import { getOrganization, listMarkets, listUsers } from "@/lib/data/organizations";
+import { getOrganization, listMarkets, listParentChoices, listUsers } from "@/lib/data/organizations";
 import { organizationToFormValues } from "@/domain/organizations/to-form-values";
 import { updateOrganization } from "../../actions";
 
@@ -23,7 +23,7 @@ export default function EditCustomerPage({ params }: { params: Params }) {
 
 async function EditCustomer({ params }: { params: Params }) {
   const { id } = await params;
-  const [, org, users, markets] = await Promise.all([requireWriter(), getOrganization(id), listUsers(), listMarkets()]);
+  const [, org, users, markets, parents] = await Promise.all([requireWriter(), getOrganization(id), listUsers(), listMarkets(), listParentChoices(id)]);
   if (!org?.id) notFound();
   // Keep a deactivated account manager selectable so the form stays valid.
   const selectable = users.filter((u) => u.is_active || u.id === org.account_manager_id);
@@ -35,6 +35,7 @@ async function EditCustomer({ params }: { params: Params }) {
         initial={organizationToFormValues(org)}
         users={selectable}
         markets={markets}
+        parents={parents}
         cancelHref={`/kunder/${org.id}`}
         submitLabel="Gem ændringer"
       />

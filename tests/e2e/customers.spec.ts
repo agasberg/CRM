@@ -105,3 +105,58 @@ test("sales columns can be turned on and off in the customer list", async ({ pag
   await page.getByLabel("Vores salg, seneste 12 måneder").check();
   await expect(table.getByRole("columnheader", { name: /Salg 12 mdr/ })).toBeVisible();
 });
+
+test("group of companies: parent, subsidiary, group tab and list filter", async ({ page }, info) => {
+  await login(page);
+  const stamp = `${info.project.name} ${Date.now()}`;
+  const parentName = `E2E Holding ${stamp}`;
+  const childName = `E2E Datter ${stamp}`;
+
+  // Parent company
+  await page.goto("/kunder/ny");
+  await page.getByLabel("Kundenavn").fill(parentName);
+  await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
+  await expect(page.getByText("Kunden er gemt.")).toBeVisible();
+  const parentUrl = page.url().split("?")[0];
+  const parentId = parentUrl.split("/").pop()!;
+
+  // Subsidiary with a BC customer number
+  await page.goto("/kunder/ny");
+  await page.getByLabel("Kundenavn").fill(childName);
+  await page.getByLabel("BC-kundenummer").fill(`e2e${Date.now() % 1e9}`);
+  await page.getByLabel("Moderselskab (koncern)").selectOption({ label: parentName });
+  await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
+  await expect(page.getByText("Kunden er gemt.")).toBeVisible();
+  await expect(page.getByText("Del af koncern:")).toBeVisible();
+
+  await page.locator("main").getByRole("tab", { name: /Koncern/ }).filter({ visible: true }).click();
+  const group = page.getByRole("table", { name: "Selskaber i koncernen" }).filter({ visible: true });
+  await expect(group.getByRole("link", { name: parentName })).toBeVisible();
+  await expect(group.getByText(childName)).toBeVisible();
+  await expect(page.getByText("Koncernen samlet").filter({ visible: true })).toBeVisible();
+
+  // Parent's card knows its subsidiary
+  await page.goto(parentUrl);
+  await expect(page.getByText("Moderselskab med 1 datterselskab")).toBeVisible();
+
+  // The list can show just this group
+  await page.goto(`/kunder?koncern=${parentId}`);
+  await expect(page.getByText("2 kunder matcher")).toBeVisible();
+  await expect(page.getByText(`Koncern: ${parentName}`).filter({ visible: true })).toBeVisible();
+
+  // Clean up (subsidiary first)
+  for (const name of [childName, parentName]) {
+    await page.goto(`/kunder?q=${encodeURIComponent(name)}`);
+    await page.getByRole("link", { name }).filter({ visible: true }).first().click();
+    await page.locator("main").getByRole("button", { name: "Slet" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
+    await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+  }
+});
+
+test("admins see the Business Central log under settings", async ({ page }) => {
+  await login(page);
+  await page.goto("/indstillinger");
+  await expect(page.getByRole("heading", { name: "Business Central", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Seneste kørsler med Business Central" })).toBeVisible();
+});

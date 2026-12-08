@@ -96,6 +96,20 @@ export const organizationSchema = z
 
     registration_number: z.string().nullable().optional().transform((v) => v ?? ""),
     customer_number: optionalText(50),
+    /** The customer's number in Business Central (debitor no.). Sales figures are synced by it. */
+    bc_customer_no: z
+      .string()
+      .nullable()
+      .optional()
+      .transform((v) => (v ?? "").trim().toUpperCase())
+      .refine((v) => v.length <= 20, "Højst 20 tegn")
+      .transform((v) => (v === "" ? null : v)),
+    /** Parent company (koncern). */
+    parent_organization_id: z
+      .union([z.uuid({ message: "Ugyldigt moderselskab" }), z.literal("")])
+      .nullable()
+      .optional()
+      .transform((v) => (v ? v : null)),
     website: z
       .string()
       .nullable()
