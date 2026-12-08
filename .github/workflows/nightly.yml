@@ -34,7 +34,7 @@ jobs:
       BACKUP_RETENTION_DAYS: ${{ vars.BACKUP_RETENTION_DAYS || '35' }}
       PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -67,7 +67,7 @@ jobs:
       BC_LOCAL_CURRENCY: ${{ vars.BC_LOCAL_CURRENCY || 'DKK' }}
       BC_M3_UNITS: ${{ vars.BC_M3_UNITS || 'M3' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -86,7 +86,7 @@ jobs:
       GEOCODER_URL: ${{ vars.GEOCODER_URL }}
       GEOCODER_EMAIL: ${{ vars.GEOCODER_EMAIL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
