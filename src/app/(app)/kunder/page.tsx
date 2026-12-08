@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FileSpreadsheet, Plus } from "lucide-react";
+import { CheckSquare, FileSpreadsheet, Plus } from "lucide-react";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { appConfig } from "@/config/app";
@@ -9,10 +9,12 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { ColumnPicker } from "@/components/organizations/ColumnPicker";
 import { ListFilters } from "@/components/organizations/ListFilters";
+import { BulkEditBar } from "@/components/organizations/BulkEditBar";
+import { SavedViews } from "@/components/organizations/SavedViews";
 import { OrganizationList } from "@/components/organizations/OrganizationList";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { getCurrentUser } from "@/lib/auth";
-import { listGroups, listMarkets, listOrganizations, listUsers } from "@/lib/data/organizations";
+import { listGroups, listMarkets, listOrganizations, listSavedViews, listUsers } from "@/lib/data/organizations";
 import { parseListParams, toQueryString } from "@/domain/organizations/list-params";
 import { formatNumber } from "@/lib/format";
 import { listColumnsCookie, parseColumns } from "@/domain/organizations/list-columns";
@@ -32,15 +34,18 @@ export default function CustomersPage({ searchParams }: { searchParams: SearchPa
 async function CustomersContent({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const params = parseListParams(raw);
-  const [user, { rows, total }, users, markets, groups, cookieStore] = await Promise.all([
+  const [user, { rows, total }, users, markets, groups, views, cookieStore] = await Promise.all([
     getCurrentUser(),
     listOrganizations(params),
     listUsers(),
     listMarkets(),
     listGroups(),
+    listSavedViews(),
     cookies(),
   ]);
   const columns = parseColumns(cookieStore.get(listColumnsCookie)?.value);
+  const currentQuery = toQueryString({ ...params, side: 1, vaelg: false }).replace(/^\?/, "");
+  const selecting = params.vaelg && user.canWrite;
   const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern);
 
   return (
@@ -58,6 +63,10 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
       {raw.slettet === "1" && <Notice kind="success" className="mb-4">Kunden er slettet.</Notice>}
 
       <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} />
+      <SavedViews views={views.map((v) => ({ ...v, mine: v.owner_id === user.id }))} currentQuery={currentQuery} canSave={Boolean(currentQuery)} />
+      {selecting && (
+        <BulkEditBar users={users.filter((u) => u.is_active)} markets={markets} total={total} query={currentQuery} />
+      )}
 
       {rows.length === 0 ? (
         filtered ? (
@@ -73,12 +82,17 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
       ) : (
         <>
           <div className="mb-2 flex flex-wrap justify-end gap-2">
-            <a href={`/api/eksport/kunder${toQueryString({ ...params, side: 1 })}`} download className={buttonClasses("ghost")}>
+            <a href={`/api/eksport/kunder${toQueryString({ ...params, side: 1, vaelg: false })}`} download className={buttonClasses("ghost")}>
               <FileSpreadsheet size={18} aria-hidden /> Eksportér til Excel
             </a>
+            {user.canWrite && (
+              <a href={`/kunder${toQueryString({ ...params, vaelg: !params.vaelg })}`} className={buttonClasses(selecting ? "primary" : "ghost")}>
+                <CheckSquare size={18} aria-hidden /> {selecting ? "Luk Ret flere" : "Ret flere på én gang"}
+              </a>
+            )}
             <ColumnPicker selected={columns} />
           </div>
-          <OrganizationList rows={rows} params={params} columns={columns} />
+          <OrganizationList rows={rows} params={params} columns={columns} selectable={selecting} />
         </>
       )}
 

@@ -522,6 +522,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"saved_views": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"owner_id": string,"query": string,"shared": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"query"?: string,"shared"?: boolean
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"query"?: string,"shared"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_views_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"settings": {
                   Row: {
                     "audit_retention_months": number,"deleted_retention_days": number,"due_soon_days": number,"id": number,"max_file_size_mb": number,"updated_at": string,"updated_by": string | null,"visit_interval_a_months": number,"visit_interval_b_months": number,"visit_interval_c_months": number

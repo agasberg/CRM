@@ -6,6 +6,7 @@ import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { optionalColumns, type OptionalColumn } from "@/domain/organizations/list-columns";
 import { toQueryString, type ListParams, type SortKey } from "@/domain/organizations/list-params";
 import type { OrganizationListRow } from "@/lib/data/organizations";
+import { bulkFormId } from "./bulk-form-id";
 import type { VisitState } from "@/i18n/da";
 
 function SortHeader({ label, sortKey, params, className }: { label: string; sortKey: SortKey; params: ListParams; className?: string }) {
@@ -54,17 +55,25 @@ export function OrganizationList({
   rows,
   params,
   columns = [],
+  selectable = false,
 }: {
   rows: OrganizationListRow[];
   params: ListParams;
   columns?: OptionalColumn[];
+  /** Show checkboxes for "Ret flere på én gang". */
+  selectable?: boolean;
 }) {
+  const pick = (row: OrganizationListRow) =>
+    selectable ? (
+      <input type="checkbox" name="ids" value={row.id ?? ""} form={bulkFormId} aria-label={`Vælg ${row.name}`} className="h-5 w-5 accent-navy" />
+    ) : null;
   return (
     <>
       {/* Desktop and tablet: table */}
       <Table caption="Kunder" className="hidden md:block">
         <thead>
           <tr>
+            {selectable && <Th className="w-10"><span className="sr-only">Vælg</span></Th>}
             <SortHeader label="Kunde" sortKey="navn" params={params} />
             <SortHeader label="Klasse" sortKey="klasse" params={params} />
             <SortHeader label="Status" sortKey="status" params={params} />
@@ -81,6 +90,7 @@ export function OrganizationList({
         <tbody>
           {rows.map((row) => (
             <Tr key={row.id}>
+              {selectable && <Td>{pick(row)}</Td>}
               <Td>
                 <Link href={`/kunder/${row.id}`} className="font-semibold text-navy hover:underline">
                   {row.name}
@@ -109,8 +119,9 @@ export function OrganizationList({
       {/* Phone: one card per customer, large tap area */}
       <ul className="flex flex-col gap-2 md:hidden">
         {rows.map((row) => (
-          <li key={row.id}>
-            <Link href={`/kunder/${row.id}`} className="block rounded-card border border-line bg-white p-4 active:bg-row-hover">
+          <li key={row.id} className={selectable ? "flex items-center gap-3" : undefined}>
+            {pick(row)}
+            <Link href={`/kunder/${row.id}`} className="block flex-1 rounded-card border border-line bg-white p-4 active:bg-row-hover">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-navy">{row.name}</p>

@@ -160,3 +160,60 @@ test("admins see the Business Central log under settings", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Business Central", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Seneste kørsler med Business Central" })).toBeVisible();
 });
+
+test("saved views: save the current filters and open them again", async ({ page }, info) => {
+  await login(page);
+  const name = `Visning ${info.project.name} ${Date.now()}`;
+  await page.goto("/kunder?klasse=A&sort=by");
+  await page.getByRole("button", { name: "Gem denne visning" }).click();
+  await page.getByRole("dialog").getByLabel("Navn").fill(name);
+  await page.getByRole("dialog").getByRole("button", { name: "Gem visning" }).click();
+  await expect(page.getByText(`Visningen "${name}" er gemt.`)).toBeVisible();
+
+  await page.goto("/kunder");
+  await page.getByRole("group", { name: "Gemte visninger" }).getByRole("link", { name }).click();
+  await expect(page).toHaveURL(/klasse=A/);
+  await expect(page).toHaveURL(/sort=by/);
+  await page.getByRole("button", { name: `Slet visningen ${name}` }).click();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+});
+
+test("change several customers at once", async ({ page }, info) => {
+  await login(page);
+  const prefix = `E2E Masse ${info.project.name} ${Date.now()}`;
+  for (const n of [1, 2]) {
+    await page.goto("/kunder/ny");
+    await page.getByLabel("Kundenavn").fill(`${prefix} ${n}`);
+    await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
+    await expect(page.getByText("Kunden er gemt.")).toBeVisible();
+  }
+  await page.goto(`/kunder?q=${encodeURIComponent(prefix)}`);
+  await page.getByRole("link", { name: "Ret flere på én gang" }).click();
+  const bar = page.getByRole("region", { name: "Ret flere kunder på én gang" });
+  await page.getByRole("checkbox", { name: `Vælg ${prefix} 1` }).filter({ visible: true }).check();
+  await expect(bar.getByText("De valgte (1)")).toBeVisible();
+  await bar.getByLabel(/Alle 2 der matcher/).check();
+  await bar.getByLabel("Kundeklasse").selectOption("A");
+  await bar.getByRole("button", { name: /Opdatér 2 kunder/ }).click();
+  await expect(bar.getByText("Ændre klasse: A for 2 kunder?")).toBeVisible();
+  await bar.getByRole("button", { name: "Ja, opdatér 2 kunder" }).click();
+  await expect(bar.getByText("2 kunder er opdateret.")).toBeVisible();
+
+  await page.goto(`/kunder?q=${encodeURIComponent(prefix)}&klasse=A`);
+  await expect(page.getByText("2 kunder matcher")).toBeVisible();
+
+  for (const n of [1, 2]) {
+    await page.goto(`/kunder?q=${encodeURIComponent(`${prefix} ${n}`)}`);
+    await page.getByRole("link", { name: `${prefix} ${n}` }).filter({ visible: true }).first().click();
+    await page.locator("main").getByRole("button", { name: "Slet" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
+    await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+  }
+});
+
+test("visit report per class and account manager", async ({ page }) => {
+  await login(page);
+  await page.goto("/rapporter");
+  await expect(page.getByRole("heading", { name: "Besøg til tiden" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Besøg til tiden pr. kundeansvarlig og klasse" })).toBeVisible();
+});

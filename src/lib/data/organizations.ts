@@ -94,6 +94,13 @@ export async function listGroups(): Promise<{ id: string; name: string }[]> {
   return (data ?? []).filter((r): r is { id: string; name: string } => !!r.id && !!r.name);
 }
 
+/** Saved views the user can use: their own and shared ones. */
+export async function listSavedViews() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("saved_views").select("id, name, query, shared, owner_id").order("name").limit(200);
+  return data ?? [];
+}
+
 export async function listMarkets(): Promise<string[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("organizations").select("market").not("market", "is", null).limit(5000);

@@ -1,4 +1,4 @@
-import { Building2, FileUp, History, Home, KanbanSquare, Palette, Settings, Trash2, UserCog } from "lucide-react";
+import { BarChart3, Building2, FileUp, History, Home, KanbanSquare, Palette, Settings, Trash2, UserCog } from "lucide-react";
 
 /**
  * Main navigation.
@@ -8,6 +8,7 @@ export const navItems = [
   { href: "/i-dag", label: "I dag", icon: Home },
   { href: "/kunder", label: "Kunder", icon: Building2 },
   { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
+  { href: "/rapporter", label: "Rapporter", icon: BarChart3, desktopOnly: true },
   { href: "/import", label: "Import", icon: FileUp, desktopOnly: true },
   { href: "/konto", label: "Min konto", icon: UserCog },
   { href: "/indstillinger", label: "Indstillinger", icon: Settings, adminOnly: true },

@@ -40,6 +40,8 @@ export type ListParams = {
   /** Top company of a group: show the whole group. */
   koncern: string;
   sort: SortKey;
+  /** "Ret flere på én gang": show checkboxes in the list. */
+  vaelg: boolean;
   retning: "asc" | "desc";
   side: number;
 };
@@ -65,6 +67,7 @@ export function parseListParams(raw: RawParams): ListParams {
     besoeg: besoeg in visitFilters ? (besoeg as VisitFilterKey) : "",
     koncern: /^[0-9a-f-]{36}$/i.test(one(raw.koncern)) ? one(raw.koncern) : "",
     sort: sort in sortColumns ? (sort as SortKey) : "navn",
+    vaelg: one(raw.vaelg) === "1",
     retning: one(raw.retning) === "desc" ? "desc" : "asc",
     side: Number.isFinite(page) && page > 0 ? page : 1,
   };
@@ -78,6 +81,7 @@ export function toQueryString(params: Partial<ListParams>): string {
     if (k === "sort" && v === "navn") continue;
     if (k === "retning" && v === "asc") continue;
     if (k === "side" && v === 1) continue;
+    if (k === "vaelg") { if (v === true) sp.set(k, "1"); continue; }
     sp.set(k, String(v));
   }
   const s = sp.toString();
