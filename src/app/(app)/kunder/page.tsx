@@ -62,7 +62,7 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
 
       {raw.slettet === "1" && <Notice kind="success" className="mb-4">Kunden er slettet.</Notice>}
 
-      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} />
+      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} meId={user.id} />
       <SavedViews views={views.map((v) => ({ ...v, mine: v.owner_id === user.id }))} currentQuery={currentQuery} canSave={Boolean(currentQuery)} />
       {selecting && (
         <BulkEditBar users={users.filter((u) => u.is_active)} markets={markets} total={total} query={currentQuery} />

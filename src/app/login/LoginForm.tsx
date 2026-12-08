@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -14,9 +15,16 @@ import { safeNextPath } from "@/lib/safe-redirect";
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [error, setError] = useState<string | null>(
-    params.get("fejl") === "adgang" ? "Din bruger har ikke adgang. Kontakt administratoren." : null,
-  );
+  // A message from the URL (e.g. after being sent back here) updates while the form stays open.
+  const fejl = params.get("fejl");
+  const urlError =
+    fejl === "adgang"
+      ? "Din bruger har ikke adgang. Kontakt administratoren."
+      : fejl === "link"
+        ? "Linket er udløbet eller allerede brugt. Prøv igen."
+        : null;
+  const [formError, setError] = useState<string | null>(null);
+  const error = formError ?? urlError;
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -60,7 +68,7 @@ export function LoginForm() {
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Logger ind …" : "Log ind"}
       </Button>
-      <p className="text-sm text-ink-muted">Glemt adgangskoden? Kontakt administratoren.</p>
+      <Link href="/login/glemt" className="text-sm text-navy underline">Glemt adgangskode?</Link>
     </form>
   );
 }

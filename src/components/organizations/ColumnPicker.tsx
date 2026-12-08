@@ -13,6 +13,8 @@ import { optionalColumns, type OptionalColumn } from "@/domain/organizations/lis
 export function ColumnPicker({ selected }: { selected: OptionalColumn[] }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<OptionalColumn[]>(selected);
+  // The latest choice, also when two boxes are ticked quickly after each other.
+  const latest = useRef(selected);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLDetailsElement>(null);
 
@@ -32,10 +34,12 @@ export function ColumnPicker({ selected }: { selected: OptionalColumn[] }) {
   }, []);
 
   function toggle(column: OptionalColumn, on: boolean) {
-    const next = on ? [...chosen, column] : chosen.filter((c) => c !== column);
+    const current = latest.current;
+    const next = on ? [...current.filter((c) => c !== column), column] : current.filter((c) => c !== column);
+    latest.current = next;
     setChosen(next);
     startTransition(async () => {
-      await setListColumns(next);
+      await setListColumns(latest.current);
       router.refresh();
     });
   }

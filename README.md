@@ -70,11 +70,11 @@ Ca. 1–2 timer. Tag punkterne i rækkefølge, og sæt kryds i tjeklisten i `doc
    npx supabase link --project-ref <projekt-id>
    npx supabase db push
    ```
-4. **Authentication → Sign In / Providers:** slå *Allow new users to sign up* fra. Lad *Email* være slået til. Slå *Confirm email* fra (brugere oprettes af admin).
+4. **Authentication → Sign In / Providers:** slå *Allow new users to sign up* **til**. Det er sikkert: databasen afviser alle, der ikke har en gyldig invitation (se `docs/brugere.md`). Lad *Email* være slået til. Slå *Confirm email* fra (invitationslinket er hemmeligt og bekræfter allerede e-mailen).
 5. **Authentication → Multi-Factor:** slå *TOTP* til.
 6. **Authentication → Policies / Password:** minimumslængde 10, krav om små og store bogstaver og tal.
-7. **Authentication → URL Configuration:** *Site URL* = jeres adresse (fx `https://crm.firma.dk`).
-8. **Authentication → SMTP:** indtast firmaets SMTP (fx Microsoft 365). Det bruges til nulstilling af adgangskode.
+7. **Authentication → URL Configuration:** *Site URL* = jeres adresse (fx `https://crm.firma.dk`). Under *Redirect URLs* tilføjes `https://crm.firma.dk/**` (bruges af *Glemt adgangskode*).
+8. **Authentication → SMTP:** indtast firmaets SMTP (fx Microsoft 365). Det bruges til *Glemt adgangskode*. Uden SMTP sender Supabase kun få mails i timen.
 9. **Organization → Legal:** accepter databehandleraftalen (DPA).
 10. Notér fra *Project Settings → API*: *Project URL*, *publishable key* og *secret key*. Notér fra *Database → Connect*: connection string (*Session pooler*).
 

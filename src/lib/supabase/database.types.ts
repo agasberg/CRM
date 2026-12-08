@@ -642,6 +642,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"user_invitations": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_user_id": string | null,"created_at": string,"created_by": string | null,"email": string,"expires_at": string,"full_name": string,"id": string,"revoked_at": string | null,"role": Database["public"]['Enums']["app_role"],"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"email": string,"expires_at"?: string,"full_name": string,"id"?: string,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"token_hash": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string,"expires_at"?: string,"full_name"?: string,"id"?: string,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_invitations_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -712,7 +732,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "anonymize_contact":
+            "admin_user_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"customer_count": number,"email": string,"full_name": string,"has_two_factor": boolean,"id": string,"is_active": boolean,"last_sign_in_at": string,"role": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
+"anonymize_contact":
 { Args: { "p_contact_id": string }; Returns: undefined
                            },
 "create_email_interaction":
@@ -735,6 +760,11 @@ isOneToOne: false
 "import_organization_rows":
 { Args: { "p_batch_id": string,"p_rows": Json }; Returns: number
                            },
+"invitation_info":
+{ Args: { "p_token": string }; Returns: {
+              "email": string,"expires_at": string,"full_name": string,"role": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
 "log_event":
 { Args: { "p_action": string,"p_details"?: Json,"p_record_id": string,"p_table": string }; Returns: undefined
                            },
@@ -752,6 +782,9 @@ isOneToOne: false
                            },
 "soft_delete_record":
 { Args: { "p_id": string,"p_table": string }; Returns: undefined
+                           },
+"transfer_responsibility":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
                            }
           }
           Enums: {

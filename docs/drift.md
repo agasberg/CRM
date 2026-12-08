@@ -94,9 +94,9 @@ Kør punkt 1–4 mod et midlertidigt test-projekt, tjek punkt 6, og slet så tes
 
 | Opgave | Sådan |
 |---|---|
-| Ny kollega | Udvikler: `npm run user:create -- --email navn@firma.dk --name "Navn" --role sales`. Roller: `admin`, `sales` (Sælger) eller `read_only` (Læseadgang) |
-| Kollega stopper | Supabase → *Table Editor* → `app_users` → sæt `is_active` til `false`. Personen kan ikke længere se data. Slet ikke brugeren, da historikken viser hvem der gjorde hvad |
-| Glemt adgangskode | Supabase → *Authentication* → *Users* → brugeren → *Send password recovery*. Kræver at SMTP er sat op (README 4) |
+| Ny kollega | Admin: *Brugere* → *Invitér bruger*. Send linket til kollegaen. Se `docs/brugere.md` |
+| Kollega stopper | Admin: *Brugere* → *Overdrag* (kunder og åbent arbejde til en anden) → *Rediger* → *Adgang: Deaktiveret*. Slet ikke brugeren, da historikken viser hvem der gjorde hvad |
+| Glemt adgangskode | Brugeren klikker *Glemt adgangskode?* på login-siden. Kræver at SMTP er sat op (README 4) |
 | Mistet telefon med 2FA | Supabase → *Authentication* → *Users* → brugeren → fjern MFA-faktoren. Brugeren slår 2FA til igen under *Min konto* |
 
 ---

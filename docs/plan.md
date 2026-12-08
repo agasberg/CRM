@@ -11,6 +11,10 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 4 | Besøgslogik, **kunder uden faste besøg** og **forsiden "I dag"** (kalender, forslag til kontakt, påmindelser) | Leveret, se `docs/fase-4.md` |
 | 5 | Pipeline med eget menupunkt + salgsmuligheder på forsiden | Leveret, se `docs/fase-5.md` |
 | 6 | Sikkerhed, backup, GDPR, dokumentation, deployment | Leveret, se `docs/fase-6.md`. Mangler: idriftsættelse (README 4) og designgodkendelse |
+| 7 | Salgstal, kalenderopgaver, m³ og logo | Leveret, se `docs/fase-7.md` |
+| 8 | Business Central og koncerner | Leveret, se `docs/fase-8.md` |
+| 9 | Gemte visninger, ret flere på én gang, rapport over besøg til tiden | Leveret, se `docs/fase-9.md` |
+| 10 | Flere brugere: invitationer, roller, deaktivering, overdragelse, glemt adgangskode | Leveret, se `docs/fase-10.md` og `docs/brugere.md` |
 
 ## Aftalte ændringer
 

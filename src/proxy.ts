@@ -9,7 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * itself refuses data access until the 2FA code has been entered.
  * Security is ALSO enforced in the database (RLS), so this is a convenience layer.
  */
-const PUBLIC_PATHS = ["/login", "/offline"];
+const PUBLIC_PATHS = ["/login", "/offline", "/opret-konto", "/auth"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

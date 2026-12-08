@@ -1,5 +1,5 @@
 "use client";
-import { SlidersHorizontal, Search, X } from "lucide-react";
+import { SlidersHorizontal, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/Field";
@@ -12,6 +12,8 @@ type Props = {
   users: { id: string; full_name: string }[];
   markets: string[];
   groups: { id: string; name: string }[];
+  /** The logged-in user, for the "Mine kunder" shortcut. */
+  meId: string;
 };
 
 const visitOptions = [
@@ -27,7 +29,7 @@ const visitOptions = [
  * without JavaScript; with JavaScript, filters apply as soon as they change.
  * Shortcut: press "/" anywhere to jump to the search field.
  */
-export function ListFilters({ params, users, markets, groups }: Props) {
+export function ListFilters({ params, users, markets, groups, meId }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -81,6 +83,10 @@ export function ListFilters({ params, users, markets, groups }: Props) {
           <SlidersHorizontal size={18} aria-hidden /> Filtre{activeSelects > 0 ? ` (${activeSelects})` : ""}
         </button>
         <button type="submit" className={buttonClasses("secondary")}>Søg</button>
+        <Link href={params.ansvarlig === meId ? "/kunder" : `/kunder?ansvarlig=${meId}`}
+          className={buttonClasses(params.ansvarlig === meId ? "primary" : "ghost")} aria-current={params.ansvarlig === meId ? "page" : undefined}>
+          <UserRound size={18} aria-hidden /> Mine kunder
+        </Link>
         {hasFilters && (
           <Link href="/kunder" className={buttonClasses("ghost")}>
             <X size={18} aria-hidden /> Nulstil filtre
