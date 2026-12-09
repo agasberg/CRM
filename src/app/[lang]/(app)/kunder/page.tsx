@@ -14,6 +14,7 @@ import { SavedViews } from "@/components/organizations/SavedViews";
 import { OrganizationList } from "@/components/organizations/OrganizationList";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { getCurrentUser } from "@/lib/auth";
+import { listCompetitors } from "@/lib/data/competitors";
 import { listGroups, listMarkets, listOrganizations, listSavedViews, listUsers } from "@/lib/data/organizations";
 import { parseListParams, toQueryString } from "@/domain/organizations/list-params";
 import { getFormat, getMessages } from "@/i18n/server";
@@ -37,12 +38,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
 async function CustomersContent({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const params = parseListParams(raw);
-  const [user, { rows, total }, users, markets, groups, views, cookieStore, messages, f] = await Promise.all([
+  const [user, { rows, total }, users, markets, groups, competitors, views, cookieStore, messages, f] = await Promise.all([
     getCurrentUser(),
     listOrganizations(params),
     listUsers(),
     listMarkets(),
     listGroups(),
+    listCompetitors(),
     listSavedViews(),
     cookies(),
     getMessages(),
@@ -52,7 +54,7 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
   const columns = parseColumns(cookieStore.get(listColumnsCookie)?.value);
   const currentQuery = toQueryString({ ...params, side: 1, vaelg: false }).replace(/^\?/, "");
   const selecting = params.vaelg && user.canWrite;
-  const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern);
+  const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern || params.konkurrent);
 
   return (
     <>
@@ -68,7 +70,7 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
 
       {raw.slettet === "1" && <Notice kind="success" className="mb-4">{m.deleted}</Notice>}
 
-      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} meId={user.id} />
+      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} meId={user.id} competitors={competitors} />
       <SavedViews views={views.map((v) => ({ ...v, mine: v.owner_id === user.id }))} currentQuery={currentQuery} canSave={Boolean(currentQuery)} />
       {selecting && (
         <BulkEditBar users={users.filter((u) => u.is_active)} markets={markets} total={total} query={currentQuery} />

@@ -1,3 +1,5 @@
+import { competitorFilters } from "./competitors";
+
 /**
  * Customer list: reading search, filters, sorting and page number from the URL.
  * Keeping them in the URL means the browser's back button and bookmarks work.
@@ -39,6 +41,8 @@ export type ListParams = {
   besoeg: VisitFilterKey | "";
   /** Top company of a group: show the whole group. */
   koncern: string;
+  /** Competitor filter: a competitor's id, or one of competitorFilters (fase 14). */
+  konkurrent: string;
   sort: SortKey;
   /** "Ret flere på én gang": show checkboxes in the list. */
   vaelg: boolean;
@@ -66,6 +70,7 @@ export function parseListParams(raw: RawParams): ListParams {
     marked: one(raw.marked).slice(0, 100),
     besoeg: besoeg in visitFilters ? (besoeg as VisitFilterKey) : "",
     koncern: /^[0-9a-f-]{36}$/i.test(one(raw.koncern)) ? one(raw.koncern) : "",
+    konkurrent: one(raw.konkurrent) in competitorFilters || /^[0-9a-f-]{36}$/i.test(one(raw.konkurrent)) ? one(raw.konkurrent) : "",
     sort: sort in sortColumns ? (sort as SortKey) : "navn",
     vaelg: one(raw.vaelg) === "1",
     retning: one(raw.retning) === "desc" ? "desc" : "asc",

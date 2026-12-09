@@ -74,7 +74,7 @@ export const card: Messages["card"] = {
     turnover: "Customer's turnover",
     employees: "Number of employees",
     customerSince: "Customer since",
-    suppliers: "Own production / current suppliers",
+    suppliers: "Notes on suppliers",
     sales12: "Last 12 months",
     sales24: "Last 24 months",
     sales36: "Last 36 months",

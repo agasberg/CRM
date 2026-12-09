@@ -105,6 +105,9 @@ Log ind med den midlertidige adgangskode. Skift den og slå 2FA til under *Min k
 ### 4.5 Import af jeres kunder
 Log ind → **Import** → vælg jeres Excel-ark (se `docs/fase-2.md`).
 
+### 4.6 Jeres konkurrenter
+**Indstillinger → Konkurrenter:** ret pladsholderne *Konkurrent 1–5* til de rigtige navne, og tilføj resten (se `docs/fase-14.md`).
+
 Herefter lægger Vercel automatisk ny kode i drift, hver gang der kommer kode på `main`. Ændringer i databasen lægges ud med `npx supabase db push`, efter en manuel backup.
 
 ## 5. Mappestruktur

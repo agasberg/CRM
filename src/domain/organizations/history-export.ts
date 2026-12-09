@@ -78,18 +78,27 @@ export function danishWallClock(iso: string): Date {
   return new Date(Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second));
 }
 
+/** competitor_status in words ("Ved ikke / ikke kendt" …). */
+export function competitorStatusWord(m: Messages, v: string): string {
+  const t = m.competitors.status;
+  return v === "unknown" ? t.unknown : v === "sole_supplier" ? t.sole_supplier : v === "known" ? t.known.replace(/:$/, "") : v;
+}
+
 export type AuditRow = { at: Date; user: string; customer: string; what: string; action: string; field: string; oldValue: string; newValue: string };
 
 export function flattenAudit(
   m: Messages,
   entries: AuditEntry[],
-  names: { user: (id: string | null) => string; customer: (id: string | null) => string },
+  names: { user: (id: string | null) => string; customer: (id: string | null) => string; competitor?: (id: string) => string },
 ): AuditRow[] {
   const ids = new Set(["account_manager_id", "owner_id", "responsible_id", "completed_by", "created_by", "updated_by", "deleted_by"]);
   const show = (field: string, v: unknown): string => {
     if (v === null || v === undefined || v === "") return "";
     if (ids.has(field) && typeof v === "string") return names.user(v);
     if (field === "parent_organization_id" && typeof v === "string") return names.customer(v);
+    if (field === "main_competitor_id" && typeof v === "string") return names.competitor?.(v) ?? v;
+    if (field === "competitor_ids" && Array.isArray(v)) return v.map((id) => names.competitor?.(String(id)) ?? String(id)).join(", ");
+    if (field === "competitor_status" && typeof v === "string") return competitorStatusWord(m, v);
     if (typeof v === "boolean") return v ? m.common.yes : m.common.no;
     if (Array.isArray(v)) return v.join(", ");
     if (typeof v === "object") return JSON.stringify(v);
@@ -141,7 +150,15 @@ export type HistoryData = {
   truncated: string[];
 };
 
-export type HistoryMeta = { exportedAt: string; exportedBy: string; periodText: string; filterText: string; userName: (id: string | null) => string };
+export type HistoryMeta = {
+  exportedAt: string;
+  exportedBy: string;
+  periodText: string;
+  filterText: string;
+  userName: (id: string | null) => string;
+  /** Competitor names for the change log (fase 14). */
+  competitorName?: (id: string) => string;
+};
 
 const day = (v: string | null) => (v ? new Date(`${v.slice(0, 10)}T00:00:00Z`) : null);
 
@@ -225,7 +242,7 @@ export async function buildHistoryWorkbook(m: Messages, data: HistoryData, meta:
   }
 
   if (data.audit) {
-    const rows = flattenAudit(m, data.audit, { user: meta.userName, customer: cname });
+    const rows = flattenAudit(m, data.audit, { user: meta.userName, customer: cname, competitor: meta.competitorName });
     sheet<AuditRow>(h.sheets.audit, [
       { header: c.time, width: 17, value: (r) => r.at, kind: "datetime" },
       { header: c.user, width: 20, value: (r) => r.user },

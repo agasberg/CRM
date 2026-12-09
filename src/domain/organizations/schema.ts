@@ -9,6 +9,7 @@ import { parseDanishNumber, toSchemaNumber } from "@/lib/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
 import { issueText, vm } from "@/domain/validation";
+import { COMPETITOR_STATUSES, resolveCompetitors } from "./competitors";
 
 export const CURRENCIES = ["DKK", "EUR", "SEK", "NOK", "GBP"] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -157,7 +158,31 @@ export const organizationSchema = z
     annual_potential_m3: optionalNumber(vm("numberEg", 1500), { min: 0 }),
     customer_turnover_amount: optionalNumber(vm("amountEg", 25000000), { min: 0 }),
     customer_turnover_currency: currency,
+    /** Free-text note about suppliers ("Bemærkning om leverandører"). */
     current_suppliers: optionalText(2000),
+    /** Competitors (fase 14). See src/domain/organizations/competitors.ts. */
+    competitor_status: z
+      .union([z.enum(COMPETITOR_STATUSES), z.literal("")])
+      .nullable()
+      .optional()
+      .transform((v) => (v ? v : null)),
+    competitor_ids: z
+      .union([z.string(), z.array(z.string())])
+      .nullable()
+      .optional()
+      .transform((v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : v === "" ? [] : [v]))
+      .refine((v) => v.every((id) => z.uuid().safeParse(id).success), vm("unknownCompetitor"))
+      .transform((v) => [...new Set(v)]),
+    main_competitor_id: z
+      .union([z.uuid({ message: vm("unknownCompetitor") }), z.literal("")])
+      .nullable()
+      .optional()
+      .transform((v) => (v ? v : null)),
+    own_production: z
+      .union([z.string(), z.boolean()])
+      .nullable()
+      .optional()
+      .transform((v) => v === true || v === "on" || v === "1" || v === "true"),
     customer_since: isoDate,
 
     sales_12m_amount: optionalNumber(vm("amount")),
@@ -185,6 +210,9 @@ export const organizationSchema = z
     if (o.visit_policy === "follow_class") {
       o = { ...o, visit_exemption_reason: null, visit_exemption_note: null, visit_review_on: null };
     }
+    const competitors = resolveCompetitors(o);
+    if (!competitors.ok) ctx.addIssue({ code: "custom", path: ["competitor_status"], message: vm(competitors.error) });
+    else o = { ...o, ...competitors.value };
     const reg = o.registration_number ? normalizeRegistrationNumber(o.registration_number, o.country) : "";
     if (reg && reg.length > 30) {
       ctx.addIssue({ code: "custom", path: ["registration_number"], message: vm("maxChars", 30) });

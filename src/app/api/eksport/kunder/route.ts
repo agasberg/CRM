@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { listCompetitors } from "@/lib/data/competitors";
 import { listOrganizationsForExport, listUsers } from "@/lib/data/organizations";
 import { parseListParams } from "@/domain/organizations/list-params";
 import { describeListFilters } from "@/domain/organizations/list-filter-text";
@@ -14,11 +15,11 @@ export async function GET(req: NextRequest) {
   const locale = await getRequestLocale();
   const m = messagesFor(locale);
   const params = parseListParams(Object.fromEntries(req.nextUrl.searchParams));
-  const [rows, users] = await Promise.all([listOrganizationsForExport(params), listUsers()]);
+  const [rows, users, competitors] = await Promise.all([listOrganizationsForExport(params), listUsers(), listCompetitors()]);
 
-  const filters = describeListFilters(m, params, users);
+  const filters = describeListFilters(m, params, users, competitors);
 
-  const file = await buildCustomerWorkbook(m, rows, filters, formatDateTime(new Date().toISOString(), locale));
+  const file = await buildCustomerWorkbook(m, rows, filters, formatDateTime(new Date().toISOString(), locale), competitors);
   return new NextResponse(new Uint8Array(file), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

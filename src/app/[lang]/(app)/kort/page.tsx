@@ -10,6 +10,7 @@ import { ListFilters } from "@/components/organizations/ListFilters";
 import { CustomerMap, type MapPoint } from "@/components/map/CustomerMap";
 import { LocateButton } from "@/components/map/LocateButton";
 import { getCurrentUser } from "@/lib/auth";
+import { listCompetitors } from "@/lib/data/competitors";
 import { listMapCustomers, type MapRow } from "@/lib/data/map";
 import { listGroups, listMarkets, listUsers } from "@/lib/data/organizations";
 import { geocodingEnabled } from "@/lib/geo/locate";
@@ -50,12 +51,13 @@ async function MapContent({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const params = parseListParams(raw);
   const focusId = typeof raw.kunde === "string" && /^[0-9a-f-]{36}$/i.test(raw.kunde) ? raw.kunde : undefined;
-  const [user, rows, users, markets, groups, messages, f] = await Promise.all([
+  const [user, rows, users, markets, groups, competitors, messages, f] = await Promise.all([
     getCurrentUser(),
     listMapCustomers(params),
     listUsers(),
     listMarkets(),
     listGroups(),
+    listCompetitors(),
     getMessages(),
     getFormat(),
   ]);
@@ -107,7 +109,7 @@ async function MapContent({ searchParams }: { searchParams: SearchParams }) {
         </p>
       </PageHeader>
 
-      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} meId={user.id} basePath="/kort" />
+      <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} meId={user.id} competitors={competitors} basePath="/kort" />
 
       {points.length === 0 && <Notice className="mb-4">{m.noneOnMap}</Notice>}
 

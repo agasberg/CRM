@@ -6,6 +6,7 @@
 import type { VisitState } from "@/i18n/da/labels";
 import { countryName, type Messages } from "@/i18n/messages";
 import type { Database } from "@/lib/supabase/database.types";
+import { competitorValues, competitorWords, describeCompetitors, type CompetitorName } from "./competitors";
 
 type Overview = Database["public"]["Views"]["organization_overview"]["Row"];
 
@@ -15,6 +16,7 @@ export const exportColumns = [
   "last_physical_visit_on", "next_visit_on", "visit_state", "planned_after_due", "last_contact_on",
   "open_opportunity_count", "annual_potential_amount", "annual_potential_currency", "annual_potential_m3",
   "sales_12m_amount", "sales_24m_amount", "sales_36m_amount", "sales_currency", "sales_12m_volume_m3", "sales_as_of",
+  "competitor_status", "competitor_ids", "main_competitor_id", "own_production", "current_suppliers",
 ] as const satisfies readonly (keyof Overview)[];
 
 export type ExportRow = Pick<Overview, (typeof exportColumns)[number]>;
@@ -24,7 +26,7 @@ type Col = { key: (typeof exportColumns)[number]; width: number; value: (r: Expo
 const date = (v: string | null) => (v ? new Date(`${v}T00:00:00Z`) : null);
 const num = (v: number | string | null) => (v === null || v === "" ? null : Number(v));
 
-const columns = (m: Messages): Col[] => [
+const columns = (m: Messages, competitors: CompetitorName[]): Col[] => [
   { key: "name", width: 34, value: (r) => r.name },
   { key: "customer_number", width: 14, value: (r) => r.customer_number },
   { key: "bc_customer_no", width: 14, value: (r) => r.bc_customer_no },
@@ -57,21 +59,29 @@ const columns = (m: Messages): Col[] => [
   { key: "sales_currency", width: 9, value: (r) => r.sales_currency },
   { key: "sales_12m_volume_m3", width: 12, value: (r) => num(r.sales_12m_volume_m3), kind: "number" },
   { key: "sales_as_of", width: 12, value: (r) => date(r.sales_as_of), kind: "date" },
+  { key: "competitor_ids", width: 34, value: (r) => describeCompetitors(competitorValues(r), competitors, competitorWords(m)) },
+  { key: "current_suppliers", width: 40, value: (r) => r.current_suppliers },
 ];
 
 /** The column headings in the chosen language. */
-export const exportHeaders = (m: Messages) => columns(m).map((c) => m.excel.customerColumns[c.key]);
+export const exportHeaders = (m: Messages) => columns(m, []).map((c) => m.excel.customerColumns[c.key as keyof Messages["excel"]["customerColumns"]]);
 
 /** Build the .xlsx file. `filterText` (e.g. "Klasse A · Søgning: fyr") is written on a second sheet. */
-export async function buildCustomerWorkbook(m: Messages, rows: ExportRow[], filterText: string, exportedAt: string): Promise<Buffer> {
-  const cols = columns(m);
+export async function buildCustomerWorkbook(
+  m: Messages,
+  rows: ExportRow[],
+  filterText: string,
+  exportedAt: string,
+  competitors: CompetitorName[] = [],
+): Promise<Buffer> {
+  const cols = columns(m, competitors);
   const t = m.excel.info;
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   wb.creator = "CRM";
   const ws = wb.addWorksheet(m.excel.customerSheet, { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
   ws.columns = cols.map((c) => ({
-    header: m.excel.customerColumns[c.key],
+    header: m.excel.customerColumns[c.key as keyof Messages["excel"]["customerColumns"]],
     width: c.width,
     style: c.kind === "date" ? { numFmt: "dd-mm-yyyy" } : c.kind === "amount" ? { numFmt: "#,##0" } : c.kind === "number" ? { numFmt: "#,##0.##" } : {},
   }));

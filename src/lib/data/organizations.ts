@@ -1,6 +1,7 @@
 import "server-only";
 import { appConfig } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
+import { competitorFilters, type CompetitorFilterKey } from "@/domain/organizations/competitors";
 import { escapeLike, quoteFilterValue, sortColumns, visitFilters, type ListParams } from "@/domain/organizations/list-params";
 import type { Database } from "@/lib/supabase/database.types";
 import { exportColumns, type ExportRow } from "@/domain/organizations/excel-export";
@@ -35,7 +36,7 @@ export async function listOrganizations(params: ListParams) {
  * Shared by the list and the Excel export, so the export always matches what is shown.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the query builder's generic type differs per select()
-export function applyListFilters<Q extends { or: any; eq: any; in: any; order: any }>(query: Q, params: ListParams): Q {
+export function applyListFilters<Q extends { or: any; eq: any; in: any; order: any; is: any; contains: any }>(query: Q, params: ListParams): Q {
   let q = query;
   if (params.q) {
     const pattern = quoteFilterValue(`%${escapeLike(params.q.toLowerCase())}%`);
@@ -47,6 +48,13 @@ export function applyListFilters<Q extends { or: any; eq: any; in: any; order: a
   if (params.marked) q = q.eq("market", params.marked);
   if (params.besoeg) q = q.in("visit_state", [...visitFilters[params.besoeg]]);
   if (params.koncern) q = q.eq("group_root_id", params.koncern);
+  if (params.konkurrent) {
+    const special = competitorFilters[params.konkurrent as CompetitorFilterKey];
+    if (special === "not_filled") q = q.is("competitor_status", null);
+    else if (special === "own_production") q = q.eq("own_production", true);
+    else if (special) q = q.eq("competitor_status", special);
+    else q = q.contains("competitor_ids", [params.konkurrent]);
+  }
 
   const ascending = params.retning === "asc";
   q = q.order(sortColumns[params.sort], { ascending, nullsFirst: false });

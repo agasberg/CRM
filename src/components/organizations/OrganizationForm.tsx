@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useFormat, useMessages } from "@/i18n/client";
 import { toOptions } from "@/i18n/messages";
 import { CURRENCIES } from "@/domain/organizations/schema";
+import { CompetitorFields } from "./CompetitorFields";
 import type { FormState } from "@/app/[lang]/(app)/kunder/actions";
 
 type Values = Record<string, string | string[]>;
@@ -18,6 +19,8 @@ type Props = {
   markets: string[];
   /** Customers that can be chosen as parent company (koncern). */
   parents: { id: string; name: string }[];
+  /** The competitor list (Indstillinger → Konkurrenter). */
+  competitors: { id: string; name: string; is_active: boolean }[];
   cancelHref: string;
   submitLabel: string;
 };
@@ -25,7 +28,7 @@ type Props = {
 const currencyOptions = CURRENCIES.map((c) => ({ value: c, label: c }));
 
 /** Create / edit form for the customer card. Only 4 fields are required. */
-export function OrganizationForm({ action, initial, users, markets, parents, cancelHref, submitLabel }: Props) {
+export function OrganizationForm({ action, initial, users, markets, parents, competitors, cancelHref, submitLabel }: Props) {
   const messages = useMessages();
   const l = messages.labels;
   const t = messages.card.form;
@@ -57,7 +60,7 @@ export function OrganizationForm({ action, initial, users, markets, parents, can
       <div className="flex gap-2">
         <Input id={id} defaultValue={str(id)} error={e[id]} inputMode="decimal" placeholder={placeholder} className="min-w-0 flex-1" />
         <label htmlFor={currencyId} className="sr-only">{t.currencyFor(label)}</label>
-        <Select id={currencyId} defaultValue={str(currencyId, "DKK")} options={currencyOptions} className="w-24 shrink-0" />
+        <Select id={currencyId} defaultValue={str(currencyId, "DKK")} options={currencyOptions} className="w-24! shrink-0" />
       </div>
     </Field>
   );
@@ -186,11 +189,15 @@ export function OrganizationForm({ action, initial, users, markets, parents, can
           {money("customer_turnover_amount", "customer_turnover_currency", f.turnover, eg(25000000))}
           {text("employee_count", f.employees, { inputMode: "numeric" })}
           {text("customer_since", f.customerSince, { type: "date" })}
-          <Field id="current_suppliers" label={f.suppliers} error={e.current_suppliers} className="md:col-span-2 xl:col-span-3">
-            <Textarea id="current_suppliers" rows={3} defaultValue={str("current_suppliers")} error={e.current_suppliers} />
-          </Field>
         </div>
       </Card>
+
+      <CompetitorFields
+        competitors={competitors}
+        initial={{ status: str("competitor_status"), ids: list("competitor_ids"), main: str("main_competitor_id"), own: str("own_production") === "on", note: str("current_suppliers") }}
+        error={e.competitor_status}
+        noteError={e.current_suppliers}
+      />
 
       <Card>
         <SectionTitle>{t.ourSales}</SectionTitle>

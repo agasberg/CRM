@@ -14,6 +14,7 @@ export const excel = {
     annual_potential_amount: "Årligt potentiale", annual_potential_currency: "Valuta (potentiale)", annual_potential_m3: "Potentiale m³",
     sales_12m_amount: "Salg 12 mdr.", sales_24m_amount: "Salg 24 mdr.", sales_36m_amount: "Salg 36 mdr.",
     sales_currency: "Valuta (salg)", sales_12m_volume_m3: "Købt m³, 12 mdr.", sales_as_of: "Salgstal pr.",
+    competitor_ids: "Konkurrenter", current_suppliers: "Bemærkning om leverandører",
   },
   info: {
     sheet: "Om eksporten",

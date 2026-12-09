@@ -3,7 +3,7 @@ import type { Messages } from "../messages";
 export const audit: Messages["audit"] = {
   table: {
     organizations: "Customer", contacts: "Contact person", interactions: "Interaction", planned_visits: "Planned visit",
-    sales_cases: "Sales case", documents: "Document", tasks: "Reminder", settings: "Settings", app_users: "User", import_batches: "Import",
+    sales_cases: "Sales case", documents: "Document", tasks: "Reminder", settings: "Settings", app_users: "User", import_batches: "Import", competitors: "Competitor",
   },
   action: {
     insert: "Created", update: "Changed", soft_delete: "Deleted (recycle bin)", restore: "Restored", hard_delete: "Permanently deleted",
@@ -16,6 +16,8 @@ export const audit: Messages["audit"] = {
     main_phone: "Main phone", general_email: "General email", website: "Website", key_info: "Key info and agreements",
     visit_policy: "Regular visits", visit_exemption_reason: "Reason for no regular visits", annual_potential_amount: "Annual potential",
     annual_potential_currency: "Currency (potential)", annual_potential_m3: "Potential m³", lead_source: "Source", wood_species: "Wood species",
+    competitor_status: "Competitors (answer)", competitor_ids: "Competitors", main_competitor_id: "Main supplier", own_production: "Own production",
+    current_suppliers: "Notes on suppliers", is_active: "Active",
     full_name: "Name", title: "Title", department: "Department", email: "Email", phone: "Phone", mobile: "Mobile", notes: "Notes",
     is_primary: "Primary contact", has_left: "Has left", buying_role: "Buying role",
     type: "Type", occurred_on: "Date", subject: "Subject", summary: "Summary", owner_id: "Owner",

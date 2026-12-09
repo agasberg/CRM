@@ -2,7 +2,7 @@
 export const audit = {
   table: {
     organizations: "Kunde", contacts: "Kontaktperson", interactions: "Interaktion", planned_visits: "Planlagt besøg",
-    sales_cases: "Salgssag", documents: "Dokument", tasks: "Påmindelse", settings: "Indstillinger", app_users: "Bruger", import_batches: "Import",
+    sales_cases: "Salgssag", documents: "Dokument", tasks: "Påmindelse", settings: "Indstillinger", app_users: "Bruger", import_batches: "Import", competitors: "Konkurrent",
   } as Record<string, string>,
   action: {
     insert: "Oprettet", update: "Ændret", soft_delete: "Slettet (papirkurv)", restore: "Gendannet", hard_delete: "Slettet endeligt",
@@ -16,6 +16,8 @@ export const audit = {
     main_phone: "Hovedtelefon", general_email: "Generel e-mail", website: "Website", key_info: "Vigtig info og aftaler",
     visit_policy: "Faste besøg", visit_exemption_reason: "Grund til ingen faste besøg", annual_potential_amount: "Årligt potentiale",
     annual_potential_currency: "Valuta (potentiale)", annual_potential_m3: "Potentiale m³", lead_source: "Kilde", wood_species: "Træsorter",
+    competitor_status: "Konkurrenter (svar)", competitor_ids: "Konkurrenter", main_competitor_id: "Hovedleverandør", own_production: "Egen produktion",
+    current_suppliers: "Bemærkning om leverandører", is_active: "Aktiv",
     full_name: "Navn", title: "Titel", department: "Afdeling", email: "E-mail", phone: "Telefon", mobile: "Mobil", notes: "Noter",
     is_primary: "Primær kontakt", has_left: "Stoppet", buying_role: "Rolle i købet",
     type: "Type", occurred_on: "Dato", subject: "Emne", summary: "Referat", owner_id: "Ansvarlig",

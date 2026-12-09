@@ -14,6 +14,7 @@ export const excel: Messages["excel"] = {
     annual_potential_amount: "Annual potential", annual_potential_currency: "Currency (potential)", annual_potential_m3: "Potential m³",
     sales_12m_amount: "Sales 12 mo.", sales_24m_amount: "Sales 24 mo.", sales_36m_amount: "Sales 36 mo.",
     sales_currency: "Currency (sales)", sales_12m_volume_m3: "Bought m³, 12 mo.", sales_as_of: "Sales figures as of",
+    competitor_ids: "Competitors", current_suppliers: "Notes on suppliers",
   },
   info: {
     sheet: "About the export",

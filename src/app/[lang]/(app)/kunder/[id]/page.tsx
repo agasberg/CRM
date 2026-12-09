@@ -12,6 +12,8 @@ import { DeleteOrganizationButton } from "@/components/organizations/DeleteOrgan
 import { KeyInfoEditor } from "@/components/organizations/KeyInfoEditor";
 import { HistoryExportButton } from "@/components/organizations/HistoryExportButton";
 import { getCustomerLocation } from "@/lib/data/map";
+import { listCompetitors } from "@/lib/data/competitors";
+import { competitorValues, competitorWords, describeCompetitors } from "@/domain/organizations/competitors";
 import { getCurrentUser } from "@/lib/auth";
 import { getGroupMembers, getOrganization, listUsers } from "@/lib/data/organizations";
 import { GroupSection } from "@/components/customer-card/GroupSection";
@@ -65,7 +67,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
   const l = messages.labels;
   const { date: formatDate, dateTime: formatDateTime, money: formatMoney, number: formatNumber } = fmt;
   if (!org?.id) notFound();
-  const [contacts, timeline, tasks, documents, maxMb, planned, salesCases, location] = await Promise.all([
+  const [contacts, timeline, tasks, documents, maxMb, planned, salesCases, location, competitorList] = await Promise.all([
     getContacts(org.id),
     getTimeline(org.id, timelineLimit),
     getTasks(org.id),
@@ -74,6 +76,7 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
     getPlannedVisits(org.id),
     getCustomerSalesCases(org.id),
     getCustomerLocation(org.id),
+    listCompetitors(),
   ]);
   const inGroup = Boolean(org.parent_organization_id) || (org.child_count ?? 0) > 0;
   const groupMembers = inGroup && org.group_root_id ? await getGroupMembers(org.group_root_id) : [];
@@ -281,6 +284,13 @@ async function CustomerCard({ params, searchParams }: { params: Params; searchPa
                       <Detail label={f.potentialM3}>{org.annual_potential_m3 !== null ? `${formatNumber(org.annual_potential_m3)} m³` : ""}</Detail>
                       <Detail label={f.turnover}>{formatMoney(org.customer_turnover_amount, org.customer_turnover_currency ?? "DKK")}</Detail>
                       <Detail label={f.customerSince}>{formatDate(org.customer_since)}</Detail>
+                      <div className="sm:col-span-2 lg:col-span-3">
+                        <Detail label={messages.competitors.cardLabel}>
+                          <span className={org.competitor_status === null ? "text-ink-muted" : undefined} data-testid="card-competitors">
+                            {describeCompetitors(competitorValues(org), competitorList, competitorWords(messages))}
+                          </span>
+                        </Detail>
+                      </div>
                       <div className="sm:col-span-2 lg:col-span-3">
                         <Detail label={f.suppliers}>
                           {org.current_suppliers && <span className="whitespace-pre-wrap">{org.current_suppliers}</span>}

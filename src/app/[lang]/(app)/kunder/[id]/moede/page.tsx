@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { listCompetitors } from "@/lib/data/competitors";
+import { competitorValues, competitorWords, describeCompetitors } from "@/domain/organizations/competitors";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ArrowLeft, CalendarDays } from "lucide-react";
@@ -58,8 +60,8 @@ async function MeetingPrep({ params }: { params: Params }) {
   const l = m.labels;
   const { date: formatDate, money: formatMoney, number: formatNumber } = f;
   if (!org?.id) notFound();
-  const [contacts, timeline, tasks, planned, cases] = await Promise.all([
-    getContacts(org.id), getTimeline(org.id, 8), getTasks(org.id), getPlannedVisits(org.id), getCustomerSalesCases(org.id),
+  const [contacts, timeline, tasks, planned, cases, competitorList] = await Promise.all([
+    getContacts(org.id), getTimeline(org.id, 8), getTasks(org.id), getPlannedVisits(org.id), getCustomerSalesCases(org.id), listCompetitors(),
   ]);
   const today = toDanishIsoDate();
   const nameOf = (userId: string | null) => users.find((u) => u.id === userId)?.full_name ?? "";
@@ -113,6 +115,13 @@ async function MeetingPrep({ params }: { params: Params }) {
           <p className="whitespace-pre-wrap">{org.key_info}</p>
         </Section>
       )}
+
+      <Section title={m.competitors.title}>
+        <p className={org.competitor_status === null ? "text-ink-muted" : undefined}>
+          {describeCompetitors(competitorValues(org), competitorList, competitorWords(m))}
+        </p>
+        {org.current_suppliers && <p className="mt-1 text-sm whitespace-pre-wrap text-ink-muted">{org.current_suppliers}</p>}
+      </Section>
 
       <Section title={t.contacts(activeContacts.length)}>
         {activeContacts.length === 0 ? <p className="text-ink-muted">{t.noContacts}</p> : (

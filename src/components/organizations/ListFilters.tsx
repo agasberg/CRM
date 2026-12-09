@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { useMessages } from "@/i18n/client";
 import { toOptions } from "@/i18n/messages";
 import { visitFilters } from "@/domain/organizations/list-params";
+import { competitorFilterLabel, competitorFilters, type CompetitorFilterKey } from "@/domain/organizations/competitors";
 import type { ListParams } from "@/domain/organizations/list-params";
 
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
   groups: { id: string; name: string }[];
   /** The logged-in user, for the "Mine kunder" shortcut. */
   meId: string;
+  /** For the "Konkurrent" filter (fase 14). */
+  competitors?: { id: string; name: string; is_active: boolean }[];
   /** Page the filters belong to: the list (default) or the map. */
   basePath?: "/kunder" | "/kort";
 };
@@ -25,10 +28,15 @@ type Props = {
  * without JavaScript; with JavaScript, filters apply as soon as they change.
  * Shortcut: press "/" anywhere to jump to the search field.
  */
-export function ListFilters({ params, users, markets, groups, meId, basePath = "/kunder" }: Props) {
+export function ListFilters({ params, users, markets, groups, meId, competitors = [], basePath = "/kunder" }: Props) {
   const messages = useMessages();
   const m = messages.customers.filters;
   const visitOptions = (Object.keys(visitFilters) as (keyof typeof visitFilters)[]).map((value) => ({ value, label: m.visit[value] }));
+  // Special answers first, then the competitors (inactive ones only when chosen).
+  const competitorOptions = [
+    ...(Object.keys(competitorFilters) as CompetitorFilterKey[]).map((value) => ({ value, label: competitorFilterLabel(messages, value, competitors) })),
+    ...competitors.filter((c) => c.is_active || c.id === params.konkurrent).map((c) => ({ value: c.id, label: c.is_active ? c.name : `${c.name} ${messages.competitors.inactive}` })),
+  ];
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -46,8 +54,8 @@ export function ListFilters({ params, users, markets, groups, meId, basePath = "
   }, []);
 
   const submit = () => formRef.current?.requestSubmit();
-  const hasFilters = params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern;
-  const activeSelects = [params.ansvarlig, params.klasse, params.status, params.marked, params.besoeg, params.koncern].filter(Boolean).length;
+  const hasFilters = params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern || params.konkurrent;
+  const activeSelects = [params.ansvarlig, params.klasse, params.status, params.marked, params.besoeg, params.koncern, params.konkurrent].filter(Boolean).length;
   // On phones the filters are folded away behind a button to leave room for the list.
   const [showFilters, setShowFilters] = useState(activeSelects > 0);
 
@@ -92,7 +100,7 @@ export function ListFilters({ params, users, markets, groups, meId, basePath = "
           </Link>
         )}
       </div>
-      <div id="list-filters" className={`${showFilters ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid ${groups.length || params.koncern ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+      <div id="list-filters" className={`${showFilters ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-4`}>
         <Select id="ansvarlig" aria-label={m.manager} defaultValue={params.ansvarlig} onChange={submit}
           placeholder={m.allManagers} options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
         <Select id="klasse" aria-label={m.customerClass} defaultValue={params.klasse} onChange={submit}
@@ -107,6 +115,8 @@ export function ListFilters({ params, users, markets, groups, meId, basePath = "
           <Select id="koncern" aria-label={m.group} defaultValue={params.koncern} onChange={submit}
             placeholder={m.allGroups} options={groups.map((g) => ({ value: g.id, label: g.name }))} />
         )}
+        <Select id="konkurrent" aria-label={messages.competitors.filter.label} defaultValue={params.konkurrent} onChange={submit}
+          placeholder={messages.competitors.filter.all} options={competitorOptions} />
       </div>
     </form>
   );

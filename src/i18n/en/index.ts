@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { auth } from "./auth";
 import { card } from "./card";
 import { common } from "./common";
+import { competitors } from "./competitors";
 import { customers } from "./customers";
 import { excel } from "./excel";
 import { importer } from "./importer";
@@ -23,6 +24,7 @@ export const en: Messages = {
   customers,
   map,
   card,
+  competitors,
   sales,
   today,
   settings,

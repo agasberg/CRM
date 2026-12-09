@@ -9,6 +9,7 @@
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { fakeCustomers, rng } from "./lib/fake-customers.mts";
+import { createLogin, type NewLogin } from "./lib/create-login.mts";
 
 config({ path: ".env.local", quiet: true });
 
@@ -21,13 +22,13 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) {
 
 const supabase = createClient(url, secret, { auth: { persistSession: false } });
 
-async function ensureUser(email: string, password: string, fullName: string, role: string) {
-  const { data, error } = await supabase.auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { full_name: fullName }, app_metadata: { role },
-  });
-  if (!error) return data.user.id;
+async function ensureUser(email: string, password: string, fullName: string, role: NewLogin["role"]) {
+  const { user } = await createLogin(supabase, { email, password, fullName, role });
+  if (user) return user.id;
   const { data: list } = await supabase.auth.admin.listUsers();
-  return list.users.find((u) => u.email === email)!.id;
+  const found = list.users.find((u) => u.email === email);
+  if (!found) throw new Error(`Kunne ikke oprette ${email}`);
+  return found.id;
 }
 
 const adminId = await ensureUser("admin@example.com", "Admin12345", "Demo Salgschef", "admin");

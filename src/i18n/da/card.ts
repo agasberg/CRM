@@ -75,7 +75,7 @@ export const card = {
     turnover: "Kundens omsætning",
     employees: "Antal ansatte",
     customerSince: "Kunde siden",
-    suppliers: "Egen produktion / nuværende leverandører",
+    suppliers: "Bemærkning om leverandører",
     sales12: "Seneste 12 måneder",
     sales24: "Seneste 24 måneder",
     sales36: "Seneste 36 måneder",

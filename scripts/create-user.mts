@@ -11,6 +11,7 @@ import { config } from "dotenv";
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
+import { createLogin, type NewLogin } from "./lib/create-login.mts";
 
 config({ path: ".env.local", quiet: true });
 
@@ -43,16 +44,15 @@ if (!url || !secret) {
 const password = values.password ?? `Tmp${randomBytes(9).toString("base64url")}7a`;
 
 const supabase = createClient(url, secret, { auth: { persistSession: false } });
-const { data, error } = await supabase.auth.admin.createUser({
+const { user, error } = await createLogin(supabase, {
   email: values.email,
   password,
-  email_confirm: true,
-  user_metadata: { full_name: values.name },
-  app_metadata: { role: values.role },
+  fullName: values.name,
+  role: values.role as NewLogin["role"],
 });
-if (error) {
-  console.error("Fejl:", error.message);
+if (error || !user) {
+  console.error("Fejl:", error);
   process.exit(1);
 }
-console.log(`Bruger oprettet: ${data.user.email} (${values.role})`);
+console.log(`Bruger oprettet: ${user.email} (${values.role})`);
 if (!values.password) console.log(`Midlertidig adgangskode: ${password}`);

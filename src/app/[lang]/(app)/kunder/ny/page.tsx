@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { listCompetitors } from "@/lib/data/competitors";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { OrganizationForm } from "@/components/organizations/OrganizationForm";
@@ -24,7 +25,7 @@ export default async function NewCustomerPage() {
 }
 
 async function NewCustomerForm() {
-  const [user, users, markets, parents, m] = await Promise.all([requireWriter(), listUsers(), listMarkets(), listParentChoices(null), getMessages()]);
+  const [user, users, markets, parents, competitors, m] = await Promise.all([requireWriter(), listUsers(), listMarkets(), listParentChoices(null), listCompetitors(), getMessages()]);
   return (
     <OrganizationForm
       action={createOrganization}
@@ -32,6 +33,7 @@ async function NewCustomerForm() {
       users={users.filter((u) => u.is_active)}
       markets={markets}
       parents={parents}
+      competitors={competitors}
       cancelHref="/kunder"
       submitLabel={m.card.form.create}
     />

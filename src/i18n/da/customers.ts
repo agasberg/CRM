@@ -48,6 +48,7 @@ export const customers = {
 
   /** The filters in words, used in Excel exports. */
   filterText: {
+    competitor: (c: string) => `Konkurrent: ${c}`,
     search: (q: string) => `Søgning: "${q}"`,
     manager: (name: string) => `Kundeansvarlig: ${name}`,
     customerClass: (c: string) => `Klasse ${c}`,

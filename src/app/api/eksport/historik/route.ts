@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { listCompetitors } from "@/lib/data/competitors";
 import { getCurrentUser } from "@/lib/auth";
 import { listUsers } from "@/lib/data/organizations";
 import { historyCustomers, loadHistory, logHistoryExport } from "@/lib/data/history-export";
@@ -28,14 +29,15 @@ export async function GET(req: NextRequest) {
   const one = sp.get("kunde");
   if (one !== null && !/^[0-9a-f-]{36}$/i.test(one)) return new NextResponse(h.invalidId, { status: 400 });
   const list = parseListParams(Object.fromEntries(sp));
-  const [customers, users] = await Promise.all([historyCustomers(one ? { id: one } : { list }), listUsers()]);
+  const [customers, users, competitors] = await Promise.all([historyCustomers(one ? { id: one } : { list }), listUsers(), listCompetitors()]);
   if (customers.length === 0) return new NextResponse(h.noMatch, { status: 404 });
 
-  const filterText = one ? "" : describeListFilters(m, list, users);
+  const filterText = one ? "" : describeListFilters(m, list, users, competitors);
   const data = await loadHistory(m, locale, customers, opt);
   const userName = (id: string | null) => (id ? users.find((u) => u.id === id)?.full_name ?? m.common.unknownUser : m.common.system);
   const file = await buildHistoryWorkbook(m, data, {
     exportedAt: formatDateTime(new Date().toISOString(), locale), exportedBy: user.fullName, periodText: opt.periodText, filterText, userName,
+    competitorName: (id: string) => competitors.find((c) => c.id === id)?.name ?? m.competitors.removed,
   });
   await logHistoryExport(customers, opt, filterText);
 

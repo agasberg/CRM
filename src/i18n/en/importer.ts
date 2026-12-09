@@ -27,7 +27,7 @@ export const importer: Messages["importer"] = {
     market: "Market / region",
     lead_source: "Lead source",
     employee_count: "Number of employees",
-    current_suppliers: "Own production / current suppliers",
+    current_suppliers: "Notes on suppliers",
     customer_since: "Customer since",
     last_contact_on: "Latest visit / contact (date)",
     comment: "Comment (becomes a note on the timeline)",

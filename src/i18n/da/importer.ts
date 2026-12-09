@@ -29,7 +29,7 @@ export const importer = {
     market: "Marked / region",
     lead_source: "Kundekilde",
     employee_count: "Antal ansatte",
-    current_suppliers: "Egen produktion / nuværende leverandører",
+    current_suppliers: "Bemærkning om leverandører",
     customer_since: "Kunde siden",
     last_contact_on: "Seneste besøg / kontakt (dato)",
     comment: "Kommentar (bliver en note på tidslinjen)",

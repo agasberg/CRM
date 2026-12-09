@@ -48,6 +48,7 @@ export const customers: Messages["customers"] = {
   },
 
   filterText: {
+    competitor: (c) => `Competitor: ${c}`,
     search: (q) => `Search: "${q}"`,
     manager: (name) => `Account manager: ${name}`,
     customerClass: (c) => `Class ${c}`,
