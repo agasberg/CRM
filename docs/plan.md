@@ -21,6 +21,7 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 14 | Konkurrenter på kunden: fast liste under Indstillinger, flere leverandører, hovedleverandør, egen produktion, filter og eksport | Leveret, se `docs/fase-14.md` |
 | 15 | Konkurrenter i "Ret flere på én gang" og i importen fra Excel | Leveret, se `docs/fase-15.md` |
 | 16 | Besøgstur på kortet: op til 10 kunder, korteste rækkefølge, rute i Google Maps, planlæg besøgene på én dag | Leveret, se `docs/fase-16.md` |
+| 17 | Statistik over konkurrenter: udfyldningsgrad, kunder og hovedleverandør pr. konkurrent, pr. klasse, kundeansvarlig og marked | Leveret, se `docs/fase-17.md` |
 
 ## Aftalte ændringer
 

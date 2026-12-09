@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Card, SectionTitle } from "@/components/ui/Card";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ReportNav } from "@/components/reports/ReportNav";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +26,7 @@ export default async function ReportsPage() {
           {t.intro1}<strong>{t.introOnTime}</strong>{t.intro2}<em>{t.introExempt}</em>{t.intro3}
         </p>
       </PageHeader>
+      <ReportNav current="visits" />
       <Suspense fallback={<LoadingBlock />}>
         <Report />
       </Suspense>

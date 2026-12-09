@@ -132,3 +132,27 @@ test("fase 15: add and remove a competitor on several customers at once", async 
     await expect(page.getByText("Kunden er slettet.")).toBeVisible();
   }
 });
+
+test("fase 17: competitor report with fill-in rate and links to the list", async ({ page }) => {
+  await login(page);
+  await page.goto("/rapporter");
+  await page.getByRole("navigation", { name: "Rapporter" }).getByRole("link", { name: "Konkurrenter" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Konkurrenter" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Aktive kunder", exact: true })).toHaveAttribute("aria-current", "page");
+  const table = page.getByRole("table", { name: "Kunder pr. konkurrent" });
+  await expect(table.getByRole("row", { name: /Konkurrent 1/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Udfyldt pr. kundeansvarlig" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Udfyldt og største konkurrent pr. marked" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Aktive kunder og emner" }).click();
+  await expect(page).toHaveURL(/vis=alle/);
+  await expect(page.getByRole("link", { name: "Aktive kunder og emner" })).toHaveAttribute("aria-current", "page");
+
+  // "N ikke udfyldt" opens the customer list with that filter
+  await page.getByRole("link", { name: "Aktive kunder", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Aktive kunder", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: /^\d+ ikke udfyldt$/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Kundeoversigt" })).toBeVisible();
+  await expect(page).toHaveURL(/status=active/);
+  await expect(page).toHaveURL(/konkurrent=ikke-udfyldt/);
+});
