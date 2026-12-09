@@ -1,12 +1,14 @@
 "use client";
 import "leaflet/dist/leaflet.css";
-import type { CircleMarker, Map as LeafletMap } from "leaflet";
+import type { CircleMarker, LayerGroup, Map as LeafletMap } from "leaflet";
 import { LocateFixed } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { mapConfig } from "@/config/map";
 import { buttonClasses } from "@/components/ui/Button";
 import { useMessages } from "@/i18n/client";
 import type { VisitState } from "@/i18n/da/labels";
+import { TOUR_MAX, type TourStop } from "@/domain/geo/tour";
+import { tour, useTour } from "./tour-store";
 
 /** One customer on the map. Texts are ready to show (formatted on the server). */
 export type MapPoint = {
@@ -21,7 +23,13 @@ export type MapPoint = {
   /** Formatted date, or null when no visit is planned. */
   nextVisit: string | null;
   directionsUrl: string;
+  /** "Vestergade 1, 8000 Aarhus, DK" (for the visit tour), or "". */
+  address: string;
 };
+
+export const toTourStop = (p: MapPoint): TourStop => ({
+  id: p.id, name: p.name, details: p.details, address: p.address, latitude: p.latitude, longitude: p.longitude,
+});
 
 /** Marker colour per visit status (the same colours as the status badges). */
 export const visitTone: Record<VisitState, "overdue" | "soon" | "ok" | "neutral"> = {
@@ -33,10 +41,10 @@ export const visitTone: Record<VisitState, "overdue" | "soon" | "ok" | "neutral"
   exempt: "neutral",
 };
 
-function cssColor(tone: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(`--color-status-${tone}`).trim();
-  return value || "#5a646e";
+function cssVar(name: string, fallback: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
+const cssColor = (tone: string) => cssVar(`--color-status-${tone}`, "#5a646e");
 
 /**
  * The map itself (Leaflet with OpenStreetMap pictures). Each customer is a dot
@@ -49,6 +57,9 @@ export function CustomerMap({ points, focusId }: { points: MapPoint[]; focusId?:
   const m = messages.map;
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const tourLayer = useRef<LayerGroup | null>(null);
+  const stops = useTour();
   const [ready, setReady] = useState(false);
   const [locationError, setLocationError] = useState(false);
 
@@ -61,6 +72,8 @@ export function CustomerMap({ points, focusId }: { points: MapPoint[]; focusId?:
       if (cancelled || !box.current) return;
       map = L.map(box.current, { zoomControl: true, attributionControl: true });
       mapRef.current = map;
+      leafletRef.current = L;
+      tourLayer.current = L.layerGroup().addTo(map);
       L.tileLayer(mapConfig.tileUrl, { maxZoom: 19, attribution: mapConfig.attribution }).addTo(map);
       map.attributionControl.setPrefix(false);
 
@@ -128,6 +141,24 @@ export function CustomerMap({ points, focusId }: { points: MapPoint[]; focusId?:
       route.textContent = m.directions;
       links.append(card, route);
       el.appendChild(links);
+
+      // Besøgstur: add or remove this customer
+      const inTour = tour.get().some((s) => s.id === p.id);
+      const full = !inTour && tour.get().length >= TOUR_MAX;
+      if (full) {
+        add("div", m.tour.full(TOUR_MAX), "crm-map-popup-note");
+      } else {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "crm-map-popup-tour";
+        button.textContent = inTour ? m.tour.removeFromTour : m.tour.addToTour;
+        button.addEventListener("click", () => {
+          if (inTour) tour.remove(p.id);
+          else tour.add(toTourStop(p));
+          map?.closePopup();
+        });
+        el.appendChild(button);
+      }
       return el;
     }
 
@@ -135,10 +166,37 @@ export function CustomerMap({ points, focusId }: { points: MapPoint[]; focusId?:
       cancelled = true;
       map?.remove();
       mapRef.current = null;
+      tourLayer.current = null;
     };
     // The map is built once per set of points.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points, focusId]);
+
+  // Besøgstur: numbered stops and a dashed line between them, in tour order.
+  useEffect(() => {
+    const L = leafletRef.current;
+    const layer = tourLayer.current;
+    if (!ready || !L || !layer) return;
+    layer.clearLayers();
+    if (stops.length === 0) return;
+    stops.forEach((s, i) => {
+      L.marker([s.latitude, s.longitude], {
+        icon: L.divIcon({ className: "", html: `<span class="crm-tour-stop">${i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 30] }),
+        interactive: false,
+        keyboard: false,
+        zIndexOffset: 1000,
+      }).addTo(layer);
+    });
+    if (stops.length > 1) {
+      L.polyline(stops.map((s) => [s.latitude, s.longitude] as [number, number]), {
+        color: cssVar("--color-navy", "#00385d"),
+        weight: 3,
+        opacity: 0.7,
+        dashArray: "6 6",
+        interactive: false,
+      }).addTo(layer);
+    }
+  }, [stops, ready]);
 
   return (
     <div className="relative">

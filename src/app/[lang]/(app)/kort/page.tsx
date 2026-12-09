@@ -9,12 +9,13 @@ import { LoadingBlock } from "@/components/ui/Loading";
 import { ListFilters } from "@/components/organizations/ListFilters";
 import { CustomerMap, type MapPoint } from "@/components/map/CustomerMap";
 import { LocateButton } from "@/components/map/LocateButton";
+import { TourPanel } from "@/components/map/TourPanel";
 import { getCurrentUser } from "@/lib/auth";
 import { listCompetitors } from "@/lib/data/competitors";
 import { listMapCustomers, type MapRow } from "@/lib/data/map";
 import { listGroups, listMarkets, listUsers } from "@/lib/data/organizations";
 import { geocodingEnabled } from "@/lib/geo/locate";
-import { directionsUrl } from "@/domain/geo/geocode";
+import { addressLine, directionsUrl } from "@/domain/geo/geocode";
 import { parseListParams, toQueryString } from "@/domain/organizations/list-params";
 import { getFormat, getMessages } from "@/i18n/server";
 import type { VisitState } from "@/i18n/da/labels";
@@ -87,6 +88,7 @@ async function MapContent({ searchParams }: { searchParams: SearchParams }) {
       visitState,
       nextVisit: r.next_visit_on ? f.date(r.next_visit_on) : null,
       directionsUrl: directionsUrl(r, { latitude: r.latitude, longitude: r.longitude }),
+      address: addressLine(r),
     };
   });
 
@@ -137,6 +139,8 @@ async function MapContent({ searchParams }: { searchParams: SearchParams }) {
           {m.approximateShort}
         </span>
       </section>
+
+      <TourPanel canWrite={user.canWrite} shownIds={points.map((p) => p.id)} />
 
       {missing.length > 0 && (
         <Card className="mt-6">

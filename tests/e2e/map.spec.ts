@@ -88,3 +88,75 @@ test("the map uses the same filters as the list", async ({ page }) => {
   await page.getByRole("link", { name: "Vis som liste" }).click();
   await expect(page).toHaveURL(/\/kunder\?klasse=A$/);
 });
+
+test("fase 16: a visit tour with two customers, the route and planned visits", async ({ page }, info) => {
+  await login(page);
+  const stamp = `E2E Tur ${info.project.name} ${Date.now()}`;
+  const cards: string[] = [];
+  for (const [n, street] of [[1, "Turvej 1"], [2, "Turvej 2"]] as const) {
+    await page.goto("/kunder/ny");
+    await page.getByLabel("Kundenavn").fill(`${stamp} ${n}`);
+    await page.getByLabel("Gade").fill(street);
+    await page.getByLabel("Postnr.").fill("6000");
+    await page.getByLabel("By", { exact: true }).fill("Kolding");
+    await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
+    await expect(page.getByText("Kunden er gemt.")).toBeVisible();
+    cards.push(page.url().replace(/\?.*$/, ""));
+  }
+
+  // Wait until both are on the map
+  await page.evaluate(() => localStorage.removeItem("crm-besoegstur"));
+  await expect(async () => {
+    await page.goto(`/kort?q=${encodeURIComponent(stamp)}`);
+    await expect(page.getByText("2 kunder på kortet")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator('[data-testid="customer-map"][data-ready="1"]')).toBeVisible();
+  const panel = page.getByTestId("tour-panel");
+  await expect(panel).toContainText("Tryk på en kunde på kortet");
+
+  // Add both from their pop-ups
+  for (const n of [0, 1]) {
+    // The two dots lie close together, so the click is sent to each dot directly.
+    await page.locator("path.leaflet-interactive").nth(n).dispatchEvent("click");
+    await page.locator(".leaflet-popup").getByRole("button", { name: "Tilføj til besøgstur" }).last().click();
+    await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+  }
+  await expect(panel.getByTestId("tour-stop")).toHaveCount(2);
+  await expect(panel).toContainText("2 stop · ca.");
+  await expect(page.locator(".crm-tour-stop")).toHaveText(["1", "2"]);
+
+  // Reorder: the second becomes the first
+  const second = (await panel.getByTestId("tour-stop").nth(1).getByRole("link").innerText()).trim();
+  await panel.getByRole("button", { name: `Flyt ${second} op` }).click();
+  await expect(panel.getByTestId("tour-stop").first()).toContainText(second);
+
+  // The route goes to the last stop, through the first
+  const href = await panel.getByRole("link", { name: "Åbn ruten i Google Maps" }).getAttribute("href");
+  const url = new URL(href!);
+  expect(url.searchParams.get("waypoints")).toMatch(/^Turvej [12], 6000 Kolding, DK$/);
+  expect(url.searchParams.get("destination")).toMatch(/^Turvej [12], 6000 Kolding, DK$/);
+
+  // The tour survives a reload (kept in the browser)
+  await page.reload();
+  await expect(panel.getByTestId("tour-stop")).toHaveCount(2);
+
+  // Plan both visits on one day; a second time they are already planned
+  await panel.getByLabel("Dato for besøgene").fill("2030-06-14");
+  await panel.getByRole("button", { name: "Planlæg 2 besøg" }).click();
+  await expect(panel.getByText("2 besøg er planlagt den 14.06.2030.")).toBeVisible();
+  await panel.getByRole("button", { name: "Planlæg 2 besøg" }).click();
+  await expect(panel.getByText("0 besøg er planlagt den 14.06.2030. 2 havde allerede et besøg den dag.")).toBeVisible();
+
+  // Remove one, then clear
+  await panel.getByRole("button", { name: `Fjern ${second} fra turen` }).click();
+  await expect(panel.getByTestId("tour-stop")).toHaveCount(1);
+  await panel.getByRole("button", { name: "Ryd turen" }).click();
+  await expect(panel).toContainText("Tryk på en kunde på kortet");
+
+  for (const card of cards) {
+    await page.goto(card);
+    await page.locator("main").getByRole("button", { name: "Slet" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
+    await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+  }
+});

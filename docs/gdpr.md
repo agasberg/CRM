@@ -32,6 +32,8 @@ Der behandles **ingen følsomme oplysninger** (artikel 9) eller CPR-numre. Frite
 | **GitHub / Microsoft** (USA) | Kører den natlige backup | Backuppen dannes kortvarigt på en server hos GitHub (typisk i USA). Den krypteres, før den sendes videre og slettes, når kørslen slutter | SCC / Data Privacy Framework | GitHub *Data Protection Agreement* |
 | **SMTP-udbyder** (jeres e-mail, fx Microsoft 365) | Mails om nulstilling af adgangskode | Efter jeres aftale | Eksisterende aftale | Eksisterende aftale |
 
+**Google Maps er ikke en databehandler.** "Rutevejledning" og "Besøgstur" (fase 13 og 16) åbner Google Maps med kundernes adresser i linket. Det sker kun, når brugeren selv trykker. Google modtager kun adresserne, ikke navne eller andre oplysninger. Det svarer til, at brugeren selv skriver adressen i Google Maps.
+
 **Vurdér GitHub-punktet.** Ønsker I, at kundedata aldrig behandles uden for EU, kan backup-kørslen flyttes til en server i EU (en *self-hosted runner*). Det er en mindre opgave for en udvikler.
 
 ## 4. Hvem har adgang
