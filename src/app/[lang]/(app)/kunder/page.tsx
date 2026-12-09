@@ -95,7 +95,7 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
         )
       ) : (
         <>
-          <div className="mb-2 flex flex-wrap justify-end gap-2">
+          <div className="mb-2 flex flex-wrap gap-2 md:justify-end">
             <ButtonLink href={`/kort${toQueryString({ ...params, side: 1, vaelg: false, sort: "navn", retning: "asc" })}`} variant="ghost" icon={<MapPin size={18} aria-hidden />}>
               {messages.map.showOnMap}
             </ButtonLink>

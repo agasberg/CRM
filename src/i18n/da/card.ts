@@ -117,7 +117,7 @@ export const card = {
     meetingPrep: "Mødeforberedelse",
     gdprExportTitle: "Eksportér alle data om kunden (GDPR)",
     gdprExport: "Eksportér",
-    manager: (name: string) => `· Ansvarlig: ${name}`,
+    manager: (name: string) => `Ansvarlig: ${name}`,
     partOfGroup: "Del af koncern:",
     parentOf: (n: number): string => `Moderselskab med ${n} ${n === 1 ? "datterselskab" : "datterselskaber"}`,
     saved: "Kunden er gemt.",

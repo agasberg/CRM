@@ -98,7 +98,7 @@ export async function OrganizationList({
           {rows.map((row) => (
             <Tr key={row.id}>
               {selectable && <Td>{pick(row)}</Td>}
-              <Td>
+              <Td className="min-w-56">
                 <Link href={`/kunder/${row.id}`} className="font-semibold text-navy hover:underline">
                   {row.name}
                 </Link>

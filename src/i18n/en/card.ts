@@ -116,7 +116,7 @@ export const card: Messages["card"] = {
     meetingPrep: "Meeting preparation",
     gdprExportTitle: "Export all data about the customer (GDPR)",
     gdprExport: "Export",
-    manager: (name) => `· Manager: ${name}`,
+    manager: (name) => `Account manager: ${name}`,
     partOfGroup: "Part of group:",
     parentOf: (n) => `Parent company with ${n} ${n === 1 ? "subsidiary" : "subsidiaries"}`,
     saved: "The customer has been saved.",
