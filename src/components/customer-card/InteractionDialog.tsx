@@ -48,6 +48,7 @@ export function InteractionDialog({
   onSaved,
   existing,
   plannedVisits = [],
+  customerName,
 }: {
   orgId: string;
   contacts: ContactLite[];
@@ -57,6 +58,8 @@ export function InteractionDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
   existing?: InteractionDraft | null;
+  /** Shown in the title when the dialog is opened outside the customer card (the front page). */
+  customerName?: string;
 }) {
   const m = useMessages();
   const t = m.card.interaction;
@@ -95,7 +98,7 @@ export function InteractionDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={existing ? m.common.edit : t.newTitle}>
+    <Dialog open={open} onClose={onClose} title={existing ? m.common.edit : customerName ? `${t.newTitle}: ${customerName}` : t.newTitle}>
       <form action={submit} className="flex flex-col gap-4" noValidate>
         {message && <Notice kind="error">{message}</Notice>}
         <fieldset>

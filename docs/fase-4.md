@@ -76,3 +76,14 @@
 - **Kalenderen** viser kun data fra CRM'et. Synkronisering med Outlook-kalenderen er uden for v1.
 - **Salgsmuligheder** på forsiden og selve pipelinen kommer i fase 5.
 - **Menuen** viser *Indstillinger* og *Stilguide* for alle i v1. Siderne kan kun åbnes af admin. Når der kommer flere brugere, skjules punkterne også i menuen.
+
+## Tilføjet efter fase 17: Log interaktion fra forsiden
+- Knappen **Log interaktion** står øverst på forsiden "I dag", ved siden af "Mine kunder / Alle". Den vises kun for brugere, der må rette.
+- Først vælger man kunden. Skriv i "Søg kunde" for at indsnævre listen. Dine egne kunder står øverst. Den første kunde i søgeresultatet er valgt på forhånd, så Enter eller **Videre** går direkte videre.
+- Derefter åbner den samme Log-dialog som på kundekortet: type, dato, emne, referat, deltagere og filer. Et fysisk besøg kan også markere kundens planlagte besøg som gennemført.
+- Efter **Gem** vises en besked med et link til kundekortet. Forsidens tal og kalender opdateres.
+- Teknik:
+  - `src/components/dashboard/LogInteractionButton.tsx`
+  - server-handlingen `getLogContext` i `src/app/[lang]/(app)/i-dag/actions.ts`, der henter kundens kontaktpersoner og planlagte besøg
+  - Selve gemningen bruger `saveInteraction` fra kundekortet, så reglerne er de samme.
+- Test: `tests/e2e/visits.spec.ts`, "log an interaction from the front page" (computer og telefon).

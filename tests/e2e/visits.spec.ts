@@ -128,3 +128,30 @@ test.describe("visits and the front page", () => {
     await expect(page.getByText("Indstillingerne er gemt.")).toBeVisible();
   });
 });
+
+test("log an interaction from the front page", async ({ page }, info) => {
+  await login(page, "/");
+  const name = `E2E Forsidelog ${info.project.name} ${Date.now()}`;
+  await newActiveCustomer(page, name, "B");
+  await page.goto("/i-dag");
+  await page.getByRole("button", { name: "Log interaktion" }).click();
+  const choose = page.getByRole("dialog", { name: "Log interaktion" });
+  await choose.getByLabel("Søg kunde").fill(name);
+  await expect(choose.getByText("1 kunde", { exact: true })).toBeVisible();
+  await choose.getByRole("button", { name: "Videre" }).click();
+
+  const log = page.getByRole("dialog", { name: `Log interaktion eller note: ${name}` });
+  await log.getByText("Telefon", { exact: true }).click();
+  await log.getByLabel("Emne").fill("Ringede fra forsiden");
+  await log.getByRole("button", { name: "Gem" }).click();
+  await expect(log).toBeHidden();
+  const link = page.getByRole("link", { name: `Åbn kundekortet for ${name}` });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Overblik" }).getByText(/Ringede fra forsiden/)).toBeVisible();
+
+  await page.locator("main").getByRole("button", { name: "Slet" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
+  await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+});

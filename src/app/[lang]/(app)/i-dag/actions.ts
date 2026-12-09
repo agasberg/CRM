@@ -3,6 +3,7 @@
  * Actions on the front page "I dag".
  * Every action re-checks the user's rights; the database checks them again (RLS).
  */
+import { z } from "zod";
 import { revalidatePage } from "@/lib/revalidate";
 import { requireWriter } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -31,4 +32,27 @@ export async function createFrontPageTask(formData: FormData): Promise<ActionRes
   revalidatePage("/i-dag");
   if (parsed.data.organization_id) revalidatePage(`/kunder/${parsed.data.organization_id}`);
   return { ok: true, message: m.today.newTask.createdFor(formatDate(parsed.data.due_on, locale)) };
+}
+
+/**
+ * "Log interaktion" on the front page: what the log dialog needs for the chosen
+ * customer (its contact persons and the next planned visit). Read only.
+ */
+export async function getLogContext(orgId: string): Promise<
+  | { ok: true; name: string; contacts: { id: string; full_name: string; title: string | null; has_left: boolean; email: string | null }[]; plannedVisits: { id: string; planned_on: string }[] }
+  | { ok: false; message: string }
+> {
+  await requireWriter();
+  const m = messagesFor(await getRequestLocale());
+  const id = z.uuid().safeParse(orgId);
+  if (!id.success) return { ok: false, message: m.today.logInteraction.failed };
+  const supabase = await createClient();
+  const [org, contacts, visits] = await Promise.all([
+    supabase.from("organizations").select("name").eq("id", id.data).is("deleted_at", null).maybeSingle(),
+    supabase.from("contacts").select("id, full_name, title, has_left, email").eq("organization_id", id.data).is("anonymized_at", null)
+      .order("has_left").order("is_primary", { ascending: false }).order("full_name"),
+    supabase.from("planned_visits").select("id, planned_on").eq("organization_id", id.data).eq("status", "planned").order("planned_on"),
+  ]);
+  if (org.error || contacts.error || visits.error || !org.data) return { ok: false, message: m.today.logInteraction.failed };
+  return { ok: true, name: org.data.name, contacts: contacts.data ?? [], plannedVisits: visits.data ?? [] };
 }

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/components/ui/cn";
 import { DashboardTasks } from "@/components/dashboard/DashboardTasks";
 import { NewTaskButton } from "@/components/dashboard/NewTaskButton";
+import { LogInteractionButton } from "@/components/dashboard/LogInteractionButton";
 import { listCustomerChoices } from "@/lib/data/organizations";
 import { Suggestions } from "@/components/dashboard/Suggestions";
 import { OpenOpportunities } from "@/components/sales/OpenOpportunities";
@@ -75,13 +76,16 @@ async function Today({ searchParams }: { searchParams: SearchParams }) {
         eyebrow={t.eyebrow}
         title={t.title}
         actions={
-          <div className="flex rounded-control border border-line bg-white p-1" role="group" aria-label={t.scopeLabel}>
-            {(["mine", "alle"] as const).map((s) => (
-              <Link key={s} href={s === "alle" ? "?vis=alle" : "?"} aria-current={scope === s ? "true" : undefined}
-                className={cn("inline-flex min-h-10 items-center rounded-[6px] px-4 font-semibold", scope === s ? "bg-navy text-on-navy" : "text-navy hover:bg-navy-tint")}>
-                {s === "mine" ? t.mine : t.all}
-              </Link>
-            ))}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {user.canWrite && <LogInteractionButton customers={customers} />}
+            <div className="flex rounded-control border border-line bg-white p-1" role="group" aria-label={t.scopeLabel}>
+              {(["mine", "alle"] as const).map((s) => (
+                <Link key={s} href={s === "alle" ? "?vis=alle" : "?"} aria-current={scope === s ? "true" : undefined}
+                  className={cn("inline-flex min-h-10 items-center rounded-[6px] px-4 font-semibold", scope === s ? "bg-navy text-on-navy" : "text-navy hover:bg-navy-tint")}>
+                  {s === "mine" ? t.mine : t.all}
+                </Link>
+              ))}
+            </div>
           </div>
         }
       >
