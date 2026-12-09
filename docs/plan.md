@@ -19,6 +19,7 @@ Opdateres løbende, når der aftales ændringer. Senest ændret: december 2026.
 | 12 | Dansk og engelsk: hver bruger vælger selv, datoer og tal følger sproget | Leveret, se `docs/fase-12.md`. Fagord på engelsk afventer gennemlæsning |
 | 13 | Kunderne på et kort (OpenStreetMap): farve efter besøgsstatus, samme filtre som listen, rutevejledning | Leveret, se `docs/fase-13.md` |
 | 14 | Konkurrenter på kunden: fast liste under Indstillinger, flere leverandører, hovedleverandør, egen produktion, filter og eksport | Leveret, se `docs/fase-14.md` |
+| 15 | Konkurrenter i "Ret flere på én gang" og i importen fra Excel | Leveret, se `docs/fase-15.md` |
 
 ## Aftalte ændringer
 
@@ -55,7 +56,7 @@ Udgangspunkt: det eksisterende Excel-ark har ét faneblad pr. land/marked (fx "B
 | Turnover | Omsætning |
 | Potential annual consumtion in m3 | Potentiale i m³ |
 | Rating A-B-C | Kundeklasse |
-| Own Production / Suppliers | Nuværende leverandør / konkurrenter |
+| Own Production / Suppliers | Konkurrenter (navne kobles til listen under Indstillinger, se `docs/fase-15.md`). Teksten gemmes også som bemærkning. |
 | Frequency | Springes over som standard (besøgsfrekvensen styres af kundeklassen). Kan i stedet kobles til "Salg rullende 12 mdr.", hvis kolonnen bruges til det. |
 | Last visit / contact | Seneste besøg/kontakt (se nedenfor) |
 | Comments | Note på tidslinjen, mærket "Importeret" |

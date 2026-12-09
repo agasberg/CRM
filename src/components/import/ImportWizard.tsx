@@ -13,6 +13,7 @@ import { cn } from "@/components/ui/cn";
 import { autoMap, normalizeHeader, targetFields, type TargetField } from "@/domain/import/fields";
 import { findInFileDuplicates } from "@/domain/import/duplicates";
 import { readWorkbook, type Sheet } from "@/domain/import/read-file";
+import type { CompetitorChoice } from "@/domain/import/competitors";
 import { buildRow, isEmptyRow, type BuiltRow, type ImportOptions, type SheetSettings, type User } from "@/domain/import/rows";
 import { cellText } from "@/domain/import/values";
 import { CURRENCIES, type Currency } from "@/domain/organizations/schema";
@@ -71,7 +72,7 @@ function downloadCsv(fileName: string, rows: string[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ImportWizard({ users, currentUserId }: { users: User[]; currentUserId: string }) {
+export function ImportWizard({ users, currentUserId, competitors = [] }: { users: User[]; currentUserId: string; competitors?: CompetitorChoice[] }) {
   const m = useMessages();
   const t = m.importer.wizard;
   const { number: formatNumber } = useFormat();
@@ -170,7 +171,7 @@ export function ImportWizard({ users, currentUserId }: { users: User[]; currentU
         const sheetMapping = sheet.headers.map((h) => mapping[normalizeHeader(h)] ?? "ignore");
         for (const r of sheet.rows) {
           if (isEmptyRow(r.cells)) continue;
-          built.push(buildRow(r.cells, sheetMapping, s, options, users, { index: index++, excelRow: r.excelRow }, m));
+          built.push(buildRow(r.cells, sheetMapping, s, options, users, { index: index++, excelRow: r.excelRow }, m, competitors));
         }
       }
       if (built.length === 0) throw new Error(t.noRows);

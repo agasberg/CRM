@@ -61,6 +61,6 @@ npm run build && npm run test:e2e
 - `tests/e2e/competitors.spec.ts`: hele vejen fra Indstillinger til kundekort og filter, på computer og telefon.
 
 ## Kendte mangler
-- **Import fra Excel** fylder kun "Bemærkning om leverandører". Konkurrenterne læses ikke ud af en kolonne og skal sættes på kunderne bagefter. "Ret flere" kan heller ikke sætte konkurrenter på mange kunder ad gangen endnu.
+- ~~Import fra Excel og "Ret flere"~~: løst i fase 15 (`docs/fase-15.md`).
 - Man kan ikke lægge to konkurrenter sammen. Hvis den samme er oprettet to gange, skal kunderne flyttes manuelt, før den ene slettes.
 - Der er ingen statistik endnu, fx "hvor mange kunder har Konkurrent 2 som hovedleverandør". Filtret plus antallet i listen dækker det indtil videre.

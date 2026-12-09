@@ -22,7 +22,7 @@ describe("automatic column mapping", () => {
     expect(autoMap(realHeaders)).toEqual([
       "name", "website", "country", "address", "registration_number", "main_phone", "general_email", "account_manager",
       "industry", "wood_species", "customer_turnover_amount", "annual_potential_m3", "customer_class",
-      "current_suppliers", "ignore", "last_contact_on", "comment",
+      "competitors", "ignore", "last_contact_on", "comment",
     ]);
   });
 

@@ -82,16 +82,19 @@ export function Textarea({ id, error, hint, className, rows = 4, ...rest }: Comp
 }
 
 type Option = { value: string; label: string };
+/** Options shown under a heading in the list (an <optgroup>). */
+export type OptionGroup = { label: string; options: Option[] };
 
 export function Select({
   id,
   error,
   hint,
   options,
+  groups,
   placeholder,
   className,
   ...rest
-}: ComponentProps<"select"> & ControlExtras & { id: string; options: Option[]; placeholder?: string }) {
+}: ComponentProps<"select"> & ControlExtras & { id: string; options: Option[]; groups?: OptionGroup[]; placeholder?: string }) {
   return (
     <select
       id={id}
@@ -106,6 +109,15 @@ export function Select({
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
+      ))}
+      {groups?.filter((g) => g.options.length > 0).map((g) => (
+        <optgroup key={g.label} label={g.label}>
+          {g.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </optgroup>
       ))}
     </select>
   );

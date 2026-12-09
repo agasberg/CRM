@@ -31,6 +31,7 @@ export type TargetField =
   | "market"
   | "lead_source"
   | "employee_count"
+  | "competitors"
   | "current_suppliers"
   | "customer_since"
   | "last_contact_on"
@@ -71,9 +72,11 @@ export const targetFields: Record<Exclude<TargetField, "ignore">, FieldDef> = {
   market: { aliases: ["marked", "market", "region"] },
   lead_source: { aliases: ["kundekilde", "kilde", "lead source", "source"] },
   employee_count: { aliases: ["ansatte", "antal ansatte", "employees", "number of employees"] },
-  current_suppliers: {
-    aliases: ["own production suppliers", "leverandør", "leverandører", "nuværende leverandør", "suppliers", "konkurrenter"],
+  /** Fase 15: names are matched to the list in Indstillinger; the text is also kept as the note. */
+  competitors: {
+    aliases: ["own production suppliers", "leverandør", "leverandører", "nuværende leverandør", "suppliers", "konkurrenter", "konkurrent", "competitors"],
   },
+  current_suppliers: { aliases: ["bemærkning om leverandører", "notes on suppliers", "leverandør bemærkning"] },
   customer_since: { aliases: ["kunde siden", "customer since"] },
   last_contact_on: { aliases: ["last visit contact", "last visit", "seneste besøg", "sidste besøg", "last contact", "seneste kontakt"] },
   comment: { aliases: ["comments", "comment", "kommentar", "kommentarer", "noter", "note", "bemærkninger"] },

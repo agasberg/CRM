@@ -73,7 +73,13 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
       <ListFilters params={params} users={users.filter((u) => u.is_active)} markets={markets} groups={groups} meId={user.id} competitors={competitors} />
       <SavedViews views={views.map((v) => ({ ...v, mine: v.owner_id === user.id }))} currentQuery={currentQuery} canSave={Boolean(currentQuery)} />
       {selecting && (
-        <BulkEditBar users={users.filter((u) => u.is_active)} markets={markets} total={total} query={currentQuery} />
+        <BulkEditBar
+          users={users.filter((u) => u.is_active)}
+          markets={markets}
+          total={total}
+          query={currentQuery}
+          competitors={competitors}
+        />
       )}
 
       {rows.length === 0 ? (

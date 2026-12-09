@@ -14,9 +14,11 @@ import { bulkFormId } from "./bulk-form-id";
  * ticked customers, or for every customer matching the current filters.
  * The checkboxes in the list belong to this form through form="bulk-edit".
  */
-export function BulkEditBar({ users, markets, total, query }: {
+export function BulkEditBar({ users, markets, total, query, competitors = [] }: {
   users: { id: string; full_name: string }[];
   markets: string[];
+  /** Indstillinger → Konkurrenter. Inactive ones can only be removed (e.g. to clean up a duplicate). */
+  competitors?: { id: string; name: string; is_active: boolean }[];
   total: number;
   query: string;
 }) {
@@ -69,6 +71,8 @@ export function BulkEditBar({ users, markets, total, query }: {
     if (status) parts.push(m.summary.status(messages.labels.organizationStatus[status]));
     const market = String(fd.get("market") ?? "").trim();
     if (market) parts.push(m.summary.market(market));
+    const competitor = f.elements.namedItem("competitor") as HTMLSelectElement | null;
+    if (competitor?.value) parts.push(m.summary.competitor(competitor.selectedOptions[0].text));
     setSummary(parts.join(", "));
     setConfirming(true);
   }
@@ -95,7 +99,7 @@ export function BulkEditBar({ users, markets, total, query }: {
             </span>
           )}
         </fieldset>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Field id="bulk-manager" label={m.manager}>
             <Select id="bulk-manager" name="account_manager_id" placeholder={m.unchanged} options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
           </Field>
@@ -108,6 +112,29 @@ export function BulkEditBar({ users, markets, total, query }: {
           <Field id="bulk-market" label={m.market}>
             <Input id="bulk-market" name="market" list="bulk-markets" placeholder={m.unchanged} maxLength={100} />
             <datalist id="bulk-markets">{markets.map((m) => <option key={m} value={m} />)}</datalist>
+          </Field>
+          <Field id="bulk-competitor" label={m.competitor} hint={m.competitorHint} className="sm:col-span-2">
+            <Select
+              id="bulk-competitor"
+              name="competitor"
+              placeholder={m.unchanged}
+              hint={m.competitorHint}
+              options={[]}
+              groups={[
+                {
+                  label: m.competitorGroups.answer,
+                  options: (["unknown", "sole_supplier", "clear"] as const).map((v) => ({ value: v, label: m.competitorOptions[v] })),
+                },
+                {
+                  label: m.competitorGroups.add,
+                  options: [
+                    ...competitors.filter((c) => c.is_active).map((c) => ({ value: `add:${c.id}`, label: m.competitorOptions.add(c.name) })),
+                    { value: "own", label: m.competitorOptions.own },
+                  ],
+                },
+                { label: m.competitorGroups.remove, options: competitors.map((c) => ({ value: `remove:${c.id}`, label: m.competitorOptions.remove(c.is_active ? c.name : `${c.name} ${messages.competitors.inactive}`) })) },
+              ]}
+            />
           </Field>
         </div>
         {state.error && <Notice kind="error">{state.error}</Notice>}

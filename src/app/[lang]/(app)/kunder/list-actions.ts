@@ -51,6 +51,7 @@ export async function bulkUpdateOrganizations(_prev: ActionState, formData: Form
     customer_class: String(formData.get("customer_class") ?? ""),
     status: String(formData.get("status") ?? ""),
     market: String(formData.get("market") ?? ""),
+    competitor: String(formData.get("competitor") ?? ""),
   });
   if (!changes.success) return { error: changes.error.issues[0]?.message ?? m.errors.invalid };
 
@@ -69,16 +70,33 @@ export async function bulkUpdateOrganizations(_prev: ActionState, formData: Form
   const parsedIds = bulkIdsSchema(m.errors).safeParse(ids);
   if (!parsedIds.success) return { error: parsedIds.error.issues[0]?.message ?? m.errors.pickCustomer };
 
+  const { fields, competitor } = changes.data;
   let updated = 0;
+  let competitorsChanged = 0;
   // In chunks, so the request stays small. Each change is logged in the change log as usual.
   for (let i = 0; i < parsedIds.data.length; i += 200) {
     const chunk = parsedIds.data.slice(i, i + 200);
-    const { data, error } = await supabase.from("organizations").update(changes.data).in("id", chunk).is("deleted_at", null).select("id");
-    if (error) {
-      return { error: m.errors.stopped(updated, error.code === "42501") };
+    if (Object.keys(fields).length > 0) {
+      const { data, error } = await supabase.from("organizations").update(fields).in("id", chunk).is("deleted_at", null).select("id");
+      if (error) {
+        return { error: m.errors.stopped(updated, error.code === "42501") };
+      }
+      updated += data.length;
     }
-    updated += data.length;
+    if (competitor) {
+      const { data, error } = await supabase.rpc("bulk_set_competitors", {
+        p_ids: chunk,
+        p_action: competitor.action,
+        ...(competitor.competitor ? { p_competitor: competitor.competitor } : {}),
+      });
+      if (error) {
+        return { error: m.errors.stopped(Math.max(updated, competitorsChanged), error.code === "42501") };
+      }
+      competitorsChanged += data ?? 0;
+    }
   }
+  // Customers that already had the competitor (or the answer) are left as they are.
+  if (Object.keys(fields).length === 0) updated = competitorsChanged;
   revalidatePage("/kunder");
   return { ok: true, message: m.done(updated) };
 }

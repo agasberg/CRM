@@ -85,3 +85,64 @@ describe("competitors", () => {
       expect((await db.query("select count(*)::int as n from public.organization_map where competitor_ids @> array[$1]::uuid[]", [used])).rows[0].n).toBe(1);
     }));
 });
+
+describe("fase 15: many customers at once, and import", () => {
+  it("bulk_set_competitors adds, removes and sets answers, and only touches what changes", () =>
+    inTransaction(async (db) => {
+      const sales = await createUser(db, "sales");
+      const one = await createOrganization(db, sales);
+      const two = await createOrganization(db, sales);
+      const a = await competitor(db, "Bulk A");
+      const b = await competitor(db, "Bulk B");
+      await db.query("update public.organizations set competitor_status = 'known', competitor_ids = array[$2]::uuid[], main_competitor_id = $2 where id = $1", [one, a]);
+      await actAs(db, sales);
+      const run = async (action: string, comp: string | null = null) =>
+        (await db.query("select public.bulk_set_competitors($1::uuid[], $2, $3) as n", [[one, two], action, comp])).rows[0].n as number;
+      const state = async () =>
+        (await db.query("select id, competitor_status as s, competitor_ids as ids, main_competitor_id as main, own_production as own from public.organizations where id = any($1::uuid[]) order by id = $2 desc", [[one, two], one])).rows;
+
+      expect(await run("add", a)).toBe(1); // "one" already had A
+      expect(await run("add", b)).toBe(2);
+      expect((await state()).map((r) => [r.s, r.ids])).toEqual([["known", [a, b]], ["known", [a, b]]]);
+
+      expect(await run("remove", a)).toBe(2);
+      const after = await state();
+      expect(after[0]).toMatchObject({ ids: [b], main: null }); // the main supplier went with it
+      expect(await run("remove", b)).toBe(2);
+      expect((await state()).map((r) => r.s)).toEqual([null, null]); // last one gone: not filled in
+
+      expect(await run("own")).toBe(2);
+      expect(await run("unknown")).toBe(2);
+      expect((await state()).map((r) => [r.s, r.own])).toEqual([["unknown", false], ["unknown", false]]);
+      expect(await run("unknown")).toBe(0);
+      expect(await run("clear")).toBe(2);
+      await expectError(db, () => run("add"), /Choose a competitor/);
+      await expectError(db, () => run("drop"), /Unknown action/);
+
+      await actAsSystem(db);
+      const logged = await db.query("select count(*)::int as n from public.audit_log where table_name = 'organizations' and record_id = $1 and action = 'update'", [two]);
+      expect(logged.rows[0].n).toBeGreaterThan(0);
+    }));
+
+  it("read-only users cannot use it", () =>
+    inTransaction(async (db) => {
+      const ro = await createUser(db, "read_only");
+      await actAs(db, ro);
+      await expectError(db, () => db.query("select public.bulk_set_competitors(array[gen_random_uuid()], 'clear')"), /Not allowed/);
+    }));
+
+  it("the import stores competitors", () =>
+    inTransaction(async (db) => {
+      const sales = await createUser(db, "sales");
+      const a = await competitor(db, "Import A");
+      await actAs(db, sales);
+      const batch = (await db.query("select public.create_import_batch('t.xlsx', array['Ark'], '{}'::jsonb) as id")).rows[0].id;
+      const rowData = [{
+        name: "Importeret Konkurrentkunde", status: "active", customer_class: "C", account_manager_id: sales, country: "DK",
+        competitor_status: "known", competitor_ids: [a], main_competitor_id: null, own_production: true, current_suppliers: "Import A + egen",
+      }];
+      await db.query("select public.import_organization_rows($1, $2::jsonb)", [batch, JSON.stringify(rowData)]);
+      const r = (await db.query("select competitor_status, competitor_ids, own_production, current_suppliers from public.organizations where name = 'Importeret Konkurrentkunde'")).rows[0];
+      expect(r).toEqual({ competitor_status: "known", competitor_ids: [a], own_production: true, current_suppliers: "Import A + egen" });
+    }));
+});

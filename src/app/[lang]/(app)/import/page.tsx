@@ -7,6 +7,7 @@ import { ImportWizard } from "@/components/import/ImportWizard";
 import { requireWriter } from "@/lib/auth";
 import { listImports } from "@/lib/data/imports";
 import { listUsers } from "@/lib/data/organizations";
+import { listCompetitors } from "@/lib/data/competitors";
 import { getMessages } from "@/i18n/server";
 
 export async function generateMetadata() {
@@ -26,11 +27,15 @@ export default async function ImportPage() {
 }
 
 async function ImportContent() {
-  const [user, users, batches, m] = await Promise.all([requireWriter(), listUsers(), listImports(), getMessages()]);
+  const [user, users, batches, m, competitors] = await Promise.all([requireWriter(), listUsers(), listImports(), getMessages(), listCompetitors()]);
   const nameOf = (id: string | null) => users.find((u) => u.id === id)?.full_name ?? "";
   return (
     <div className="flex flex-col gap-8">
-      <ImportWizard users={users.filter((u) => u.is_active)} currentUserId={user.id} />
+      <ImportWizard
+        users={users.filter((u) => u.is_active)}
+        currentUserId={user.id}
+        competitors={competitors.filter((c) => c.is_active).map((c) => ({ id: c.id, name: c.name }))}
+      />
       <Card>
         <SectionTitle>{m.importer.previous}</SectionTitle>
         <ImportHistory

@@ -21,6 +21,7 @@ import {
   splitAddress,
   type Cell,
 } from "./values";
+import { parseCompetitorText, type CompetitorChoice } from "./competitors";
 
 export type SheetSettings = {
   /** Sheet (tab) name in the workbook. */
@@ -87,6 +88,7 @@ export function buildRow(
   users: User[],
   position: { index: number; excelRow: number },
   m: Messages,
+  competitors: CompetitorChoice[] = [],
 ): BuiltRow {
   const t = m.importer.rows;
   const errors: string[] = [];
@@ -151,6 +153,12 @@ export function buildRow(
   const wood = parseWoodSpecies(get("wood_species"));
   if (wood.unknown.length) warnings.push(t.unknownWood(wood.unknown.join(", ")));
 
+  // Competitors: matched to the list; the cell itself is kept as the note.
+  const competitorText = text("competitors");
+  const comp = parseCompetitorText(competitorText, competitors);
+  if (comp.unknown.length) warnings.push(t.unknownCompetitor(comp.unknown.join(", ")));
+  const note = [competitorText, text("current_suppliers")].filter(Boolean).join("\n");
+
   const date = (field: TargetField, label: string) => {
     const d = parseDate(get(field));
     if (d === undefined) {
@@ -188,7 +196,11 @@ export function buildRow(
     annual_potential_m3: m3.value,
     customer_turnover_amount: turnover.value,
     customer_turnover_currency: turnover.currency ?? sheet.currency,
-    current_suppliers: text("current_suppliers"),
+    current_suppliers: note,
+    competitor_status: comp.competitor_status ?? "",
+    competitor_ids: comp.competitor_ids,
+    main_competitor_id: "",
+    own_production: comp.own_production ? "on" : "",
     customer_since: date("customer_since", t.customerSince) ?? "",
     sales_12m_amount: s12.value,
     sales_24m_amount: s24.value,

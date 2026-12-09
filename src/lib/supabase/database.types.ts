@@ -916,6 +916,9 @@ isOneToOne: false
 "anonymize_contact":
 { Args: { "p_contact_id": string }; Returns: undefined
                            },
+"bulk_set_competitors":
+{ Args: { "p_action": string,"p_competitor"?: string,"p_ids": (string)[] }; Returns: number
+                           },
 "create_email_interaction":
 { Args: { "p_addresses": (string)[],"p_body": string,"p_cc": string,"p_document_id": string,"p_from": string,"p_sent_at": string,"p_sent_on": string,"p_subject": string,"p_to": string }; Returns: string
                            },
