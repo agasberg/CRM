@@ -25,7 +25,8 @@ test.describe("visits and the front page", () => {
     await login(page, "/");
     await expect(page).toHaveURL(/\/i-dag/);
     await expect(page.getByRole("heading", { name: "I dag", level: 1 })).toBeVisible();
-    await expect(page.getByText("Forfaldne besøg")).toBeVisible();
+    await expect(page.getByText("Besøg der mangler")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Min dag" })).toBeVisible();
     await expect(page.getByRole("grid")).toBeVisible();
 
     const name = `Forslagskunde ${Date.now()}`;
@@ -39,7 +40,10 @@ test.describe("visits and the front page", () => {
     await suggestions.getByRole("button", { name: `Planlæg besøg hos ${name}` }).click();
     await suggestions.getByRole("button", { name: "Gem" }).click();
     await expect(page.getByText(`Besøg hos ${name} er planlagt til`)).toBeVisible();
-    const planned = page.locator("section").filter({ has: page.getByRole("heading", { name: "Planlagte besøg, næste 30 dage" }) });
+    const planned = page.locator("section").filter({ has: page.getByRole("heading", { name: "Planlagte besøg" }) });
+    // Only 5 visits are shown at first
+    const allPlanned = planned.getByRole("button", { name: /Vis alle/ });
+    if (await allPlanned.isVisible()) await allPlanned.click();
     await expect(planned.getByRole("link", { name })).toBeVisible();
   });
 
@@ -49,7 +53,8 @@ test.describe("visits and the front page", () => {
     await newActiveCustomer(page, name, "C");
     await page.goto("/i-dag");
     await page.waitForLoadState("networkidle");
-    const tasks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Påmindelser" }) });
+    // New tasks for today show up under "Min dag"
+    const tasks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Min dag" }) });
 
     // A private reminder (no customer)
     const privateNote = `Husk selvangivelsen ${Date.now()}`;
@@ -60,6 +65,10 @@ test.describe("visits and the front page", () => {
     await dialog.getByLabel("Beskrivelse").fill(privateNote);
     await dialog.getByRole("button", { name: "Opret opgave" }).click();
     await expect(page.getByText(/Opgaven er oprettet til/)).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    // The day shows 5 reminders at first
+    const showDay = tasks.getByRole("button", { name: /^Vis alle \(/ });
+    if (await showDay.isVisible()) await showDay.click();
     const privateRow = tasks.getByRole("listitem").filter({ hasText: privateNote });
     await expect(privateRow).toContainText("Påmindelse:");
     await expect(privateRow).toContainText("Til mig selv");
@@ -71,6 +80,9 @@ test.describe("visits and the front page", () => {
     await dialog.getByLabel("Kunde (valgfri)").selectOption({ label: name });
     await dialog.getByLabel("Beskrivelse").fill(quoteNote);
     await dialog.getByRole("button", { name: "Opret opgave" }).click();
+    await expect(dialog).toBeHidden();
+    await page.waitForLoadState("networkidle");
+    if (await showDay.isVisible()) await showDay.click();
     const quoteRow = tasks.getByRole("listitem").filter({ hasText: quoteNote });
     await expect(quoteRow.getByRole("link", { name })).toBeVisible();
 
@@ -78,7 +90,9 @@ test.describe("visits and the front page", () => {
     await privateRow.getByRole("button", { name: `Markér som udført: ${privateNote}` }).click();
     await expect(privateRow.getByRole("button", { name: /Udført og log/ })).toHaveCount(0);
     await privateRow.getByRole("button", { name: "Markér som udført", exact: true }).click();
-    await expect(tasks.getByText(privateNote)).toHaveCount(0);
+    // Done tasks stay on the day, struck through and without the button
+    await expect(privateRow).toContainText("Udført:");
+    await expect(privateRow.getByRole("button", { name: /Markér som udført/ })).toHaveCount(0);
 
     await quoteRow.getByRole("link", { name }).click();
     await expect(page).toHaveURL(/\/kunder\//);
@@ -157,4 +171,23 @@ test("log an interaction from the front page", async ({ page }, info) => {
   await page.locator("main").getByRole("button", { name: "Slet" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
   await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+});
+
+test("front page: choosing a day in the calendar shows it under Min dag", async ({ page }) => {
+  await login(page, "/");
+  await expect(page).toHaveURL(/\/i-dag/);
+  const myDay = page.locator("section#min-dag");
+  await expect(myDay.getByRole("heading", { name: "I dag", level: 3 })).toBeVisible();
+
+  await page.getByRole("link", { name: "Næste måned" }).click();
+  await expect(page).toHaveURL(/maaned=/);
+  await page.getByRole("grid").getByRole("link", { name: /^15\./ }).click();
+  await expect(page).toHaveURL(/dag=\d{4}-\d{2}-15/);
+  await expect(myDay.getByRole("heading", { name: /\b15\./, level: 3 })).toBeVisible();
+  await expect(page.getByRole("grid").getByRole("link", { name: /^15\./ })).toHaveAttribute("aria-current", "date");
+  // Overdue reminders are only shown on today
+  await expect(myDay.getByRole("heading", { name: /forfald/ })).toHaveCount(0);
+
+  await myDay.getByRole("link", { name: "Tilbage til i dag" }).click();
+  await expect(myDay.getByRole("heading", { name: "I dag", level: 3 })).toBeVisible();
 });

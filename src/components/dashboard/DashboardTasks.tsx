@@ -18,10 +18,22 @@ type Task = {
   note: string;
   organization_id: string | null;
   organizations: { name: string } | null;
+  completed_at?: string | null;
 };
 
-/** Reminders across customers: overdue and the next 7 days. */
-export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; today: string; canWrite: boolean }) {
+/**
+ * Reminders across customers with "Markér som udført". Used in "Min dag" for the
+ * overdue reminders and for the reminders of the chosen day. Done tasks are struck through.
+ */
+export function DashboardTasks({ tasks, today, canWrite, limit, more }: {
+  tasks: Task[];
+  today: string;
+  canWrite: boolean;
+  /** Show only this many until "Vis alle" is pressed. */
+  limit?: number;
+  /** Text of the "Vis alle" button. */
+  more?: string;
+}) {
   const m = useMessages();
   const s = m.today.tasks;
   const { date: formatDate } = useFormat();
@@ -29,20 +41,27 @@ export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; toda
   const [choosing, setChoosing] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [all, setAll] = useState(false);
+  const shown = limit && !all ? tasks.slice(0, limit) : tasks;
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
-  if (tasks.length === 0) return <p className="text-ink-muted">{s.none}</p>;
   return (
     <>
       {notice && <Notice kind={notice.kind} className="mb-3">{notice.text}</Notice>}
       <ul>
-        {tasks.map((t) => {
-          const late = t.due_on < today;
+        {shown.map((t) => {
+          const done = Boolean(t.completed_at);
+          const late = !done && t.due_on < today;
           const when = t.due_on === today ? s.today : t.due_on === tomorrow ? s.tomorrow : formatDate(t.due_on);
           return (
             <li key={t.id} className="flex flex-col gap-2 border-b border-line py-3 last:border-b-0">
               <div className="flex items-start gap-3">
-                {canWrite && (
+                {done && (
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-ok-bg text-ok" aria-hidden>
+                    <Check size={20} />
+                  </span>
+                )}
+                {canWrite && !done && (
                   <button type="button" onClick={() => setChoosing(choosing === t.id ? null : t.id)} aria-expanded={choosing === t.id}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border-2 border-line text-ok hover:border-ok hover:bg-ok-bg"
                     aria-label={s.markDone(t.note)}>
@@ -50,7 +69,7 @@ export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; toda
                   </button>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold break-words">{m.labels.taskType[t.type]}: {t.note}</p>
+                  <p className={done ? "font-semibold break-words text-ink-muted line-through" : "font-semibold break-words"}>{done && <span className="sr-only">{s.done} </span>}{m.labels.taskType[t.type]}: {t.note}</p>
                   <p className="text-sm text-ink-muted">
                     {t.organization_id
                       ? <Link href={`/kunder/${t.organization_id}`} className="text-navy underline">{t.organizations?.name ?? s.customer}</Link>
@@ -80,6 +99,12 @@ export function DashboardTasks({ tasks, today, canWrite }: { tasks: Task[]; toda
           );
         })}
       </ul>
+      {limit && tasks.length > limit && (
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)}
+          className="mt-2 inline-flex min-h-11 items-center font-semibold text-navy underline">
+          {all ? m.today.showFewer : (more ?? m.today.showAll(tasks.length))}
+        </button>
+      )}
     </>
   );
 }

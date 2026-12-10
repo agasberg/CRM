@@ -78,7 +78,7 @@
 - **Menuen** viser *Indstillinger* og *Stilguide* for alle i v1. Siderne kan kun åbnes af admin. Når der kommer flere brugere, skjules punkterne også i menuen.
 
 ## Tilføjet efter fase 17: Log interaktion fra forsiden
-- Knappen **Log interaktion** står under kalenderen på forsiden, ved siden af **Ny opgave**. Den vises kun for brugere, der må rette.
+- Knappen **Log interaktion** står øverst på forsiden, ved siden af **Ny opgave** (se "Ny forside" nedenfor). Den vises kun for brugere, der må rette.
 - Datoen er den dag, der er valgt i kalenderen. Er dagen i fremtiden, bruges i dag, for man kan ikke logge noget, der ikke er sket.
 - Først vælger man kunden. Skriv i "Søg kunde" for at indsnævre listen. Dine egne kunder står øverst. Den første kunde i søgeresultatet er valgt på forhånd, så Enter eller **Videre** går direkte videre.
 - Derefter åbner den samme Log-dialog som på kundekortet: type, dato, emne, referat, deltagere og filer. Et fysisk besøg kan også markere kundens planlagte besøg som gennemført.
@@ -88,3 +88,35 @@
   - server-handlingen `getLogContext` i `src/app/[lang]/(app)/i-dag/actions.ts`, der henter kundens kontaktpersoner og planlagte besøg
   - Selve gemningen bruger `saveInteraction` fra kundekortet, så reglerne er de samme.
 - Test: `tests/e2e/visits.spec.ts`, "log an interaction from the front page" (computer og telefon).
+
+## Ny forside (december 2026)
+Forsiden er bygget om, så den er mere overskuelig. Den afløser beskrivelsen af forsiden øverst i dette dokument.
+
+Rækkefølge på computer:
+1. **Knapper:** *Log interaktion*, *Ny opgave* og *Hent i min kalender*. Knapperne bruger den dag, der er valgt i kalenderen.
+2. **Fire nøgletal:**
+   - *Besøg der mangler* (forfaldne + aldrig besøgt)
+   - *Påmindelser i dag*
+   - *Åbne salgsmuligheder*
+   - *Vundet i år*
+3. **Min dag** (venstre) og en **kompakt kalender** (højre):
+   - *Min dag* viser den valgte dag: planlagte besøg, påmindelser (udførte er streget over) og loggede kontakter.
+   - På dagen i dag vises også de forfaldne påmindelser øverst (rød overskrift) og *Tag stilling til besøg* (kunder med "Ingen faste besøg", hvor datoen er nået).
+   - Står man på en anden dag, er der et link *Tilbage til i dag*.
+   - Kalenderen viser kun måneden med prikker. Klik på en dag for at se den under *Min dag*.
+4. **Tre bokse:** *Forslag til kontakt*, *Planlagte besøg* (næste 30 dage) og *Åbne salgsmuligheder* (nærmeste lukkedato øverst).
+
+Fælles for listerne:
+- Alle lister viser højst 5 linjer og har *Vis alle (N)*.
+- Den separate boks *Påmindelser* er væk. Påmindelserne står nu under *Min dag* og i kalenderen.
+
+På telefon er rækkefølgen: knapper, *Min dag*, nøgletal, kalender, bokse. Trykker man på en dag i kalenderen, ruller siden op til *Min dag*.
+
+Teknik:
+- `src/app/[lang]/(app)/i-dag/page.tsx`: siden. Funktionerne `MyDay` og `Calendar` ligger nederst i filen.
+- `src/components/dashboard/ShowMore.tsx`: "Vis alle"-listen.
+- `src/components/dashboard/CalendarDayLink.tsx`: rul til *Min dag* på små skærme.
+- `DashboardTasks` har fået `limit` og viser udførte påmindelser.
+- `Suggestions` er gjort kompakt.
+
+Test: `tests/e2e/visits.spec.ts`. Ny test: "choosing a day in the calendar shows it under Min dag" (computer og telefon).

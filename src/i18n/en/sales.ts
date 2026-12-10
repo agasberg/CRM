@@ -55,10 +55,11 @@ export const sales: Messages["sales"] = {
     toggleClosed: (show, n) => `${show ? "Hide" : "Show"} ${n} closed`,
   },
   front: {
-    opportunities: (n) => `${n} ${n === 1 ? "opportunity" : "opportunities"}`,
+    total: (n) => `${n} in total`,
     late: (n) => ` · ${n} past the close date`,
+    order: ". Nearest close date first.",
     none: "No open opportunities.",
-    seeAll: (more) => `See the whole pipeline${more}`,
+    seeAll: "See the whole pipeline",
   },
   dialog: {
     unit: "DKK",

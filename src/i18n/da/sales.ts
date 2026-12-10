@@ -54,10 +54,11 @@ export const sales = {
     toggleClosed: (show: boolean, n: number) => `${show ? "Skjul" : "Vis"} ${n} afsluttede`,
   },
   front: {
-    opportunities: (n: number) => `${n} salgsmuligheder`,
+    total: (n: number) => `${n} i alt`,
     late: (n: number) => ` · ${n} med overskredet lukkedato`,
+    order: ". Nærmeste lukkedato øverst.",
     none: "Ingen åbne salgsmuligheder.",
-    seeAll: (more: string) => `Se hele pipelinen${more}`,
+    seeAll: "Se hele pipelinen",
   },
   dialog: {
     unit: "kr.",
