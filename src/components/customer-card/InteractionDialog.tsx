@@ -49,6 +49,7 @@ export function InteractionDialog({
   existing,
   plannedVisits = [],
   customerName,
+  defaultDate,
 }: {
   orgId: string;
   contacts: ContactLite[];
@@ -60,6 +61,8 @@ export function InteractionDialog({
   existing?: InteractionDraft | null;
   /** Shown in the title when the dialog is opened outside the customer card (the front page). */
   customerName?: string;
+  /** Date for a new entry; today when not given. */
+  defaultDate?: string;
 }) {
   const m = useMessages();
   const t = m.card.interaction;
@@ -130,7 +133,7 @@ export function InteractionDialog({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="occurred_on" label={t.date} error={errors.occurred_on}>
-            <Input id="occurred_on" type="date" defaultValue={existing?.occurred_on ?? toDanishIsoDate()} required error={errors.occurred_on} />
+            <Input id="occurred_on" type="date" defaultValue={existing?.occurred_on ?? defaultDate ?? toDanishIsoDate()} required error={errors.occurred_on} />
           </Field>
           <Field id="subject" label={t.subject} error={errors.subject}>
             <Input id="subject" defaultValue={existing?.subject ?? ""} error={errors.subject} />

@@ -18,10 +18,11 @@ type Context = { id: string; name: string; contacts: ContactLite[]; plannedVisit
 const fold = (s: string) => s.toLocaleLowerCase("da").normalize("NFKD").replace(/[̀-ͯ]/g, "");
 
 /**
- * "Log interaktion" on the front page: choose the customer, then the same log
- * dialog as on the customer card (type, date, contacts, files).
+ * "Log interaktion" under the calendar on the front page: choose the customer, then
+ * the same log dialog as on the customer card. The date is the day chosen in the
+ * calendar (today when a future day is chosen).
  */
-export function LogInteractionButton({ customers }: { customers: Customer[] }) {
+export function LogInteractionButton({ customers, date }: { customers: Customer[]; date: string }) {
   const m = useMessages();
   const t = m.today.logInteraction;
   const router = useRouter();
@@ -105,6 +106,7 @@ export function LogInteractionButton({ customers }: { customers: Customer[] }) {
           key={ctx.id}
           orgId={ctx.id}
           customerName={ctx.name}
+          defaultDate={date}
           contacts={ctx.contacts}
           plannedVisits={ctx.plannedVisits}
           open={step === "log"}

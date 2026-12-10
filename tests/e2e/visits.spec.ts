@@ -141,6 +141,9 @@ test("log an interaction from the front page", async ({ page }, info) => {
   await choose.getByRole("button", { name: "Videre" }).click();
 
   const log = page.getByRole("dialog", { name: `Log interaktion eller note: ${name}` });
+  // The date is the day chosen in the calendar: today here
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Copenhagen" }).format(new Date());
+  await expect(log.getByLabel("Dato")).toHaveValue(today);
   await log.getByText("Telefon", { exact: true }).click();
   await log.getByLabel("Emne").fill("Ringede fra forsiden");
   await log.getByRole("button", { name: "Gem" }).click();
