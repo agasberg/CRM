@@ -4,6 +4,7 @@
  * value is present but cannot be understood (the row then gets a warning).
  */
 import type { Currency, WoodSpecies } from "@/domain/organizations/schema";
+import type { Enums } from "@/lib/supabase/database.types";
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
@@ -65,17 +66,23 @@ export function parseStatus(v: Cell): "prospect" | "active" | "inactive" | null 
   return undefined;
 }
 
-const industryWords: [string, RegExp][] = [
+type Industry = Enums<"industry">;
+
+/** Words that point to an industry. Checked from the top; wine boxes before coffins ("Weinkiste"). */
+const industryWords: [Industry, RegExp][] = [
+  ["wine_boxes", /(vinkass|vinkiste|vinlåd|wine ?box|wine ?case|weinkiste|wijnkist|caisse(s)? (à|a) vin)/],
+  ["coffins", /(kiste|coffin|casket|sarg|doodskist|cercueil)/],
+  ["cheese_boards", /(ostepl|osteh|cheese|käse|kaese|kaas|fromage)/],
   ["window", /(vindue|window|fenster|venster|raam|fenetre|kozijn|glas)/],
   ["stairs", /(trap|stair|treppe|escalier|trapp)/],
   ["furniture", /(møbel|mobel|furniture|möbel|meubel|meuble|interior|kitchen|køkken|keuken)/],
   ["diy", /(diy|byggemarked|bauhaus|baumarkt|bouwmarkt|hardware|home improvement|gør det selv|retail|detail)/],
 ];
 
-export function parseIndustry(v: Cell): "window" | "furniture" | "diy" | "stairs" | "other" | null {
+export function parseIndustry(v: Cell): Industry | null {
   const t = cellText(v).toLowerCase();
   if (!t) return null;
-  for (const [code, re] of industryWords) if (re.test(t)) return code as "window" | "furniture" | "diy" | "stairs";
+  for (const [code, re] of industryWords) if (re.test(t)) return code;
   return "other";
 }
 

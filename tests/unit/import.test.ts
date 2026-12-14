@@ -70,6 +70,12 @@ describe("value parsing", () => {
     expect(parseIndustry("Stairs")).toBe("stairs");
     expect(parseIndustry("Meubelindustrie")).toBe("furniture");
     expect(parseIndustry("Bouwmarkt")).toBe("diy");
+    expect(parseIndustry("Kister")).toBe("coffins");
+    expect(parseIndustry("Coffins")).toBe("coffins");
+    expect(parseIndustry("Vinkasser")).toBe("wine_boxes");
+    expect(parseIndustry("Weinkisten")).toBe("wine_boxes");
+    expect(parseIndustry("Osteplader")).toBe("cheese_boards");
+    expect(parseIndustry("Cheese boards")).toBe("cheese_boards");
     expect(parseIndustry("Pallets")).toBe("other");
     expect(parseIndustry("")).toBeNull();
   });

@@ -1,4 +1,5 @@
 import { competitorFilters } from "./competitors";
+import { Constants } from "@/lib/supabase/database.types";
 
 /**
  * Customer list: reading search, filters, sorting and page number from the URL.
@@ -35,7 +36,7 @@ export const visitFilters = {
 export type VisitFilterKey = keyof typeof visitFilters;
 
 /** Industry filter: one of the industries, or "ikke-udfyldt" for customers without one. */
-export const industryFilters = ["window", "furniture", "diy", "stairs", "other", "ikke-udfyldt"] as const;
+export const industryFilters = [...Constants.public.Enums.industry, "ikke-udfyldt"] as const;
 
 export type IndustryFilterKey = (typeof industryFilters)[number];
 

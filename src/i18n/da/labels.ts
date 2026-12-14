@@ -12,7 +12,7 @@ export type VisitState = "never_visited" | "overdue" | "due_soon" | "ok" | "none
 export const labels = {
   organizationStatus: { prospect: "Potentiel", active: "Aktiv", inactive: "Inaktiv" } as Record<Enums["organization_status"], string>,
   customerClass: { A: "A", B: "B", C: "C" } as Record<Enums["customer_class"], string>,
-  industry: { window: "Vindue", furniture: "Møbel", diy: "DIY", stairs: "Trappe", other: "Andre" } as Record<Enums["industry"], string>,
+  industry: { window: "Vindue", furniture: "Møbel", diy: "DIY", stairs: "Trappe", coffins: "Kister", wine_boxes: "Vinkasser", cheese_boards: "Osteplader", other: "Andre" } as Record<Enums["industry"], string>,
   leadSource: { trade_fair: "Messe", inbound: "Henvendelse", outbound: "Egen opsøgning", referral: "Anbefaling", other: "Andet" } as Record<Enums["lead_source"], string>,
   woodSpecies: { pine: "Fyr", spruce: "Gran" } as Record<Enums["wood_species"], string>,
   salesSource: { manual: "indtastet", import: "importeret", erp: "fra ERP" } as Record<Enums["sales_figures_source"], string>,

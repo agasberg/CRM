@@ -3,7 +3,7 @@ import type { Messages } from "../messages";
 export const labels: Messages["labels"] = {
   organizationStatus: { prospect: "Prospect", active: "Active", inactive: "Inactive" },
   customerClass: { A: "A", B: "B", C: "C" },
-  industry: { window: "Windows", furniture: "Furniture", diy: "DIY", stairs: "Stairs", other: "Other" },
+  industry: { window: "Windows", furniture: "Furniture", diy: "DIY", stairs: "Stairs", coffins: "Coffins", wine_boxes: "Wine boxes", cheese_boards: "Cheese boards", other: "Other" },
   leadSource: { trade_fair: "Trade fair", inbound: "Inbound enquiry", outbound: "Own prospecting", referral: "Referral", other: "Other" },
   woodSpecies: { pine: "Pine", spruce: "Spruce" },
   salesSource: { manual: "entered", import: "imported", erp: "from ERP" },

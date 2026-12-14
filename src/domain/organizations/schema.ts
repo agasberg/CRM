@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
 import { issueText, vm } from "@/domain/validation";
 import { COMPETITOR_STATUSES, resolveCompetitors } from "./competitors";
+import { Constants } from "@/lib/supabase/database.types";
 
 export const CURRENCIES = ["DKK", "EUR", "SEK", "NOK", "GBP"] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -142,7 +143,8 @@ export const organizationSchema = z
       .refine((v) => !v || z.email().safeParse(v).success, vm("invalidEmail"))
       .transform((v) => (v ? v.toLowerCase() : null)),
 
-    industry: optionalEnum(["window", "furniture", "diy", "stairs", "other"]),
+    // The list of industries comes from the database (type public.industry).
+    industry: optionalEnum([...Constants.public.Enums.industry]),
     lead_source: optionalEnum(["trade_fair", "inbound", "outbound", "referral", "other"]),
     employee_count: optionalNumber(vm("wholeNumber"), { min: 0, integer: true }),
     wood_species: z

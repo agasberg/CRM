@@ -65,10 +65,15 @@ Alt nedenfor ligger på kundekortet.
 - **Halvfærdige uploads**, fx hvis browseren lukkes undervejs, ryddes op af natlige job i fase 6.
 
 ## Tilføjet efter fase 17: Filter på branche
-- Kundeoversigten har et filter **Branche** ved siden af *Marked*. Man vælger én branche ad gangen: Vindue, Møbel, DIY, Trappe eller Andre. Man kan også vælge *Branche ikke udfyldt* for at finde kunder, hvor feltet mangler.
+- Kundeoversigten har et filter **Branche** ved siden af *Marked*. Man vælger én branche ad gangen: Vindue, Møbel, DIY, Trappe, Kister, Vinkasser, Osteplader eller Andre. Man kan også vælge *Branche ikke udfyldt* for at finde kunder, hvor feltet mangler.
 - Filteret står i adressen (`?branche=stairs`, eller `?branche=ikke-udfyldt` for kunder uden branche). Derfor virker det også på **Kort**, i **Excel-udtrækket** og i **gemte visninger**. Excel-udtrækket skriver fx "Branche: Trappe" under filtre.
-- Branchen vises også som kolonne i kundeoversigten, lige efter *Marked*. Man kan sortere på kolonnen: kunderne står så samlet branche for branche, i samme rækkefølge som i listen (Vindue, Møbel, DIY, Trappe, Andre), og kunder uden branche står sidst. På telefon står branchen under kundens navn, efter byen.
-- Listen over brancher er fast. Den skal rettes i koden (`industry` i databasen og `labels.industry` i `src/i18n/`).
+- Branchen vises også som kolonne i kundeoversigten, lige efter *Marked*. Man kan sortere på kolonnen: kunderne står så samlet branche for branche, i samme rækkefølge som i listen (Vindue, Møbel, DIY, Trappe, Kister, Vinkasser, Osteplader, Andre), og kunder uden branche står sidst. På telefon står branchen under kundens navn, efter byen.
+- Listen over brancher er fast. Kister, Vinkasser og Osteplader blev tilføjet 14.12.2026 (migrationen `20261216000001_more_industries.sql`). Importen genkender dem også, fx "Kister", "Coffins", "Vinkasser", "Weinkisten", "Osteplader" og "Cheese boards".
+- Sådan tilføjes en ny branche:
+  1. Lav en ny migration med `alter type public.industry add value '<kode>' before 'other';`, så "Andre" bliver ved med at stå sidst.
+  2. Kør `npm run db:types`. Filteret og kundeformularen henter listen derfra.
+  3. Skriv navnet i `labels.industry` i `src/i18n/da/labels.ts` og `src/i18n/en/labels.ts`. Typecheck melder fejl, hvis et navn mangler.
+  4. Tilføj eventuelt ord, som importen skal genkende, i `industryWords` i `src/domain/import/values.ts`.
 - Teknik:
   - `industryFilters` og `branche` i `src/domain/organizations/list-params.ts`
   - selve filteret i `applyListFilters` i `src/lib/data/organizations.ts`

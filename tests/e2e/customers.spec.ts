@@ -88,7 +88,7 @@ test("customers can be filtered by industry", async ({ page }, info) => {
   const name = `E2E Branche ${info.project.name} ${Date.now()}`;
   await page.goto("/kunder/ny");
   await page.getByLabel("Kundenavn").fill(name);
-  await page.getByLabel("Branche").selectOption("stairs");
+  await page.getByLabel("Branche").selectOption("coffins");
   await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
   await expect(page.getByText("Kunden er gemt.")).toBeVisible();
 
@@ -97,12 +97,12 @@ test("customers can be filtered by industry", async ({ page }, info) => {
   await page.waitForLoadState("networkidle"); // the "Filtre" button works once the page is interactive
   const toggle = page.getByRole("button", { name: /^Filtre/ });
   if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole("combobox", { name: "Branche" }).selectOption({ label: "Trappe" });
-  await expect(page).toHaveURL(/branche=stairs/);
+  await page.getByRole("combobox", { name: "Branche" }).selectOption({ label: "Kister" });
+  await expect(page).toHaveURL(/branche=coffins/);
   const row = page.locator("main").getByRole("link", { name: new RegExp(`^${name}`) }).filter({ visible: true });
   await expect(row).toBeVisible();
   // The industry is shown in the list (a column on computers, under the name on phones)
-  await expect(page.locator("main").locator("tr, li").filter({ hasText: name }).filter({ visible: true })).toContainText("Trappe");
+  await expect(page.locator("main").locator("tr, li").filter({ hasText: name }).filter({ visible: true })).toContainText("Kister");
 
   // Another industry, or "not filled in", does not show the customer
   if (await toggle.isVisible() && (await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
