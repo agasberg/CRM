@@ -13,7 +13,7 @@ Next.js 16 (App Router) på Vercel, region fra1
    · Supabase-klienten kører SOM DEN INDLOGGEDE BRUGER → RLS gælder altid
    │
    ▼
-Supabase (Frankfurt): PostgreSQL + RLS · Auth (e-mail/adgangskode, valgfri TOTP-2FA) · Storage (privat)
+Supabase (Frankfurt): PostgreSQL + RLS · Auth (e-mail/adgangskode + obligatorisk TOTP-2FA) · Storage (privat)
 ```
 
 ## Vigtigste beslutninger
@@ -23,7 +23,7 @@ Supabase (Frankfurt): PostgreSQL + RLS · Auth (e-mail/adgangskode, valgfri TOTP
 | **Forretningsregler ligger i databasen** (CHECK-constraints, triggere, views) og valideres desuden med zod i `src/domain/` | Reglerne gælder også, hvis data ændres uden om appen. zod giver danske fejlbeskeder. |
 | **Besøgslogikken findes kun ét sted:** SQL-funktionerne `app.next_visit` og `app.visit_state` samt viewet `organization_visit_status`. Undtagelsen "Ingen faste besøg" (`visit_policy = none`) giver tilstanden `exempt`. Rækkefølgen i "Forslag til kontakt" ligger i `src/domain/visits/suggestions.ts` | Filtrering og sortering ("forfalden", "aldrig besøgt øverst") sker i databasen. Postgres lægger kalendermåneder til med månedsslut-regel (31.01 + 1 md = 28./29.02). |
 | **Adgangskontrol med row-level security** (`supabase/migrations/*_security.sql`) | Sikkerheden gælder, selv om frontend-koden har en fejl. Roller: `admin`, `sales`, `read_only`. |
-| **2FA håndhæves i databasen:** `app.user_role()` returnerer null, hvis brugeren har 2FA, men sessionen ikke er `aal2` | Data kan ikke læses, før koden er indtastet. |
+| **2FA håndhæves i databasen:** `app.user_role()` returnerer null, medmindre brugeren har en godkendt app, sessionen er `aal2`, og koden er indtastet inden for `app.two_factor_days()` (30) dage | Data kan ikke læses uden kode, og et login holder højst 30 dage. Samme tal står i `src/lib/two-factor.ts` |
 | **Soft delete** via `soft_delete_record()` / `restore_record()`. En trigger forhindrer direkte ændring af `deleted_at`. | Ens regler for alle tabeller. Sælgere kan kun slette egne poster. |
 | **Ændringslog** via triggeren `app.log_change()` → `audit_log` (kun ændrede felter) | Automatisk og kan ikke glemmes. Kun admin kan læse den. |
 | `created_by`/`updated_by` sættes af triggeren `app.set_audit_fields()` ud fra `auth.uid()` | Kan ikke forfalskes fra klienten. |

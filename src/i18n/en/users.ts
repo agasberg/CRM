@@ -15,7 +15,8 @@ export const users: Messages["users"] = {
   actions: "Actions",
   you: " (you)",
   deactivated: "Deactivated",
-  twoFactor: "2-step",
+  twoFactor: "2FA",
+  twoFactorMissing: "2FA not set up",
   never: "Never",
   invitationsTitle: (n) => `Open invitations (${n})`,
   invitationsCaption: "Open invitations",
@@ -26,7 +27,7 @@ export const users: Messages["users"] = {
   invite: {
     button: "Invite user",
     intro: "You get a personal link to send to your colleague. With the link, they create their own password.",
-    roleHint: "Sales: can see and edit everything about customers. Read-only: can only view. Admin: everything, including users and settings (requires two-step verification).",
+    roleHint: "Sales: can see and edit everything about customers. Read-only: can only view. Admin: everything a sales rep can do (including own customers and being account manager), plus users and settings.",
     creating: "Creating …",
     submit: "Create invitation link",
     newLink: "New link",
@@ -48,7 +49,7 @@ export const users: Messages["users"] = {
     button: "Edit",
     title: (name) => `Edit ${name}`,
     ownRole: "You cannot change your own role.",
-    roleHint: "Sales: views and edits customers. Read-only: can only view. Admin: also users and settings.",
+    roleHint: "Sales: views and edits customers. Read-only: can only view. Admin: everything a sales rep can do (including own customers), plus users and settings.",
     access: "Access",
     accessHint: "A deactivated user cannot log in. Everything the user has made is kept.",
     active: "Active",
@@ -63,6 +64,12 @@ export const users: Messages["users"] = {
     choose: "Choose colleague",
     working: "Handing over …",
   },
+  resetTwoFactor: {
+    button: "Reset 2FA",
+    title: (name: string) => `Reset 2FA for ${name}?`,
+    body: "Use this if the user has lost or replaced their phone. The user is logged out everywhere and sets up a new authenticator app at the next login. The password is unchanged.",
+    confirm: "Reset 2FA",
+  },
   errors: {
     userExists: "A user with this email already exists.",
     openInvitation: "There is already an open invitation for this email. Create a new link for it in the list.",
@@ -75,6 +82,7 @@ export const users: Messages["users"] = {
     chooseTo: "Choose who takes over.",
     toInactive: "The new account manager must be an active user who can edit.",
     transferFailed: "The handover failed.",
+    resetFailed: "Could not reset 2FA. Please try again.",
   },
   done: {
     invited: (name) => `The invitation to ${name} is ready.`,

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { passTwoFactor } from "./two-factor";
 
 test.describe("GDPR and administration", () => {
   test.skip(({ isMobile }) => isMobile, "Administration is a desktop task");
@@ -8,6 +9,7 @@ test.describe("GDPR and administration", () => {
     await page.getByLabel("E-mail").fill("admin@example.com");
     await page.getByLabel("Adgangskode").fill("Admin12345");
     await page.getByRole("button", { name: "Log ind" }).click();
+    await passTwoFactor(page);
     const customer = `GDPR-kunde ${Date.now()}`;
     await page.getByLabel("Kundenavn").fill(customer);
     await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { passTwoFactor } from "./two-factor";
 
 /**
  * Danish and English. The admin's saved language is Danish; the test switches
@@ -18,9 +19,12 @@ test.describe("language", () => {
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page.getByText("Wrong email or password.")).toBeVisible();
 
-    // The admin has chosen Danish, so the app switches to Danish after login.
+    // The code page is still in English; the admin has chosen Danish, so the app
+    // switches to Danish once the login is complete.
     await page.getByLabel("Password").fill("Admin12345");
     await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("heading", { name: "Two-step verification" })).toBeVisible();
+    await passTwoFactor(page);
     await expect(page).toHaveURL(/\/i-dag/);
     await expect(page.getByRole("heading", { name: "I dag", level: 1 })).toBeVisible();
   });
@@ -32,6 +36,7 @@ test.describe("language", () => {
     await page.getByLabel("E-mail").fill("admin@example.com");
     await page.getByLabel("Adgangskode").fill("Admin12345");
     await page.getByRole("button", { name: "Log ind" }).click();
+    await passTwoFactor(page);
     await expect(page.getByRole("heading", { name: "I dag", level: 1 })).toBeVisible();
 
     try {

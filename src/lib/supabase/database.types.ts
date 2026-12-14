@@ -908,7 +908,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_user_overview":
+            "admin_reset_two_factor":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
+"admin_user_overview":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"customer_count": number,"email": string,"full_name": string,"has_two_factor": boolean,"id": string,"is_active": boolean,"last_sign_in_at": string,"role": Database["public"]['Enums']["app_role"]
             }[]

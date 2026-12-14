@@ -10,6 +10,7 @@ export const auth: Messages["auth"] = {
     forgotLink: "Forgot your password?",
     wrong: "Wrong email or password.",
     tooMany: "Too many attempts. Wait a few minutes and try again.",
+    twoFactorExpired: "It is 30 days since you last used a code from the app. Log in again with your password and code.",
     noAccess: "Your user does not have access. Contact the administrator.",
     linkExpired: "The link has expired or has already been used. Please try again.",
   },
@@ -20,8 +21,13 @@ export const auth: Messages["auth"] = {
     submit: "Verify",
     submitting: "Verifying …",
     cancel: "Cancel and log out",
-    notSetUp: "Two-step verification is not set up for your user.",
     wrongCode: "The code is wrong or has expired. Try again with a new code.",
+  },
+  twoFactorSetup: {
+    title: "Set up two-step verification",
+    intro: "All users log in with a code from an authenticator app on their phone. It takes a minute, and you only do it once.",
+    confirm: "Confirm and continue",
+    cancel: "Cancel and log out",
   },
   forgot: {
     title: "Forgot password",
@@ -41,6 +47,9 @@ export const auth: Messages["auth"] = {
     submitting: "Saving …",
     samePassword: "Choose a different password from the old one.",
     linkExpired: "The link has expired. Ask for a new one under Forgot password.",
+    code: "Code from the authenticator app",
+    codeHint: "For security, you also need your 2FA code to change your password.",
+    wrongCode: "The app code is wrong or has expired. Try a new code.",
     newLink: "Ask for a new link",
   },
   password: {

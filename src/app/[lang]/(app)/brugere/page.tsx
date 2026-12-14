@@ -68,8 +68,10 @@ async function Users() {
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={u.role === "admin" ? "navy" : u.role === "sales" ? "navyTint" : "neutral"}>{m.labels.role[u.role]}</Badge>
                       {!u.is_active && <Badge tone="overdue">{t.deactivated}</Badge>}
-                      {u.has_two_factor && (
+                      {u.has_two_factor ? (
                         <Badge tone="ok" icon={<ShieldCheck size={14} aria-hidden />}>{t.twoFactor}</Badge>
+                      ) : (
+                        <Badge tone="soon">{t.twoFactorMissing}</Badge>
                       )}
                     </div>
                   </Td>

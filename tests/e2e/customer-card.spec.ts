@@ -1,11 +1,13 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { passTwoFactor } from "./two-factor";
 
 async function loginAndCreateCustomer(page: Page, name: string) {
   await page.goto("/kunder/ny");
   await page.getByLabel("E-mail").fill("admin@example.com");
   await page.getByLabel("Adgangskode").fill("Admin12345");
   await page.getByRole("button", { name: "Log ind" }).click();
+  await passTwoFactor(page);
   await page.getByLabel("Kundenavn").fill(name);
   await page.getByLabel("Status").selectOption("active");
   await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();

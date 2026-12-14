@@ -6,14 +6,13 @@ import { Field, Input } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { createClient } from "@/lib/supabase/browser";
 import { safeNextPath } from "@/lib/safe-redirect";
-import { useLocale, useMessages } from "@/i18n/client";
+import { useMessages } from "@/i18n/client";
 import { syncLanguageAfterLogin } from "@/i18n/actions";
 
 export function TwoFactorForm() {
   const router = useRouter();
   const params = useSearchParams();
   const m = useMessages().auth.twoFactor;
-  const locale = useLocale();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -26,8 +25,8 @@ export function TwoFactorForm() {
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const factor = factors?.totp.find((f) => f.status === "verified");
     if (!factor) {
-      setPending(false);
-      setError(m.notSetUp);
+      // No app yet (new user, or an admin reset it): set one up first.
+      router.replace(`/login/2fa/opsaet?next=${encodeURIComponent(safeNextPath(params.get("next")))}`);
       return;
     }
     const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
@@ -37,12 +36,10 @@ export function TwoFactorForm() {
       return;
     }
     const next = safeNextPath(params.get("next"));
-    if ((await syncLanguageAfterLogin()) !== locale) {
-      window.location.assign(next);
-      return;
-    }
-    router.replace(next);
-    router.refresh();
+    // A full page load: the app's page cache may still hold "go to the 2FA page"
+    // for the address, and the user's language may have changed.
+    await syncLanguageAfterLogin();
+    window.location.assign(next);
   }
 
   async function cancel() {

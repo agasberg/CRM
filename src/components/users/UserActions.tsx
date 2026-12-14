@@ -1,15 +1,16 @@
 "use client";
-import { ArrowRightLeft, Pencil } from "lucide-react";
+import { ArrowRightLeft, KeyRound, Pencil } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { useMessages } from "@/i18n/client";
 import { toOptions } from "@/i18n/messages";
-import { transferResponsibility, updateUser, type UserActionState } from "@/app/[lang]/(app)/brugere/actions";
+import { resetTwoFactor, transferResponsibility, updateUser, type UserActionState } from "@/app/[lang]/(app)/brugere/actions";
 
-type User = { id: string; full_name: string; email: string; role: "admin" | "sales" | "read_only"; is_active: boolean; customer_count: number };
+type User = { id: string; full_name: string; email: string; role: "admin" | "sales" | "read_only"; is_active: boolean; customer_count: number; has_two_factor: boolean };
 
 export function UserActions({ user, colleagues, isMe }: { user: User; colleagues: { id: string; full_name: string }[]; isMe: boolean }) {
   const t = useMessages().users;
@@ -24,6 +25,11 @@ export function UserActions({ user, colleagues, isMe }: { user: User; colleagues
       <Button variant="ghost" icon={<ArrowRightLeft size={18} aria-hidden />} onClick={() => openDialog("transfer")} aria-label={t.transfer.title(user.full_name)}>
         {t.transfer.button}
       </Button>
+      {!isMe && user.has_two_factor && (
+        <ConfirmButton label={t.resetTwoFactor.button} variant="ghost" icon={<KeyRound size={18} aria-hidden />}
+          title={t.resetTwoFactor.title(user.full_name)} body={<p>{t.resetTwoFactor.body}</p>}
+          confirmLabel={t.resetTwoFactor.confirm} onConfirm={() => resetTwoFactor(user.id)} />
+      )}
       <Dialog open={dialog === "edit"} onClose={() => setDialog(null)} title={t.edit.title(user.full_name)}>
         <EditForm key={key} user={user} isMe={isMe} onDone={() => setDialog(null)} />
       </Dialog>

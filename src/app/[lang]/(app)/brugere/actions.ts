@@ -118,3 +118,15 @@ export async function transferResponsibility(fromId: string, _prev: UserActionSt
     message: t.done.transferred(r.customers, r.tasks, r.sales_cases, r.planned_visits),
   };
 }
+
+/** The user lost their phone: remove their authenticator app and log them out everywhere. */
+export async function resetTwoFactor(id: string): Promise<{ message?: string }> {
+  const me = await requireAdmin();
+  const t = (await getRequestMessages()).users;
+  if (id === me.id) return { message: t.errors.resetFailed };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_reset_two_factor", { p_user: id });
+  if (error) return { message: t.errors.resetFailed };
+  revalidatePage("/brugere");
+  return {};
+}

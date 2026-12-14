@@ -6,7 +6,7 @@ export const audit = {
   } as Record<string, string>,
   action: {
     insert: "Oprettet", update: "Ændret", soft_delete: "Slettet (papirkurv)", restore: "Gendannet", hard_delete: "Slettet endeligt",
-    export: "Eksporteret", anonymize: "Anonymiseret", import_rollback: "Import rullet tilbage",
+    export: "Eksporteret", anonymize: "Anonymiseret", import_rollback: "Import rullet tilbage", reset_two_factor: "2FA nulstillet",
   } as Record<string, string>,
   /** Names for the fields people change most. Other fields keep their technical name. */
   field: {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { getRequestMessages } from "@/i18n/server";
+import { pathForStep, twoFactorStep } from "@/lib/two-factor";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -33,13 +34,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     .eq("id", userId)
     .maybeSingle();
 
-  // No row = 2FA required but not completed (RLS hides it), or user deactivated.
+  // No row = the two-factor step is missing or more than 30 days old (the database
+  // hides all data until then), or the user is deactivated.
   if (!user) {
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/login/2fa");
-    redirect("/login?fejl=adgang");
+    const step = aal ? twoFactorStep(aal) : "done";
+    if (step !== "done") redirect(pathForStep(step, "/i-dag"));
+    // Deactivated, or an admin has just reset this user's 2FA: log out here.
+    redirect("/auth/log-ud?fejl=adgang");
   }
-  if (!user.is_active) redirect("/login?fejl=adgang");
+  if (!user.is_active) redirect("/auth/log-ud?fejl=adgang");
 
   return {
     id: user.id,

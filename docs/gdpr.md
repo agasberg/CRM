@@ -30,7 +30,7 @@ Der behandles **ingen følsomme oplysninger** (artikel 9) eller CPR-numre. Frite
 | **OpenStreetMap Foundation** (UK) | Adressesøgning til kortet (kun gade, postnr., by, land) og kortbilleder (brugerens IP-adresse) | UK/EU | UK har EU-tilstrækkelighedsafgørelse | Ingen DPA; bruges efter OSMF's brugsvilkår. Kan skiftes til en EU-udbyder med DPA (se `docs/fase-13.md`) |
 | **Backup-udbyder** (fx Hetzner Online GmbH, Tyskland) | Krypteret natlig backup | **EU** | Ingen overførsel, hvis udbyderen er europæisk | Udbyderens AVV/DPA |
 | **GitHub / Microsoft** (USA) | Kører den natlige backup | Backuppen dannes kortvarigt på en server hos GitHub (typisk i USA). Den krypteres, før den sendes videre og slettes, når kørslen slutter | SCC / Data Privacy Framework | GitHub *Data Protection Agreement* |
-| **SMTP-udbyder** (jeres e-mail, fx Microsoft 365) | Mails om nulstilling af adgangskode | Efter jeres aftale | Eksisterende aftale | Eksisterende aftale |
+| **Mailgateway** (fx Brevo eller Mailjet, Frankrig, eller Amazon SES i Frankfurt) | Mails om nulstilling af adgangskode (modtagerens e-mail og navn) | **EU** | Ingen overførsel ved en europæisk udbyder eller EU-region | Udbyderens DPA |
 
 **Google Maps er ikke en databehandler.** "Rutevejledning" og "Besøgstur" (fase 13 og 16) åbner Google Maps med kundernes adresser i linket. Det sker kun, når brugeren selv trykker. Google modtager kun adresserne, ikke navne eller andre oplysninger. Det svarer til, at brugeren selv skriver adressen i Google Maps.
 
@@ -40,7 +40,7 @@ Der behandles **ingen følsomme oplysninger** (artikel 9) eller CPR-numre. Frite
 
 - **Roller:** Admin (alt), Sælger (læse og skrive), Læseadgang (kun læse). Adgangen håndhæves i selve databasen, ikke kun i brugerfladen.
 - Nye brugere inviteres af en administrator. Ingen kan oprette sig selv: et login kræver et hemmeligt invitationslink, der virker i 14 dage og kun for den inviterede e-mail. Det tjekkes i databasen.
-- **Login:** e-mail og adgangskode (mindst 10 tegn med store og små bogstaver og tal). Valgfri totrinsbekræftelse, som anbefales for admin. Gentagne forkerte forsøg begrænses.
+- **Login:** e-mail og adgangskode (mindst 10 tegn med store og små bogstaver og tal). Totrinsbekræftelse med en godkendelses-app er obligatorisk for alle. Browseren husker login i 30 dage. Gentagne forkerte forsøg begrænses.
 - Leverandørernes medarbejdere har kun adgang efter deres databehandleraftaler, fx ved support.
 
 ## 5. Opbevaring og sletning
@@ -69,7 +69,7 @@ Svar på henvendelser inden for **en måned**.
 ## 7. Sikkerhed (artikel 32)
 
 - Al trafik er krypteret (HTTPS). Database og backups ligger krypteret hos udbyderne. Den natlige backup krypteres desuden med jeres egen nøgle (AES-256).
-- Adgangskontrol i databasen pr. rolle, valgfri 2FA og en automatisk ændringslog over oprettelse, ændring, sletning, eksport og anonymisering.
+- Adgangskontrol i databasen pr. rolle, obligatorisk 2FA og en automatisk ændringslog over oprettelse, ændring, sletning, eksport og anonymisering.
 - Filer kontrolleres ved upload. E-mails vises kun som tekst. Downloadlinks udløber efter 60 sekunder.
 - Daglig backup hos to uafhængige udbydere og en afprøvet gendannelsesprocedure (`docs/drift.md`).
 - Se også `docs/sikkerhed.md`.

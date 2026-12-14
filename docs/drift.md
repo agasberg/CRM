@@ -97,7 +97,8 @@ Kør punkt 1–4 mod et midlertidigt test-projekt, tjek punkt 6, og slet så tes
 | Ny kollega | Admin: *Brugere* → *Invitér bruger*. Send linket til kollegaen. Se `docs/brugere.md` |
 | Kollega stopper | Admin: *Brugere* → *Overdrag* (kunder og åbent arbejde til en anden) → *Rediger* → *Adgang: Deaktiveret*. Slet ikke brugeren, da historikken viser hvem der gjorde hvad |
 | Glemt adgangskode | Brugeren klikker *Glemt adgangskode?* på login-siden. Kræver at SMTP er sat op (README 4) |
-| Mistet telefon med 2FA | Supabase → *Authentication* → *Users* → brugeren → fjern MFA-faktoren. Brugeren slår 2FA til igen under *Min konto* |
+| Mistet telefon med 2FA | En admin: *Brugere* → **Nulstil 2FA** ud for brugeren. Brugeren sætter en ny app op ved næste login. Er det den eneste admin: `npm run user:reset-2fa -- --email navn@firma.dk` (udvikler) |
+| "Det er 30 dage siden …" ved login | Normalt: browseren husker 2FA-login i 30 dage. Log ind igen med adgangskode og kode |
 
 ---
 

@@ -14,7 +14,8 @@ export const users = {
   actions: "Handlinger",
   you: " (dig)",
   deactivated: "Deaktiveret",
-  twoFactor: "2-trin",
+  twoFactor: "2FA",
+  twoFactorMissing: "2FA ikke sat op",
   never: "Aldrig",
   invitationsTitle: (n: number) => `Åbne invitationer (${n})`,
   invitationsCaption: "Åbne invitationer",
@@ -25,7 +26,7 @@ export const users = {
   invite: {
     button: "Invitér bruger",
     intro: "Du får et personligt link, som du sender til kollegaen. Med linket opretter de selv deres adgangskode.",
-    roleHint: "Sælger: kan se og redigere alt om kunder. Læseadgang: kan kun se. Admin: alt, også brugere og indstillinger (kræver totrinsbekræftelse).",
+    roleHint: "Sælger: kan se og redigere alt om kunder. Læseadgang: kan kun se. Admin: alt, hvad en sælger kan (også have egne kunder og være kundeansvarlig), plus brugere og indstillinger.",
     creating: "Opretter …",
     submit: "Lav invitationslink",
     newLink: "Nyt link",
@@ -47,7 +48,7 @@ export const users = {
     button: "Rediger",
     title: (name: string) => `Rediger ${name}`,
     ownRole: "Du kan ikke ændre din egen rolle.",
-    roleHint: "Sælger: ser og redigerer kunder. Læseadgang: kan kun se. Admin: også brugere og indstillinger.",
+    roleHint: "Sælger: ser og redigerer kunder. Læseadgang: kan kun se. Admin: alt, hvad en sælger kan (også egne kunder), plus brugere og indstillinger.",
     access: "Adgang",
     accessHint: "En deaktiveret bruger kan ikke logge ind. Alt, hvad brugeren har lavet, bliver liggende.",
     active: "Aktiv",
@@ -62,6 +63,12 @@ export const users = {
     choose: "Vælg kollega",
     working: "Overdrager …",
   },
+  resetTwoFactor: {
+    button: "Nulstil 2FA",
+    title: (name: string) => `Nulstil 2FA for ${name}?`,
+    body: "Brug det, hvis brugeren har mistet eller skiftet telefon. Brugeren bliver logget ud alle steder og skal sætte en ny godkendelses-app op ved næste login. Adgangskoden er uændret.",
+    confirm: "Nulstil 2FA",
+  },
   errors: {
     userExists: "Der findes allerede en bruger med denne e-mail.",
     openInvitation: "Der er allerede en åben invitation til denne e-mail. Lav et nyt link til den i listen.",
@@ -74,6 +81,7 @@ export const users = {
     chooseTo: "Vælg, hvem der skal overtage.",
     toInactive: "Den nye ansvarlige skal være en aktiv bruger, der må redigere.",
     transferFailed: "Overdragelsen fejlede.",
+    resetFailed: "Kunne ikke nulstille 2FA. Prøv igen.",
   },
   done: {
     invited: (name: string) => `Invitationen til ${name} er klar.`,

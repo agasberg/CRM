@@ -73,10 +73,14 @@ Ca. 1–2 timer. Tag punkterne i rækkefølge, og sæt kryds i tjeklisten i `doc
    npx supabase db push
    ```
 4. **Authentication → Sign In / Providers:** slå *Allow new users to sign up* **til**. Det er sikkert: databasen afviser alle, der ikke har en gyldig invitation (se `docs/brugere.md`). Lad *Email* være slået til. Slå *Confirm email* fra (invitationslinket er hemmeligt og bekræfter allerede e-mailen).
-5. **Authentication → Multi-Factor:** slå *TOTP* til.
+5. **Authentication → Multi-Factor:** slå *TOTP (App Authenticator)* til. Alle brugere skal bruge 2FA, og browseren husker login i 30 dage (styres af databasen, ikke af en indstilling her).
 6. **Authentication → Policies / Password:** minimumslængde 10, krav om små og store bogstaver og tal.
 7. **Authentication → URL Configuration:** *Site URL* = jeres adresse (fx `https://crm.firma.dk`). Under *Redirect URLs* tilføjes `https://crm.firma.dk/**` (bruges af *Glemt adgangskode*).
-8. **Authentication → SMTP:** indtast firmaets SMTP (fx Microsoft 365). Det bruges til *Glemt adgangskode*. Uden SMTP sender Supabase kun få mails i timen.
+8. **Authentication → SMTP:** brug en **EU-mailgateway**, fx Brevo eller Mailjet (Frankrig) eller Amazon SES i Frankfurt. Den bruges til *Glemt adgangskode*. Uden SMTP sender Supabase kun få mails i timen.
+   - Opret en konto hos udbyderen, og accepter deres databehandleraftale. Gratis-niveauet er rigeligt (få mails om måneden).
+   - Jeres IT lægger udbyderens **SPF- og DKIM-poster** på firmaets domæne, så mails kommer fra fx `crm@firma.dk` og ikke havner i spam.
+   - Indtast udbyderens SMTP-server, port, brugernavn og **SMTP-nøgle** i Supabase. Nøglen kan kun sende mails.
+   - Brug ikke en almindelig Microsoft 365-postkasse: Supabase logger ind med brugernavn og adgangskode, som Microsoft er ved at udfase for Exchange Online, og adgangskoden til en rigtig postkasse ville ligge hos Supabase.
    **Authentication → Emails → Reset password:** emne `Nulstil din adgangskode / Reset your password`, og indsæt indholdet af `supabase/templates/recovery.html` (mailen er på dansk og engelsk).
 9. **Organization → Legal:** accepter databehandleraftalen (DPA).
 10. Notér fra *Project Settings → API*: *Project URL*, *publishable key* og *secret key*. Notér fra *Database → Connect*: connection string (*Session pooler*).
@@ -91,7 +95,7 @@ Ca. 1–2 timer. Tag punkterne i rækkefølge, og sæt kryds i tjeklisten i `doc
 NEXT_PUBLIC_SUPABASE_URL=<project url> SUPABASE_SECRET_KEY=<secret key> \
   npm run user:create -- --email din@firma.dk --name "Dit Navn" --role admin
 ```
-Log ind med den midlertidige adgangskode. Skift den og slå 2FA til under *Min konto*.
+Log ind med den midlertidige adgangskode, og sæt 2FA op med en godkendelses-app (det kræves af alle). Skift derefter adgangskoden under *Min konto*.
 
 ### 4.4 Natlig backup til en anden udbyder
 1. Opret et S3-kompatibelt lager i EU, fx **Hetzner Object Storage** eller **Backblaze B2 (EU)**. Lav en privat bucket, fx `crm-backup`, og en adgangsnøgle, der kun har adgang til den bucket.

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { passTwoFactor } from "./two-factor";
 
 test.describe("Excel import", () => {
   test.skip(({ isMobile }) => isMobile, "Import is a desktop task");
@@ -9,6 +10,7 @@ test.describe("Excel import", () => {
     await page.getByLabel("E-mail").fill("admin@example.com");
     await page.getByLabel("Adgangskode").fill("Admin12345");
     await page.getByRole("button", { name: "Log ind" }).click();
+    await passTwoFactor(page);
     await expect(page.getByRole("heading", { name: "Importér kunder fra Excel" })).toBeVisible();
 
     await page.locator("#import-file").setInputFiles(path.join(__dirname, "../fixtures/import-eksempel.xlsx"));

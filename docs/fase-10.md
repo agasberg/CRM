@@ -42,3 +42,24 @@ I Supabase skal fire ting stå rigtigt (README 4.1 og `docs/brugere.md`):
 - **Glemt adgangskode** kræver SMTP i drift.
 - **Invitationsmailen sendes fra admins eget mailprogram,** ikke af systemet. Det er bevidst: så skal systemet ikke have adgang til at sende mails i firmaets navn.
 - **Én rolle pr. bruger** gælder for hele systemet. Man kan ikke begrænse en sælger til at se bestemte kunder eller markeder.
+
+## Tilføjet: 2FA for alle (december 2026)
+
+**Nyt**
+- Alle brugere skal logge ind med adgangskode og en kode fra en godkendelses-app. En ny bruger (eller en, hvis 2FA er nulstillet) sætter appen op lige efter adgangskoden.
+- Browseren husker login i 30 dage. Derefter, eller efter *Log ud*, skal både adgangskode og kode bruges igen. Databasen giver ingen data uden en kode fra de sidste 30 dage (`supabase/migrations/20261217000001_mandatory_2fa.sql`).
+- *Min konto → Skift til ny telefon*. 2FA kan ikke slås fra.
+- *Brugere → Nulstil 2FA* (admin, ikke for sig selv). Brugeren logges ud alle steder. Står i ændringsloggen.
+- *Glemt adgangskode* kræver også koden fra appen (Supabase kræver det for brugere med 2FA).
+- `npm run user:reset-2fa -- --email …` til den eneste admin, der har mistet telefonen.
+- Admin er også sælger: kan have egne kunder, være kundeansvarlig og få kunder overdraget. Det står nu i rollebeskrivelserne.
+
+**Sådan tester du**
+1. Invitér en kollega. Åbn linket i et privat vindue, vælg adgangskode, og scan QR-koden med fx Microsoft Authenticator. Skriv koden. Du er inde.
+2. Log ud og ind igen: nu beder systemet kun om koden efter adgangskoden.
+3. Som admin: *Brugere → Nulstil 2FA* ud for kollegaen. Kollegaen bliver logget ud og skal sætte en ny app op ved næste login.
+4. *Min konto → Skift til ny telefon*: scan den nye QR-kode. Koder fra den gamle telefon virker ikke længere.
+
+**Vigtigt ved idriftsættelse:** den første admin (oprettet med `npm run user:create`) sætter 2FA op ved første login. Hav telefonen klar.
+
+**Testene:** Klik-testene giver demo-brugerne en ny app før hver kørsel (`tests/e2e/global-setup.ts`). Har du selv sat en app op for `admin@example.com` lokalt, holder den op med at virke efter en testkørsel. Koden findes i `tests/e2e/.auth/totp.json`.

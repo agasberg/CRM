@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/browser";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { useLocale, useMessages } from "@/i18n/client";
 import { syncLanguageAfterLogin } from "@/i18n/actions";
+import { pathForStep, twoFactorStep } from "@/lib/two-factor";
 
 /**
  * Login runs in the browser so Supabase sees the user's own IP address.
@@ -52,8 +53,10 @@ export function LoginForm() {
     }
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     const next = safeNextPath(params.get("next"));
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-      router.replace(`/login/2fa?next=${encodeURIComponent(next)}`);
+    // Everyone must use an authenticator app: set one up, or enter its code.
+    const step = aal ? twoFactorStep(aal) : "code";
+    if (step !== "done") {
+      router.replace(pathForStep(step, next));
       router.refresh();
       return;
     }

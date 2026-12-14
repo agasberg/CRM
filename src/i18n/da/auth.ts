@@ -9,6 +9,7 @@ export const auth = {
     forgotLink: "Glemt adgangskode?",
     wrong: "Forkert e-mail eller adgangskode.",
     tooMany: "For mange forsøg. Vent et par minutter, og prøv igen.",
+    twoFactorExpired: "Det er 30 dage siden, du sidst brugte en kode fra appen. Log ind igen med adgangskode og kode.",
     noAccess: "Din bruger har ikke adgang. Kontakt administratoren.",
     linkExpired: "Linket er udløbet eller allerede brugt. Prøv igen.",
   },
@@ -19,8 +20,13 @@ export const auth = {
     submit: "Bekræft",
     submitting: "Bekræfter …",
     cancel: "Annullér og log ud",
-    notSetUp: "Der er ikke opsat totrinsbekræftelse på din bruger.",
     wrongCode: "Koden er forkert eller udløbet. Prøv igen med en ny kode.",
+  },
+  twoFactorSetup: {
+    title: "Opsæt totrinsbekræftelse",
+    intro: "Alle brugere skal logge ind med en kode fra en godkendelses-app på telefonen. Det tager et minut, og du skal kun gøre det én gang.",
+    confirm: "Bekræft og fortsæt",
+    cancel: "Annullér og log ud",
   },
   forgot: {
     title: "Glemt adgangskode",
@@ -40,6 +46,9 @@ export const auth = {
     submitting: "Gemmer …",
     samePassword: "Vælg en anden adgangskode end den gamle.",
     linkExpired: "Linket er udløbet. Bed om et nyt under Glemt adgangskode.",
+    code: "Kode fra godkendelses-appen",
+    codeHint: "Af sikkerhedshensyn skal du også bruge din 2FA-kode for at skifte adgangskode.",
+    wrongCode: "Koden fra appen er forkert eller udløbet. Prøv med en ny kode.",
     newLink: "Bed om et nyt link",
   },
   password: {

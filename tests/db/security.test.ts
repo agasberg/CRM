@@ -86,19 +86,60 @@ describe("roles", () => {
 });
 
 describe("two-factor authentication", () => {
-  it("blocks data access until the 2FA code has been entered", () =>
+  it("blocks data access until the app code has been entered", () =>
     inTransaction(async (db) => {
       const admin = await createUser(db, "admin");
       await createOrganization(db, admin);
-      await db.query(
-        `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
-         values (gen_random_uuid(), $1, 'app', 'totp', 'verified', now(), now())`,
-        [admin],
-      );
       await actAs(db, admin, "aal1");
       expect(await count(db, "select count(*) n from public.organizations")).toBe(0);
       await actAs(db, admin, "aal2");
       expect(await count(db, "select count(*) n from public.organizations")).toBe(1);
+    }));
+
+  it("gives no access to a user who has not set up an authenticator app", () =>
+    inTransaction(async (db) => {
+      const admin = await createUser(db, "admin");
+      const newcomer = await createUser(db, "sales", "Ny sælger", { twoFactor: false });
+      await createOrganization(db, admin);
+      await actAs(db, newcomer, "aal2");
+      expect(await count(db, "select count(*) n from public.organizations")).toBe(0);
+      await actAs(db, newcomer, "aal1");
+      expect(await count(db, "select count(*) n from public.organizations")).toBe(0);
+    }));
+
+  it("remembers the app code for 30 days, then asks again", () =>
+    inTransaction(async (db) => {
+      const seller = await createUser(db, "sales");
+      await createOrganization(db, seller);
+      await actAs(db, seller, { daysAgo: 29 });
+      expect(await count(db, "select count(*) n from public.organizations")).toBe(1);
+      await actAs(db, seller, { daysAgo: 31 });
+      expect(await count(db, "select count(*) n from public.organizations")).toBe(0);
+      await actAsSystem(db);
+      expect(await count(db, "select app.two_factor_days() n")).toBe(30);
+    }));
+
+  it("lets an admin reset another user's 2FA, which ends their access at once", () =>
+    inTransaction(async (db) => {
+      const admin = await createUser(db, "admin");
+      const seller = await createUser(db, "sales");
+      await createOrganization(db, seller);
+
+      await actAs(db, seller);
+      await expectDenied(() => db.query("select public.admin_reset_two_factor($1)", [admin]), db);
+      await actAs(db, admin);
+      await db.query("savepoint own");
+      await expect(db.query("select public.admin_reset_two_factor($1)", [admin])).rejects.toThrow(/egen 2FA/);
+      await db.query("rollback to savepoint own");
+      await db.query("select public.admin_reset_two_factor($1)", [seller]);
+
+      await actAs(db, seller);
+      expect(await count(db, "select count(*) n from public.organizations")).toBe(0);
+      await actAsSystem(db);
+      expect(await count(db, "select count(*) n from auth.mfa_factors where user_id = $1", [seller])).toBe(0);
+      expect(
+        await count(db, "select count(*) n from public.audit_log where action = 'reset_two_factor' and record_id = $1", [seller]),
+      ).toBe(1);
     }));
 });
 

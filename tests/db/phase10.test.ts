@@ -91,7 +91,7 @@ describe("user administration", () => {
       await db.query("update public.app_users set full_name = 'Nyt Navn', role = 'read_only', is_active = false where id = $1", [u]);
       await expectError(db, () => db.query("update public.app_users set email = 'x@y.dk' where id = $1", [u]), /permission denied/);
       const list = await db.query("select full_name, role, is_active, has_two_factor from public.admin_user_overview() where id = $1", [u]);
-      expect(list.rows[0]).toEqual({ full_name: "Nyt Navn", role: "read_only", is_active: false, has_two_factor: false });
+      expect(list.rows[0]).toEqual({ full_name: "Nyt Navn", role: "read_only", is_active: false, has_two_factor: true });
       await actAs(db, u);
       expect((await db.query("select * from public.admin_user_overview()")).rowCount).toBe(0);
     }));

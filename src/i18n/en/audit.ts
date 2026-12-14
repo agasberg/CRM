@@ -7,7 +7,7 @@ export const audit: Messages["audit"] = {
   },
   action: {
     insert: "Created", update: "Changed", soft_delete: "Deleted (recycle bin)", restore: "Restored", hard_delete: "Permanently deleted",
-    export: "Exported", anonymize: "Anonymised", import_rollback: "Import rolled back",
+    export: "Exported", anonymize: "Anonymised", import_rollback: "Import rolled back", reset_two_factor: "2FA reset",
   },
   field: {
     name: "Name", customer_number: "Customer number", bc_customer_no: "BC customer number", registration_number: "Company reg. no. (CVR)",

@@ -45,3 +45,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /.preview/
+
+# 2FA secrets for the local click-through tests
+/tests/e2e/.auth/

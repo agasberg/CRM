@@ -4,6 +4,7 @@
  * are replaced by a plain tile so nothing is fetched from OpenStreetMap.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { passTwoFactor } from "./two-factor";
 
 const blankTile =
   '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8e4dc"/></svg>';
@@ -14,6 +15,7 @@ async function login(page: Page) {
   await page.getByLabel("E-mail").fill("admin@example.com");
   await page.getByLabel("Adgangskode").fill("Admin12345");
   await page.getByRole("button", { name: "Log ind" }).click();
+  await passTwoFactor(page);
   await expect(page.getByRole("heading", { name: "Kundeoversigt" })).toBeVisible();
 }
 

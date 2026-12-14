@@ -8,7 +8,7 @@ Gennemgået december 2026. Til udviklere og den, der godkender systemet.
 |---|---|---|
 | **Adgangskontrol** | ✅ | Row-level security på **alle** tabeller. Et automatisk test fejler, hvis en ny tabel mangler RLS. Views kører med kaldende brugers rettigheder (`security_invoker`), og det testes også. Rollerne testes i `tests/db/security.test.ts` |
 | **Anonym adgang** | ✅ | Rollen `anon` har ingen rettigheder til nogen tabel (testet). Alle sider kræver login (`src/proxy.ts`), og databasen tjekker igen |
-| **2FA** | ✅ | Valgfri TOTP. Har en bruger slået 2FA til, giver databasen ingen data, før koden er indtastet (aal2), også selv om frontend omgås |
+| **2FA** | ✅ | Obligatorisk TOTP for alle. Databasen giver kun data, når brugeren har en godkendt app, og login er sket med kode (aal2) inden for de sidste 30 dage. Også selv om frontend omgås. Admin kan nulstille en andens 2FA (ikke sin egen) |
 | **Login / brute force** | ✅ | Login sker direkte mod Supabase, så rate limiting gælder pr. brugerens IP. Adgangskodekrav: 10+ tegn, store og små bogstaver og tal. Ingen kan oprette sig selv: et login kræver en gyldig invitation, og det tjekkes i databasen (fase 10) |
 | **Serverhandlinger** | ✅ | Alle tjekker login/rolle (`requireWriter`/`requireAdmin`/`getCurrentUser`) og validerer input med zod. Databasen validerer igen med CHECK-constraints |
 | **SQL injection** | ✅ | Ingen sammensatte SQL-strenge i appen (PostgREST med parametre). Dynamisk SQL i databasen bruger `format(%I)` mod en fast liste af tabeller. Alle `security definer`-funktioner har fast `search_path` (testet) |
@@ -29,7 +29,6 @@ Gennemgået december 2026. Til udviklere og den, der godkender systemet.
 | CSP tillader `'unsafe-inline'` scripts (Next.js' egne inline-scripts) | Lav, da der ikke er indsprøjtningsvej for HTML (se XSS) | CSP med nonce via `src/proxy.ts` |
 | Login-cookies kan læses af JavaScript (krævet af Supabase' klient) | Lav, af samme grund | – |
 | Sessioner varer, indtil brugeren logger ud (fornyes automatisk) | Middel ved en mistet, ulåst bærbar | Supabase Pro: *Time-box user sessions* eller *Inactivity timeout* (Dashboard → Authentication → Sessions) |
-| 2FA er valgfri | Middel | Gør 2FA obligatorisk for admin (kræver én linje i `app.user_role()`) |
 | Den natlige backup dannes på GitHubs servere (USA) | Se `docs/gdpr.md` | Self-hosted runner i EU |
 | Rate limiting på andet end login | Lav: alle andre handlinger kræver login | Vercel Firewall / WAF-regler |
 
@@ -38,6 +37,6 @@ Gennemgået december 2026. Til udviklere og den, der godkender systemet.
 - [ ] Supabase: *Allow new users to sign up* **til** (nødvendigt for invitationer; databasen afviser alle uden gyldig invitation, se `docs/brugere.md`), *Confirm email* fra, TOTP **til**, adgangskodekrav som ovenfor, SMTP sat op
 - [ ] Supabase: *Rate limits* gennemgået (standard: 30 login-forsøg pr. 5 min. pr. IP)
 - [ ] Supabase og Vercel: databehandleraftaler accepteret
-- [ ] Admin har slået 2FA til
+- [ ] Den første admin har sat 2FA op ved første login (det sker automatisk)
 - [ ] `BACKUP_ENCRYPTION_KEY` gemt i adgangskodemanager **og** på papir
 - [ ] Første natlige backup kørt grønt, og en gendannelsestest udført (`docs/drift.md` afsnit 5)

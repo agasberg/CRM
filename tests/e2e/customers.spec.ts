@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { expect, test, type Page } from "@playwright/test";
+import { passTwoFactor } from "./two-factor";
 
 async function login(page: Page) {
   await page.goto("/kunder");
@@ -7,6 +8,7 @@ async function login(page: Page) {
   await page.getByLabel("E-mail").fill("admin@example.com");
   await page.getByLabel("Adgangskode").fill("Admin12345");
   await page.getByRole("button", { name: "Log ind" }).click();
+  await passTwoFactor(page);
   await expect(page.getByRole("heading", { name: "Kundeoversigt" })).toBeVisible();
 }
 
