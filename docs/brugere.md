@@ -70,7 +70,7 @@ Under *Authentication*:
 | *Allow new users to sign up* | **Til** | Ellers kan invitationer ikke bruges. Databasen afviser alle uden gyldig invitation |
 | *Confirm email* | Fra | Invitationslinket er hemmeligt og sendt til personens e-mail |
 | *URL Configuration → Redirect URLs* | `https://<jeres-domæne>/**` | Linket i *Glemt adgangskode*-mailen skal pege på CRM'et |
-| *SMTP* | En EU-mailgateway, fx Brevo, Mailjet eller Amazon SES (Frankfurt). Se README, afsnit 4.1 | Uden SMTP sender Supabase kun få mails i timen, og kun til teamets egne adresser |
+| *SMTP* | Resend, region Irland. Se README, afsnit 4.1 | Uden SMTP sender Supabase kun få mails i timen, og kun til teamets egne adresser |
 | *Multi-Factor → TOTP (App Authenticator)* | **Til** (enroll og verify) | Alle skal bruge 2FA |
 
 Kommandoen `npm run user:create` virker stadig, fx til den allerførste admin.

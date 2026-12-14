@@ -76,10 +76,12 @@ Ca. 1–2 timer. Tag punkterne i rækkefølge, og sæt kryds i tjeklisten i `doc
 5. **Authentication → Multi-Factor:** slå *TOTP (App Authenticator)* til. Alle brugere skal bruge 2FA, og browseren husker login i 30 dage (styres af databasen, ikke af en indstilling her).
 6. **Authentication → Policies / Password:** minimumslængde 10, krav om små og store bogstaver og tal.
 7. **Authentication → URL Configuration:** *Site URL* = jeres adresse (fx `https://crm.firma.dk`). Under *Redirect URLs* tilføjes `https://crm.firma.dk/**` (bruges af *Glemt adgangskode*).
-8. **Authentication → SMTP:** brug en **EU-mailgateway**, fx Brevo eller Mailjet (Frankrig) eller Amazon SES i Frankfurt. Den bruges til *Glemt adgangskode*. Uden SMTP sender Supabase kun få mails i timen.
-   - Opret en konto hos udbyderen, og accepter deres databehandleraftale. Gratis-niveauet er rigeligt (få mails om måneden).
-   - Jeres IT lægger udbyderens **SPF- og DKIM-poster** på firmaets domæne, så mails kommer fra fx `crm@firma.dk` og ikke havner i spam.
-   - Indtast udbyderens SMTP-server, port, brugernavn og **SMTP-nøgle** i Supabase. Nøglen kan kun sende mails.
+8. **Authentication → SMTP:** mails sendes gennem **Resend** (resend.com). De bruges til *Glemt adgangskode*. Uden SMTP sender Supabase kun få mails i timen.
+   - Opret en konto hos Resend, og accepter deres databehandleraftale (DPA). Gratis-niveauet er rigeligt (få mails om måneden).
+   - *Domains → Add domain:* brug et underdomæne, fx `mail.firma.dk`, og vælg regionen **Ireland (eu-west-1)**, så mails sendes fra EU.
+   - Jeres IT lægger de **SPF- og DKIM-poster**, Resend viser, på domænet. Vent, til Resend skriver *Verified*.
+   - *API Keys → Create:* tilladelse **Sending access**, kun til det domæne.
+   - I Supabase: slå *Custom SMTP* til. Host `smtp.resend.com`, port `465`, brugernavn `resend`, adgangskode = API-nøglen. Afsender fx `crm@mail.firma.dk`, navn `VTI CRM`.
    - Brug ikke en almindelig Microsoft 365-postkasse: Supabase logger ind med brugernavn og adgangskode, som Microsoft er ved at udfase for Exchange Online, og adgangskoden til en rigtig postkasse ville ligge hos Supabase.
    **Authentication → Emails → Reset password:** emne `Nulstil din adgangskode / Reset your password`, og indsæt indholdet af `supabase/templates/recovery.html` (mailen er på dansk og engelsk).
 9. **Organization → Legal:** accepter databehandleraftalen (DPA).

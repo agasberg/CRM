@@ -30,7 +30,7 @@ Der behandles **ingen følsomme oplysninger** (artikel 9) eller CPR-numre. Frite
 | **OpenStreetMap Foundation** (UK) | Adressesøgning til kortet (kun gade, postnr., by, land) og kortbilleder (brugerens IP-adresse) | UK/EU | UK har EU-tilstrækkelighedsafgørelse | Ingen DPA; bruges efter OSMF's brugsvilkår. Kan skiftes til en EU-udbyder med DPA (se `docs/fase-13.md`) |
 | **Backup-udbyder** (fx Hetzner Online GmbH, Tyskland) | Krypteret natlig backup | **EU** | Ingen overførsel, hvis udbyderen er europæisk | Udbyderens AVV/DPA |
 | **GitHub / Microsoft** (USA) | Kører den natlige backup | Backuppen dannes kortvarigt på en server hos GitHub (typisk i USA). Den krypteres, før den sendes videre og slettes, når kørslen slutter | SCC / Data Privacy Framework | GitHub *Data Protection Agreement* |
-| **Mailgateway** (fx Brevo eller Mailjet, Frankrig, eller Amazon SES i Frankfurt) | Mails om nulstilling af adgangskode (modtagerens e-mail og navn) | **EU** | Ingen overførsel ved en europæisk udbyder eller EU-region | Udbyderens DPA |
+| **Resend Inc.** (USA) | Mails om nulstilling af adgangskode (modtagerens e-mail og navn) | Afsendes fra **Irland, EU** (eu-west-1). Logs og support kan behandles i USA | EU's standardkontraktbestemmelser (SCC) i Resends DPA | Resend *DPA*: accepteres i deres dashboard |
 
 **Google Maps er ikke en databehandler.** "Rutevejledning" og "Besøgstur" (fase 13 og 16) åbner Google Maps med kundernes adresser i linket. Det sker kun, når brugeren selv trykker. Google modtager kun adresserne, ikke navne eller andre oplysninger. Det svarer til, at brugeren selv skriver adressen i Google Maps.
 
