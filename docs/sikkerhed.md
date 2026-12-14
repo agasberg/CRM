@@ -9,7 +9,7 @@ Gennemgået december 2026. Til udviklere og den, der godkender systemet.
 | **Adgangskontrol** | ✅ | Row-level security på **alle** tabeller. Et automatisk test fejler, hvis en ny tabel mangler RLS. Views kører med kaldende brugers rettigheder (`security_invoker`), og det testes også. Rollerne testes i `tests/db/security.test.ts` |
 | **Anonym adgang** | ✅ | Rollen `anon` har ingen rettigheder til nogen tabel (testet). Alle sider kræver login (`src/proxy.ts`), og databasen tjekker igen |
 | **2FA** | ✅ | Valgfri TOTP. Har en bruger slået 2FA til, giver databasen ingen data, før koden er indtastet (aal2), også selv om frontend omgås |
-| **Login / brute force** | ✅ | Login sker direkte mod Supabase, så rate limiting gælder pr. brugerens IP. Adgangskodekrav: 10+ tegn, store og små bogstaver og tal. Selvregistrering er slået fra |
+| **Login / brute force** | ✅ | Login sker direkte mod Supabase, så rate limiting gælder pr. brugerens IP. Adgangskodekrav: 10+ tegn, store og små bogstaver og tal. Ingen kan oprette sig selv: et login kræver en gyldig invitation, og det tjekkes i databasen (fase 10) |
 | **Serverhandlinger** | ✅ | Alle tjekker login/rolle (`requireWriter`/`requireAdmin`/`getCurrentUser`) og validerer input med zod. Databasen validerer igen med CHECK-constraints |
 | **SQL injection** | ✅ | Ingen sammensatte SQL-strenge i appen (PostgREST med parametre). Dynamisk SQL i databasen bruger `format(%I)` mod en fast liste af tabeller. Alle `security definer`-funktioner har fast `search_path` (testet) |
 | **XSS** | ✅ | React escaper al output, og `dangerouslySetInnerHTML` bruges ingen steder. E-mails vises kun som tekst (HTML omdannes til tekst). Weblinks på kundekort kræver http(s) |
@@ -35,7 +35,7 @@ Gennemgået december 2026. Til udviklere og den, der godkender systemet.
 
 ## Tjekliste ved idriftsættelse
 
-- [ ] Supabase: *Allow new users to sign up* **fra**, TOTP **til**, adgangskodekrav som ovenfor, SMTP sat op
+- [ ] Supabase: *Allow new users to sign up* **til** (nødvendigt for invitationer; databasen afviser alle uden gyldig invitation, se `docs/brugere.md`), *Confirm email* fra, TOTP **til**, adgangskodekrav som ovenfor, SMTP sat op
 - [ ] Supabase: *Rate limits* gennemgået (standard: 30 login-forsøg pr. 5 min. pr. IP)
 - [ ] Supabase og Vercel: databehandleraftaler accepteret
 - [ ] Admin har slået 2FA til

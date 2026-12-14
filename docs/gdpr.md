@@ -39,7 +39,7 @@ Der behandles **ingen følsomme oplysninger** (artikel 9) eller CPR-numre. Frite
 ## 4. Hvem har adgang
 
 - **Roller:** Admin (alt), Sælger (læse og skrive), Læseadgang (kun læse). Adgangen håndhæves i selve databasen, ikke kun i brugerfladen.
-- I v1 er der én bruger (admin). Nye brugere oprettes kun af en udvikler eller administrator. Ingen kan oprette sig selv.
+- Nye brugere inviteres af en administrator. Ingen kan oprette sig selv: et login kræver et hemmeligt invitationslink, der virker i 14 dage og kun for den inviterede e-mail. Det tjekkes i databasen.
 - **Login:** e-mail og adgangskode (mindst 10 tegn med store og små bogstaver og tal). Valgfri totrinsbekræftelse, som anbefales for admin. Gentagne forkerte forsøg begrænses.
 - Leverandørernes medarbejdere har kun adgang efter deres databehandleraftaler, fx ved support.
 
