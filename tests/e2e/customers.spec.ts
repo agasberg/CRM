@@ -101,6 +101,8 @@ test("customers can be filtered by industry", async ({ page }, info) => {
   await expect(page).toHaveURL(/branche=stairs/);
   const row = page.locator("main").getByRole("link", { name: new RegExp(`^${name}`) }).filter({ visible: true });
   await expect(row).toBeVisible();
+  // The industry is shown in the list (a column on computers, under the name on phones)
+  await expect(page.locator("main").locator("tr, li").filter({ hasText: name }).filter({ visible: true })).toContainText("Trappe");
 
   // Another industry, or "not filled in", does not show the customer
   if (await toggle.isVisible() && (await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();

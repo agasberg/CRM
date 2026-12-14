@@ -11,6 +11,8 @@ export const sortColumns = {
   ansvarlig: "account_manager_name",
   by: "city",
   marked: "market",
+  /** Sorted in the fixed order of the industry list, so the same industries stand together. */
+  branche: "industry",
   seneste: "last_physical_visit_on",
   naeste: "next_visit_on",
   besoeg: "visit_priority",

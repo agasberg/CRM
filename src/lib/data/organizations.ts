@@ -8,7 +8,7 @@ import { exportColumns, type ExportRow } from "@/domain/organizations/excel-expo
 
 /** Columns the customer list needs (keeps the response small). */
 const listColumns =
-  "id, name, city, status, customer_class, market, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, planned_after_due, due_by_class_on, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency, parent_organization_id, parent_name, child_count";
+  "id, name, city, status, customer_class, market, industry, account_manager_id, account_manager_name, last_physical_visit_on, next_visit_on, next_visit_source, visit_state, planned_after_due, due_by_class_on, open_opportunity_count, sales_12m_amount, sales_24m_amount, sales_36m_amount, sales_12m_volume_m3, sales_currency, parent_organization_id, parent_name, child_count";
 
 export async function listOrganizations(params: ListParams) {
   const supabase = await createClient();
@@ -66,7 +66,7 @@ export function applyListFilters<Q extends { or: any; eq: any; in: any; order: a
 
 type ListRow = Pick<
   Database["public"]["Views"]["organization_overview"]["Row"],
-  | "id" | "name" | "city" | "status" | "customer_class" | "market" | "account_manager_id" | "account_manager_name"
+  | "id" | "name" | "city" | "status" | "customer_class" | "market" | "industry" | "account_manager_id" | "account_manager_name"
   | "last_physical_visit_on" | "next_visit_on" | "next_visit_source" | "visit_state" | "planned_after_due" | "due_by_class_on"
   | "open_opportunity_count" | "sales_12m_amount" | "sales_24m_amount" | "sales_36m_amount" | "sales_12m_volume_m3" | "sales_currency"
   | "parent_organization_id" | "parent_name" | "child_count"

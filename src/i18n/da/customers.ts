@@ -80,6 +80,7 @@ export const customers = {
     status: "Status",
     manager: "Ansvarlig",
     market: "Marked",
+    industry: "Branche",
     lastVisit: "Seneste besøg",
     nextVisit: "Næste besøg",
     opportunities: "Salgsmuligh.",

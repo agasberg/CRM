@@ -67,6 +67,7 @@ Alt nedenfor ligger på kundekortet.
 ## Tilføjet efter fase 17: Filter på branche
 - Kundeoversigten har et filter **Branche** ved siden af *Marked*. Man vælger én branche ad gangen: Vindue, Møbel, DIY, Trappe eller Andre. Man kan også vælge *Branche ikke udfyldt* for at finde kunder, hvor feltet mangler.
 - Filteret står i adressen (`?branche=stairs`, eller `?branche=ikke-udfyldt` for kunder uden branche). Derfor virker det også på **Kort**, i **Excel-udtrækket** og i **gemte visninger**. Excel-udtrækket skriver fx "Branche: Trappe" under filtre.
+- Branchen vises også som kolonne i kundeoversigten, lige efter *Marked*. Man kan sortere på kolonnen: kunderne står så samlet branche for branche, i samme rækkefølge som i listen (Vindue, Møbel, DIY, Trappe, Andre), og kunder uden branche står sidst. På telefon står branchen under kundens navn, efter byen.
 - Listen over brancher er fast. Den skal rettes i koden (`industry` i databasen og `labels.industry` i `src/i18n/`).
 - Teknik:
   - `industryFilters` og `branche` i `src/domain/organizations/list-params.ts`

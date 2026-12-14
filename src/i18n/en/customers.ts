@@ -80,6 +80,7 @@ export const customers: Messages["customers"] = {
     status: "Status",
     manager: "Account manager",
     market: "Market",
+    industry: "Industry",
     lastVisit: "Last visit",
     nextVisit: "Next visit",
     opportunities: "Opportunities",

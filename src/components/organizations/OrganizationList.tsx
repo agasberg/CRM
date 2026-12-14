@@ -86,6 +86,7 @@ export async function OrganizationList({
             <SortHeader hint={hint} label={m.status} sortKey="status" params={params} />
             <SortHeader hint={hint} label={m.manager} sortKey="ansvarlig" params={params} className="hidden xl:table-cell" />
             <SortHeader hint={hint} label={m.market} sortKey="marked" params={params} className="hidden lg:table-cell" />
+            <SortHeader hint={hint} label={m.industry} sortKey="branche" params={params} />
             <SortHeader hint={hint} label={m.lastVisit} sortKey="seneste" params={params} />
             <SortHeader hint={hint} label={m.nextVisit} sortKey="besoeg" params={params} />
             {columns.map((c) => (
@@ -110,6 +111,7 @@ export async function OrganizationList({
               <Td>{row.status && <OrganizationStatusBadge value={row.status} />}</Td>
               <Td className="hidden xl:table-cell">{row.account_manager_name}</Td>
               <Td className="hidden lg:table-cell">{row.market}</Td>
+              <Td>{row.industry ? messages.labels.industry[row.industry] : <span className="text-ink-muted">–</span>}</Td>
               <Td className="tabular">{f.date(row.last_physical_visit_on) || <span className="text-ink-muted">–</span>}</Td>
               <Td><NextVisit row={row} f={f} /></Td>
               {columns.map((c) => (
@@ -132,7 +134,9 @@ export async function OrganizationList({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-navy">{row.name}</p>
-                  {row.city && <p className="text-sm text-ink-muted">{row.city}</p>}
+                  {(row.city || row.industry) && (
+                    <p className="text-sm text-ink-muted">{[row.city, row.industry && messages.labels.industry[row.industry]].filter(Boolean).join(" · ")}</p>
+                  )}
                   <GroupNote row={row} m={m} />
                   {row.found_in_timeline && <p className="text-sm text-ink-muted italic">{m.foundInTimeline}</p>}
                 </div>
