@@ -54,7 +54,7 @@ async function CustomersContent({ searchParams }: { searchParams: SearchParams }
   const columns = parseColumns(cookieStore.get(listColumnsCookie)?.value);
   const currentQuery = toQueryString({ ...params, side: 1, vaelg: false }).replace(/^\?/, "");
   const selecting = params.vaelg && user.canWrite;
-  const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern || params.konkurrent);
+  const filtered = Boolean(params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.branche || params.besoeg || params.koncern || params.konkurrent);
 
   return (
     <>

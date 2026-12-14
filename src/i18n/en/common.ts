@@ -38,7 +38,7 @@ export const common: Messages["common"] = {
     next: "Next",
     pageOf: (page: number, pages: number) => `Page ${page} of ${pages}`,
   },
-  keyInfoTitle: "Key information and agreements",
+  keyInfoTitle: "Key info and agreements",
   classTitle: (c: string) => `Customer class ${c}`,
   classSr: "Customer class ",
   planned: "Planned",

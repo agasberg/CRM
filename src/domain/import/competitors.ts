@@ -22,7 +22,7 @@ export type ParsedCompetitors = {
   unknown: string[];
 };
 
-const OWN = ["egen produktion", "egenproduktion", "egen prod", "own production", "in house", "inhouse"];
+const OWN = ["egen produktion", "egenproduktion", "egen prod", "own production", "in house production", "inhouse production", "in house", "inhouse"];
 const DONT_KNOW = ["ved ikke", "ikke kendt", "ukendt", "unknown", "dont know", "do not know", "not known", "n a", "na"];
 const SOLE = ["ingen", "ingen andre", "kun os", "eneleverandør", "vi er eneleverandør", "none", "only us", "sole supplier", "no other"];
 /** Little words between names that carry no meaning on their own. */

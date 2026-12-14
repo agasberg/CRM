@@ -144,9 +144,9 @@ test("fase 17: competitor report with fill-in rate and links to the list", async
   await expect(page.getByRole("table", { name: "Udfyldt pr. kundeansvarlig" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Udfyldt og største konkurrent pr. marked" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Aktive kunder og emner" }).click();
+  await page.getByRole("link", { name: "Aktive og potentielle kunder" }).click();
   await expect(page).toHaveURL(/vis=alle/);
-  await expect(page.getByRole("link", { name: "Aktive kunder og emner" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Aktive og potentielle kunder" })).toHaveAttribute("aria-current", "page");
 
   // "N ikke udfyldt" opens the customer list with that filter
   await page.getByRole("link", { name: "Aktive kunder", exact: true }).click();

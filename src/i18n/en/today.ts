@@ -13,7 +13,7 @@ export const today: Messages["today"] = {
   tasksLate: (n) => `${n} overdue`,
   noneLate: "none overdue",
   openOpportunities: "Open opportunities",
-  oppNote: (cases, leads) => `${cases} ${cases === 1 ? "case" : "cases"} · ${leads} open ${leads === 1 ? "lead" : "leads"}`,
+  oppNote: (cases, leads) => `${cases} ${cases === 1 ? "opportunity" : "opportunities"} · ${leads} open ${leads === 1 ? "lead" : "leads"}`,
   wonIn: (year) => `Won in ${year}`,
   wonNote: (value, lost, cancelled) => `${value} · ${lost} lost · ${cancelled} cancelled`,
   myDay: "My day",

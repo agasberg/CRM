@@ -83,6 +83,41 @@ test("overdue and never-visited customers can be filtered", async ({ page }) => 
   await expect(page.getByText("I orden", { exact: true }).filter({ visible: true })).toHaveCount(0);
 });
 
+test("customers can be filtered by industry", async ({ page }, info) => {
+  await login(page);
+  const name = `E2E Branche ${info.project.name} ${Date.now()}`;
+  await page.goto("/kunder/ny");
+  await page.getByLabel("Kundenavn").fill(name);
+  await page.getByLabel("Branche").selectOption("stairs");
+  await page.locator("main").getByRole("button", { name: "Opret kunde" }).click();
+  await expect(page.getByText("Kunden er gemt.")).toBeVisible();
+
+  // Choose the industry in the filters (folded away behind "Filtre" on phones)
+  await page.goto(`/kunder?q=${encodeURIComponent(name)}`);
+  await page.waitForLoadState("networkidle"); // the "Filtre" button works once the page is interactive
+  const toggle = page.getByRole("button", { name: /^Filtre/ });
+  if (await toggle.isVisible()) await toggle.click();
+  await page.getByRole("combobox", { name: "Branche" }).selectOption({ label: "Trappe" });
+  await expect(page).toHaveURL(/branche=stairs/);
+  const row = page.locator("main").getByRole("link", { name: new RegExp(`^${name}`) }).filter({ visible: true });
+  await expect(row).toBeVisible();
+
+  // Another industry, or "not filled in", does not show the customer
+  if (await toggle.isVisible() && (await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await page.getByRole("combobox", { name: "Branche" }).selectOption({ label: "Møbel" });
+  await expect(page).toHaveURL(/branche=furniture/);
+  await expect(row).toHaveCount(0);
+  await page.goto(`/kunder?q=${encodeURIComponent(name)}&branche=ikke-udfyldt`);
+  await expect(page.locator("main").getByRole("link", { name: new RegExp(`^${name}`) }).filter({ visible: true })).toHaveCount(0);
+
+  // Clean up
+  await page.goto(`/kunder?q=${encodeURIComponent(name)}`);
+  await page.locator("main").getByRole("link", { name: new RegExp(`^${name}`) }).filter({ visible: true }).click();
+  await page.locator("main").getByRole("button", { name: "Slet" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Slet kunde" }).click();
+  await expect(page.getByText("Kunden er slettet.")).toBeVisible();
+});
+
 test("sales columns can be turned on and off in the customer list", async ({ page }, info) => {
   test.skip(info.project.name === "mobil", "The column menu is tested on desktop");
   await login(page);

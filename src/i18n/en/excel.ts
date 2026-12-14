@@ -6,10 +6,10 @@ export const excel: Messages["excel"] = {
   customerSheet: "Customers",
   customerColumns: {
     name: "Name", customer_number: "Customer number", bc_customer_no: "BC customer number", parent_name: "Parent company",
-    registration_number: "CVR / reg. no.", customer_class: "Class", status: "Status", account_manager_name: "Account manager",
+    registration_number: "Company reg. no. (CVR)", customer_class: "Class", status: "Status", account_manager_name: "Account manager",
     street: "Address", postal_code: "Postcode", city: "City", country: "Country", market: "Market / region", industry: "Industry",
     main_phone: "Main phone", general_email: "General email", website: "Website",
-    last_physical_visit_on: "Last physical visit", next_visit_on: "Next visit", visit_state: "Visit status",
+    last_physical_visit_on: "Last site visit", next_visit_on: "Next visit", visit_state: "Visit status",
     planned_after_due: "Planned too late", last_contact_on: "Last contact", open_opportunity_count: "Open opportunities",
     annual_potential_amount: "Annual potential", annual_potential_currency: "Currency (potential)", annual_potential_m3: "Potential m³",
     sales_12m_amount: "Sales 12 mo.", sales_24m_amount: "Sales 24 mo.", sales_36m_amount: "Sales 36 mo.",
@@ -36,7 +36,7 @@ export const excel: Messages["excel"] = {
   history: {
     parts: {
       interaktioner: "Interactions (visits, calls, emails, notes)",
-      salg: "Sales cases",
+      salg: "Sales opportunities",
       opgaver: "Reminders and planned visits",
       log: "Change log with old and new value",
     },
@@ -55,7 +55,7 @@ export const excel: Messages["excel"] = {
     unknownCustomer: "Unknown customer",
     sheets: {
       interactions: "Interactions",
-      salesCases: "Sales cases",
+      salesCases: "Sales opportunities",
       tasks: "Reminders and visits",
       audit: "Change log",
     },

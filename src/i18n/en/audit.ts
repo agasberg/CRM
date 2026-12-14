@@ -3,20 +3,20 @@ import type { Messages } from "../messages";
 export const audit: Messages["audit"] = {
   table: {
     organizations: "Customer", contacts: "Contact person", interactions: "Interaction", planned_visits: "Planned visit",
-    sales_cases: "Sales case", documents: "Document", tasks: "Reminder", settings: "Settings", app_users: "User", import_batches: "Import", competitors: "Competitor",
+    sales_cases: "Sales opportunity", documents: "Document", tasks: "Reminder", settings: "Settings", app_users: "User", import_batches: "Import", competitors: "Competitor",
   },
   action: {
     insert: "Created", update: "Changed", soft_delete: "Deleted (recycle bin)", restore: "Restored", hard_delete: "Permanently deleted",
     export: "Exported", anonymize: "Anonymised", import_rollback: "Import rolled back",
   },
   field: {
-    name: "Name", customer_number: "Customer number", bc_customer_no: "BC customer number", registration_number: "CVR / reg. no.",
+    name: "Name", customer_number: "Customer number", bc_customer_no: "BC customer number", registration_number: "Company reg. no. (CVR)",
     customer_class: "Customer class", status: "Status", account_manager_id: "Account manager", parent_organization_id: "Parent company",
     street: "Address", postal_code: "Postcode", city: "City", country: "Country", market: "Market / region", industry: "Industry",
     main_phone: "Main phone", general_email: "General email", website: "Website", key_info: "Key info and agreements",
     visit_policy: "Regular visits", visit_exemption_reason: "Reason for no regular visits", annual_potential_amount: "Annual potential",
     annual_potential_currency: "Currency (potential)", annual_potential_m3: "Potential m³", lead_source: "Source", wood_species: "Wood species",
-    competitor_status: "Competitors (answer)", competitor_ids: "Competitors", main_competitor_id: "Main supplier", own_production: "Own production",
+    competitor_status: "Competitors (answer)", competitor_ids: "Competitors", main_competitor_id: "Main supplier", own_production: "In-house production",
     current_suppliers: "Notes on suppliers", is_active: "Active",
     full_name: "Name", title: "Title", department: "Department", email: "Email", phone: "Phone", mobile: "Mobile", notes: "Notes",
     is_primary: "Primary contact", has_left: "Has left", buying_role: "Buying role",
@@ -28,7 +28,7 @@ export const audit: Messages["audit"] = {
   },
   page: {
     eyebrow: "Administration",
-    title: "Audit log",
+    title: "Change log",
     intro: (months) =>
       `All creations, changes, deletions and exports are recorded automatically. Entries older than ${months} months are deleted by the nightly clean-up. Showing the latest 300.`,
     type: "Type",

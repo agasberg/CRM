@@ -63,3 +63,13 @@ Alt nedenfor ligger på kundekortet.
 - **Planlagte besøg**, og at et logget besøg markerer det planlagte som gennemført, kommer i fase 4 sammen med forsiden "I dag", der samler påmindelser på tværs af kunder.
 - **Sletning og anonymisering af kontaktpersoner af GDPR-hensyn** kommer i fase 6. Sletning her flytter til papirkurven.
 - **Halvfærdige uploads**, fx hvis browseren lukkes undervejs, ryddes op af natlige job i fase 6.
+
+## Tilføjet efter fase 17: Filter på branche
+- Kundeoversigten har et filter **Branche** ved siden af *Marked*. Man vælger én branche ad gangen: Vindue, Møbel, DIY, Trappe eller Andre. Man kan også vælge *Branche ikke udfyldt* for at finde kunder, hvor feltet mangler.
+- Filteret står i adressen (`?branche=stairs`, eller `?branche=ikke-udfyldt` for kunder uden branche). Derfor virker det også på **Kort**, i **Excel-udtrækket** og i **gemte visninger**. Excel-udtrækket skriver fx "Branche: Trappe" under filtre.
+- Listen over brancher er fast. Den skal rettes i koden (`industry` i databasen og `labels.industry` i `src/i18n/`).
+- Teknik:
+  - `industryFilters` og `branche` i `src/domain/organizations/list-params.ts`
+  - selve filteret i `applyListFilters` i `src/lib/data/organizations.ts`
+  - rullelisten i `src/components/organizations/ListFilters.tsx`
+- Test: `tests/unit/industry-filter.test.ts`, og "customers can be filtered by industry" i `tests/e2e/customers.spec.ts` (computer og telefon).

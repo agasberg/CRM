@@ -3,7 +3,7 @@ import type { Messages } from "../messages";
 export const users: Messages["users"] = {
   eyebrow: "Administration",
   title: "Users",
-  intro1: "Invite colleagues, change roles, and deactivate users who leave. When a salesperson leaves, use ",
+  intro1: "Invite colleagues, change roles, and deactivate users who leave. When a sales rep leaves, use ",
   introTransfer: "Hand over",
   intro2: " so the customers get a new account manager.",
   usersTitle: (active) => `Users (${active} active)`,
@@ -58,7 +58,7 @@ export const users: Messages["users"] = {
     title: (name) => `Hand over from ${name}`,
     body1: (name) => `Moves ${name}'s `,
     bodyCustomers: (n) => `${n} customers`,
-    body2: " (account manager), open reminders on customers, open sales cases and planned visits to a colleague. Completed items and private reminders are kept.",
+    body2: " (account manager), open reminders on customers, open sales opportunities and planned visits to a colleague. Completed items and private reminders are kept.",
     to: "Hand over to",
     choose: "Choose colleague",
     working: "Handing over …",
@@ -80,6 +80,6 @@ export const users: Messages["users"] = {
     invited: (name) => `The invitation to ${name} is ready.`,
     renewed: (name) => `New link for ${name}. The old link no longer works.`,
     saved: (name) => `${name} is saved.`,
-    transferred: (c, t, s, v) => `Handed over: ${c} customers, ${t} reminders, ${s} sales cases and ${v} planned visits.`,
+    transferred: (c, t, s, v) => `Handed over: ${c} customers, ${t} reminders, ${s} sales opportunities and ${v} planned visits.`,
   },
 };

@@ -46,6 +46,8 @@ export function applyListFilters<Q extends { or: any; eq: any; in: any; order: a
   if (params.klasse) q = q.eq("customer_class", params.klasse as "A" | "B" | "C");
   if (params.status) q = q.eq("status", params.status as "prospect" | "active" | "inactive");
   if (params.marked) q = q.eq("market", params.marked);
+  if (params.branche === "ikke-udfyldt") q = q.is("industry", null);
+  else if (params.branche) q = q.eq("industry", params.branche);
   if (params.besoeg) q = q.in("visit_state", [...visitFilters[params.besoeg]]);
   if (params.koncern) q = q.eq("group_root_id", params.koncern);
   if (params.konkurrent) {

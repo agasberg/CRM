@@ -28,6 +28,9 @@ export const customers = {
     customerClass: "Kundeklasse",
     status: "Status",
     market: "Marked",
+    industry: "Branche",
+    allIndustries: "Alle brancher",
+    industryMissing: "Branche ikke udfyldt",
     visitStatus: "Besøgsstatus",
     group: "Koncern",
     allManagers: "Alle ansvarlige",
@@ -54,6 +57,8 @@ export const customers = {
     customerClass: (c: string) => `Klasse ${c}`,
     status: (s: string) => `Status: ${s}`,
     market: (m: string) => `Marked: ${m}`,
+    industry: (i: string) => `Branche: ${i}`,
+    industryMissing: "Branche ikke udfyldt",
     visit: (v: string) => `Besøg: ${v}`,
     oneGroup: "Én koncern",
     visitState: {

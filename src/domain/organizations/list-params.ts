@@ -32,12 +32,19 @@ export const visitFilters = {
 
 export type VisitFilterKey = keyof typeof visitFilters;
 
+/** Industry filter: one of the industries, or "ikke-udfyldt" for customers without one. */
+export const industryFilters = ["window", "furniture", "diy", "stairs", "other", "ikke-udfyldt"] as const;
+
+export type IndustryFilterKey = (typeof industryFilters)[number];
+
 export type ListParams = {
   q: string;
   ansvarlig: string;
   klasse: string;
   status: string;
   marked: string;
+  /** Industry (branche), see industryFilters. */
+  branche: IndustryFilterKey | "";
   besoeg: VisitFilterKey | "";
   /** Top company of a group: show the whole group. */
   koncern: string;
@@ -68,6 +75,7 @@ export function parseListParams(raw: RawParams): ListParams {
     klasse: ["A", "B", "C"].includes(klasse) ? klasse : "",
     status: ["prospect", "active", "inactive"].includes(status) ? status : "",
     marked: one(raw.marked).slice(0, 100),
+    branche: (industryFilters as readonly string[]).includes(one(raw.branche)) ? (one(raw.branche) as IndustryFilterKey) : "",
     besoeg: besoeg in visitFilters ? (besoeg as VisitFilterKey) : "",
     koncern: /^[0-9a-f-]{36}$/i.test(one(raw.koncern)) ? one(raw.koncern) : "",
     konkurrent: one(raw.konkurrent) in competitorFilters || /^[0-9a-f-]{36}$/i.test(one(raw.konkurrent)) ? one(raw.konkurrent) : "",

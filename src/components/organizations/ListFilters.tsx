@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/Field";
 import { buttonClasses } from "@/components/ui/Button";
 import { useMessages } from "@/i18n/client";
 import { toOptions } from "@/i18n/messages";
-import { visitFilters } from "@/domain/organizations/list-params";
+import { industryFilters, visitFilters } from "@/domain/organizations/list-params";
 import { competitorFilterLabel, competitorFilters, type CompetitorFilterKey } from "@/domain/organizations/competitors";
 import type { ListParams } from "@/domain/organizations/list-params";
 
@@ -37,6 +37,10 @@ export function ListFilters({ params, users, markets, groups, meId, competitors 
     ...(Object.keys(competitorFilters) as CompetitorFilterKey[]).map((value) => ({ value, label: competitorFilterLabel(messages, value, competitors) })),
     ...competitors.filter((c) => c.is_active || c.id === params.konkurrent).map((c) => ({ value: c.id, label: c.is_active ? c.name : `${c.name} ${messages.competitors.inactive}` })),
   ];
+  const industryOptions = industryFilters.map((value) => ({
+    value,
+    label: value === "ikke-udfyldt" ? m.industryMissing : messages.labels.industry[value],
+  }));
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -54,8 +58,8 @@ export function ListFilters({ params, users, markets, groups, meId, competitors 
   }, []);
 
   const submit = () => formRef.current?.requestSubmit();
-  const hasFilters = params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.besoeg || params.koncern || params.konkurrent;
-  const activeSelects = [params.ansvarlig, params.klasse, params.status, params.marked, params.besoeg, params.koncern, params.konkurrent].filter(Boolean).length;
+  const hasFilters = params.q || params.ansvarlig || params.klasse || params.status || params.marked || params.branche || params.besoeg || params.koncern || params.konkurrent;
+  const activeSelects = [params.ansvarlig, params.klasse, params.status, params.marked, params.branche, params.besoeg, params.koncern, params.konkurrent].filter(Boolean).length;
   // On phones the filters are folded away behind a button to leave room for the list.
   const [showFilters, setShowFilters] = useState(activeSelects > 0);
 
@@ -109,6 +113,8 @@ export function ListFilters({ params, users, markets, groups, meId, competitors 
           placeholder={m.allStatuses} options={toOptions(messages.labels.organizationStatus)} />
         <Select id="marked" aria-label={m.market} defaultValue={params.marked} onChange={submit}
           placeholder={m.allMarkets} options={markets.map((m) => ({ value: m, label: m }))} />
+        <Select id="branche" aria-label={m.industry} defaultValue={params.branche} onChange={submit}
+          placeholder={m.allIndustries} options={industryOptions} />
         <Select id="besoeg" aria-label={m.visitStatus} defaultValue={params.besoeg} onChange={submit}
           placeholder={m.allVisitStatuses} options={visitOptions} />
         {(groups.length > 0 || params.koncern) && (

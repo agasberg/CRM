@@ -2,82 +2,86 @@
 
 Systemet findes på dansk og engelsk. Denne liste afgør, hvilket ord der bruges for hvert begreb, så det samme ord står alle steder.
 
-**Status:** forslag. Afventer godkendelse fra salgschefen. Når listen er godkendt, rettes teksterne i `src/i18n/` og demoen, så de følger den.
+**Status:** godkendt af salgschefen 14.12.2026. Teksterne i `src/i18n/` følger listen.
 
-Forklaring på kolonnen "Status":
-- **OK**: bruges ens alle steder i dag.
-- **Ret**: ordet bruges forskelligt i dag. Forslaget samler det til ét ord.
-- **Vælg**: et valg, som salgschefen skal træffe.
+Valg truffet ved godkendelsen:
+- Salgssag hedder **Sales opportunity** på engelsk. Fasen *Salgsmulighed* hedder stadig **Opportunity**.
+- Stamdata hedder **Company details**.
+- Egen produktion hedder **In-house production**. Importen forstår både "Own production" og "In-house production".
+- På dansk hedder en potentiel kunde **Potentiel** alle steder (ikke "Emne").
+
+Nye tekster skal bruge ordene i listen. Kommer der et nyt fagord, så skriv det på listen.
 
 ## Kunder
 
-| Dansk | Engelsk i dag | Forslag | Status |
-|---|---|---|---|
-| Kunde | Customer | Customer | OK |
-| Kundekort | Customer card | Customer card | OK |
-| Kundeoversigt | Customer overview | Customer overview | OK |
-| Potentiel (status) / Emne | Prospect | Prospect | **Vælg dansk:** i dag står både "Potentiel" (status) og "Emne" (rapporten). Forslag: **Emne** alle steder |
-| Aktiv / Inaktiv | Active / Inactive | Active / Inactive | OK |
-| Kundeklasse (A/B/C) | Customer class | Customer class | OK |
-| Kundeansvarlig | Account manager; "Manager" i listen og på kundekortet | Account manager | **Ret** |
-| Sælger (rolle) | Sales; også "salesperson" og "sales reps" i tekster | Sales rep | **Ret** |
-| Læseadgang | Read only | Read only | OK |
-| CVR / reg.nr. | Reg. no.; "CVR" i søgefeltet | Company reg. no. (CVR) | **Ret** |
-| Marked | Market | Market | OK |
-| Moderselskab (koncern) / Koncern | Parent company (group) / Group | Parent company / Group | OK |
-| Vigtig info og aftaler | Key info and agreements; også "Key information and agreements" | Key info and agreements | **Ret** |
-| Stamdata | Master data | Company details | **Vælg:** "Master data" er IT-sprog |
-| Mødeforberedelse | Meeting preparation | Meeting preparation | OK |
-| Tidslinje | Timeline | Timeline | OK |
+| Dansk | Engelsk |
+|---|---|
+| Kunde | Customer |
+| Kundekort | Customer card |
+| Kundeoversigt | Customer overview |
+| Potentiel (status). Bruges også i rapporterne i stedet for "Emne" | Prospect |
+| Aktiv / Inaktiv | Active / Inactive |
+| Kundeklasse (A/B/C) | Customer class |
+| Kundeansvarlig | Account manager |
+| Sælger (rolle) | Sales rep |
+| Læseadgang | Read only |
+| CVR / reg.nr. | Company reg. no. (CVR) |
+| Marked | Market |
+| Branche | Industry |
+| Moderselskab (koncern) / Koncern | Parent company / Group |
+| Vigtig info og aftaler | Key info and agreements |
+| Stamdata | Company details |
+| Mødeforberedelse | Meeting preparation |
+| Tidslinje | Timeline |
 
 ## Besøg
 
-| Dansk | Engelsk i dag | Forslag | Status |
-|---|---|---|---|
-| Fysisk besøg | Site visit (på tidslinjen); "physical visit" i 10 andre tekster | Site visit | **Ret** |
-| Virtuelt møde | Online meeting | Online meeting | OK |
-| Planlagt besøg | Planned visit | Planned visit | OK |
-| Næste besøg / Seneste besøg | Next visit / Last visit | Next visit / Last visit | OK |
-| Forfalden | Overdue | Overdue | OK |
-| Snart | Due soon | Due soon | OK |
-| I orden | On track (demoen: "OK") | On track | **Ret** (kun demoen) |
-| Aldrig besøgt | Never visited | Never visited | OK |
-| Ingen faste besøg | No regular visits; "fixed visits" i rapporten | No regular visits | **Ret** |
-| Besøg til tiden | Visits on time | Visits on time | OK |
-| Besøgstur | Visit tour | Visit tour | OK |
-| Påmindelse | Reminder | Reminder | OK |
+| Dansk | Engelsk |
+|---|---|
+| Fysisk besøg | Site visit |
+| Virtuelt møde | Online meeting |
+| Planlagt besøg | Planned visit |
+| Næste besøg / Seneste besøg | Next visit / Last visit |
+| Forfalden | Overdue |
+| Snart | Due soon |
+| I orden | On track |
+| Aldrig besøgt | Never visited |
+| Ingen faste besøg | No regular visits |
+| Besøg til tiden | Visits on time |
+| Besøgstur | Visit tour |
+| Påmindelse | Reminder |
 
 ## Salg
 
-| Dansk | Engelsk i dag | Forslag | Status |
-|---|---|---|---|
-| Salgssag | Sales case | Deal | **Vælg:** "Deal" er det normale ord i engelske CRM-systemer. "Sales case" forstås, men lyder oversat |
-| Lead | Lead | Lead | OK |
-| Salgsmulighed | Opportunity | Opportunity | OK |
-| Afsluttet: vundet / tabt / annulleret | Closed: won / lost / cancelled | Closed: won / lost / cancelled | OK |
-| Lukkedato | Close date | Close date | OK |
-| Årligt potentiale | Annual potential | Annual potential | OK |
-| Tilbud | Quote | Quote | OK |
+| Dansk | Engelsk |
+|---|---|
+| Salgssag | Sales opportunity |
+| Lead | Lead |
+| Salgsmulighed (fasen mellem lead og afsluttet) | Opportunity |
+| Afsluttet: vundet / tabt / annulleret | Closed: won / lost / cancelled |
+| Lukkedato | Close date |
+| Årligt potentiale | Annual potential |
+| Tilbud | Quote |
 
 ## Konkurrenter
 
-| Dansk | Engelsk i dag | Forslag | Status |
-|---|---|---|---|
-| Konkurrent | Competitor | Competitor | OK |
-| Hovedleverandør | Main supplier | Main supplier | OK |
-| Vi er eneleverandør | We are the sole supplier | We are the sole supplier | OK |
-| Egen produktion | Own production | In-house production | **Vælg:** "In-house" er mere almindeligt engelsk |
-| Ved ikke | Don't know | Don't know | OK |
-| Ikke udfyldt | Not filled in | Not filled in | OK |
+| Dansk | Engelsk |
+|---|---|
+| Konkurrent | Competitor |
+| Hovedleverandør | Main supplier |
+| Vi er eneleverandør | We are the sole supplier |
+| Egen produktion | In-house production |
+| Ved ikke | Don't know |
+| Ikke udfyldt | Not filled in |
 
 ## System
 
-| Dansk | Engelsk i dag | Forslag | Status |
-|---|---|---|---|
-| Ret flere på én gang | Edit several at once | Edit several at once | OK |
-| Papirkurv | Recycle bin | Recycle bin | OK |
-| Ændringslog | Change log (menuen); "audit log" under Indstillinger | Change log | **Ret** |
-| Indstillinger | Settings | Settings | OK |
-| Min konto | My account | My account | OK |
-| Importér | Import | Import | OK |
-| Eksportér til Excel | Export to Excel | Export to Excel | OK |
+| Dansk | Engelsk |
+|---|---|
+| Ret flere på én gang | Edit several at once |
+| Papirkurv | Recycle bin |
+| Ændringslog | Change log |
+| Indstillinger | Settings |
+| Min konto | My account |
+| Importér | Import |
+| Eksportér til Excel | Export to Excel |

@@ -14,7 +14,7 @@ export const labels: Messages["labels"] = {
   salesStage: { lead: "Lead", opportunity: "Opportunity", closed: "Closed" },
   salesOutcome: { won: "Won", lost: "Lost", cancelled: "Cancelled" },
   documentCategory: { agreement: "Agreement", quote: "Quote", email: "Email", other: "Other" },
-  role: { admin: "Admin", sales: "Sales", read_only: "Read only" },
+  role: { admin: "Admin", sales: "Sales rep", read_only: "Read only" },
   visitState: { never_visited: "Never visited", overdue: "Overdue", due_soon: "Due soon", ok: "On track", none: "No visit", exempt: "No regular visits" },
   visitPolicy: { follow_class: "Follow the customer class", none: "No regular visits" },
   visitExemptionReason: { low_potential: "Low potential", remote_only: "Deals online/by phone only", geography: "Geography", customer_request: "Customer's wish", other: "Other" },

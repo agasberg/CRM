@@ -16,6 +16,7 @@ export function describeListFilters(
     params.klasse && t.customerClass(m.labels.customerClass[params.klasse as "A" | "B" | "C"]),
     params.status && t.status(m.labels.organizationStatus[params.status as "prospect" | "active" | "inactive"]),
     params.marked && t.market(params.marked),
+    params.branche && (params.branche === "ikke-udfyldt" ? t.industryMissing : t.industry(m.labels.industry[params.branche])),
     params.besoeg && t.visit(t.visitState[params.besoeg]),
     params.koncern && t.oneGroup,
     params.konkurrent && t.competitor(competitorFilterLabel(m, params.konkurrent, competitors)),

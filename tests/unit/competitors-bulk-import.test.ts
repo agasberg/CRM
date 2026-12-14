@@ -28,6 +28,7 @@ describe("reading competitors from a cell", () => {
   it("understands own production, don't know and sole supplier", () => {
     expect(read("Egen produktion + Nordisk Trælast")).toMatchObject({ competitor_status: "known", competitor_ids: [A], own_production: true });
     expect(read("Own production")).toMatchObject({ competitor_status: "known", own_production: true });
+    expect(read("In-house production")).toMatchObject({ competitor_status: "known", own_production: true, unknown: [] });
     expect(read("Ved ikke")).toMatchObject({ competitor_status: "unknown", competitor_ids: [] });
     expect(read("?")).toMatchObject({ competitor_status: "unknown" });
     expect(read("Ingen – kun os")).toMatchObject({ competitor_status: "sole_supplier" });

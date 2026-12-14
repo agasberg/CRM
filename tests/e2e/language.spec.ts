@@ -56,7 +56,7 @@ test.describe("language", () => {
         links.map((a) => a.getAttribute("href") ?? "").find((h) => /^\/kunder\/[0-9a-f-]{36}$/.test(h)));
       await expect.poll(customerHref).toBeTruthy(); // the list is streamed in
       await page.goto((await customerHref())!);
-      await expect(page.getByRole("heading", { name: "Key information and agreements" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Key info and agreements" })).toBeVisible();
       await expect(page.getByText(/\b\d{2}\/\d{2}\/\d{4}\b/).first()).toBeVisible();
 
       // Validation messages in English

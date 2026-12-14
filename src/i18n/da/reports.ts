@@ -35,7 +35,7 @@ export const reports = {
     intro:
       "Hvem leverer ellers til kunderne, og hvor godt konkurrentfeltet på kundekortet er udfyldt. Tallene bygger på det, sælgerne har skrevet. Klik på et tal for at se kunderne.",
     scopeLabel: "Vis",
-    scope: { active: "Aktive kunder", prospect: "Emner", all: "Aktive kunder og emner" },
+    scope: { active: "Aktive kunder", prospect: "Potentielle kunder", all: "Aktive og potentielle kunder" },
     fillTitle: "Udfyldt",
     fillIntro: "Udfyldt betyder, at nogen har svaret, også hvis svaret er \"Ved ikke\".",
     filledOf: (a: number, b: number) => `${a} af ${b} udfyldt`,

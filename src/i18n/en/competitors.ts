@@ -9,7 +9,7 @@ export const competitors: Messages["competitors"] = {
     sole_supplier: "None – we are the sole supplier",
     known: "The suppliers are known:",
   },
-  ownProduction: "Own production",
+  ownProduction: "In-house production",
   mainLabel: "Main supplier (optional)",
   mainNone: "None chosen",
   main: (name) => `${name} (main supplier)`,
@@ -25,7 +25,7 @@ export const competitors: Messages["competitors"] = {
     notFilled: "Competitors not filled in",
     unknown: "Competitor: don't know",
     sole: "We are the sole supplier",
-    own: "Own production",
+    own: "In-house production",
     group: "Supplies the customer",
   },
   settings: {
