@@ -71,7 +71,9 @@ try {
   writeFileSync(prelude, [
     "SET session_replication_role = replica;",
     "SET client_min_messages = warning;",
-    "truncate public.organizations, public.import_batches, public.audit_log, public.app_users cascade;",
+    // Empty every app table, also rows that migrations put in (e.g. the example competitors).
+    "do $$ begin execute (select 'truncate ' || string_agg(format('public.%I', tablename), ', ') || ' cascade'",
+    "  from pg_tables where schemaname = 'public' and tablename <> 'settings'); end $$;",
     "delete from auth.mfa_factors; delete from auth.identities; delete from auth.users;",
     "delete from public.settings;",
   ].join("\n"));

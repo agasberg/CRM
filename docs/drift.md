@@ -72,13 +72,18 @@ Backuppen kan også hentes manuelt fra backup-udbyderens hjemmeside og gendannes
 
 **Uden `BACKUP_ENCRYPTION_KEY` kan en backup ikke åbnes.** Opbevar nøglen i adgangskodemanageren og på papir et sikkert sted.
 
-### Gendannelsestest hvert halve år (udvikler, ca. 30 minutter)
+### Gendannelsestest hvert halve år (ca. 10 minutter, kan gøres af alle med adgang til GitHub)
 
-Kør punkt 1–4 mod et midlertidigt test-projekt, tjek punkt 6, og slet så test-projektet. Notér dato og resultat her:
+GitHub → *Actions* → **Gendannelsestest** → **Run workflow**. Jobbet henter den nyeste backup, gendanner den i en midlertidig database på GitHubs egen maskine og sammenligner antallet af kunder, kontakter, filer osv. med driften. Driften bliver kun læst, aldrig ændret, og intet gemmes bagefter. Loggen viser kun antal, ingen navne. Små forskelle er normale, hvis der er rettet data siden backuppen.
+
+Den fulde øvelse (udvikler, ca. 30 minutter): kør punkt 1–4 mod et midlertidigt test-projekt, tjek punkt 6, og slet så test-projektet.
+
+Notér dato og resultat her:
 
 | Dato | Backup | Resultat | Udført af |
 |---|---|---|---|
 | 01.12.2026 | lokal testbackup | OK: identisk (kunder, kontakter, interaktioner, salgssager, påmindelser, dokumenter og filer, brugere og logins, ændringslog, indstillinger); login virker | Udviklingsmiljø, `scripts/test-backup-restore.sh` |
+| 16.12.2026 | lokal testbackup | Fejl fundet og rettet: eksempel-konkurrenterne fra en ny database stod i vejen. Derefter OK: identisk; login virker | Udviklingsmiljø, `scripts/test-backup-restore.sh` |
 
 ---
 
